@@ -424,7 +424,21 @@ const serialPortPicker = createSerialPortPicker({
   getFrontendUrl: () => trustedMainFrameUrl ?? FRONTEND_URL,
   packagedIndexUrl: pathToFileURL(path.join(process.resourcesPath, "app", "dist", "index.html")).href,
 });
+let preferredBoxDevice;
+const preferencePath = () => path.join(app.getPath("userData"), "lumina-box-device.json");
 const nativeSerial = createNativeSerialBridge({
+  getPreferredDevice: () => {
+    if (preferredBoxDevice === undefined) {
+      try { preferredBoxDevice = JSON.parse(fs.readFileSync(preferencePath(), "utf8")); }
+      catch { preferredBoxDevice = null; }
+    }
+    return preferredBoxDevice;
+  },
+  rememberDevice: (device) => {
+    preferredBoxDevice = device;
+    try { fs.writeFileSync(preferencePath(), JSON.stringify(device)); }
+    catch (error) { logErr(`Serial device preference: ${error.code || error.name}`); }
+  },
   isTrustedIpcSender: (event) => serialPortPicker.isTrustedIpcSender(event),
   pickPort: (event, ports, signal) => serialPortPicker.pickNativePort(event, ports, signal),
   spawnWorker: () => utilityProcess.fork(path.join(__dirname, "serial-worker.cjs"), [], {

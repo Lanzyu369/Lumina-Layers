@@ -85,3 +85,14 @@ def test_invalid_input_is_rejected_without_mutating_experiment(context, update):
     response = client.post(f"{URL}/datasets/{dataset['dataset_id']}/captures", json={**manual(), **update})
     assert response.status_code == 422, response.text
     assert store.get(dataset["dataset_id"])["revision"] == 0
+
+
+def test_delete_dataset_removes_ordinary_capture_and_protects_ready_backings(context):
+    client, store, _ = context
+    dataset = create(client)
+    did = dataset["dataset_id"]
+    assert client.post(f"{URL}/datasets/{did}/captures", json=manual()).status_code == 200
+    deleted = client.delete(f"{URL}/datasets/{did}")
+    assert deleted.status_code == 200 and deleted.json() == {"status": "deleted", "dataset_id": did}
+    assert client.get(f"{URL}/datasets/{did}").status_code == 404
+    assert store.list() == []

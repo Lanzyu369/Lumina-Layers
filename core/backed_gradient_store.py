@@ -10,6 +10,7 @@ import json
 import math
 import os
 from pathlib import Path
+import shutil
 import sqlite3
 from typing import Any, Iterator
 from uuid import UUID, uuid4
@@ -421,6 +422,43 @@ class BackedGradientStore:
                     connection.execute("INSERT INTO gradient_selections VALUES (?,?,?)", (identity, slot, previous["record_id"]))
             self._bump(connection, identity)
             return self._read_dataset(connection, identity)
+
+    def delete_dataset(self, dataset_id: str) -> None:
+        """Delete a capture dataset and its local fit runs, protecting published backings.
+        删除采集记录及其本地拟合任务，同时保护已发布的黑白底材。
+
+        Args:
+            dataset_id: Experiment UUID.（实验UUID。）
+        """
+        identity = _uuid(dataset_id)
+        fit_ids: list[str] = []
+        with self._connection(write=True) as connection:
+            self._read_dataset(connection, identity)
+            for (fit_id, raw_run) in connection.execute("SELECT fit_id, document FROM gradient_fit_runs WHERE dataset_id=?", (identity,)):
+                run = json.loads(raw_run)
+                if run.get("status") in ("queued", "running"):
+                    raise BackedGradientConflictError("Cannot delete a capture while its fit calculation is running.")
+                fit_ids.append(fit_id)
+            draft_backing_ids: list[str] = []
+            for (mat_id, raw_mat) in connection.execute("SELECT material_id, document FROM gradient_backing_materials"):
+                doc = json.loads(raw_mat)
+                if doc.get("dataset_id") == identity or doc.get("active_dataset_id") == identity:
+                    if doc.get("status") == "ready":
+                        raise BackedGradientConflictError("Cannot delete a capture belonging to a saved black/white backing material.")
+                    has_versions = connection.execute(
+                        "SELECT 1 FROM gradient_backing_material_versions WHERE material_id=? LIMIT 1", (mat_id,),
+                    ).fetchone()
+                    if has_versions is not None:
+                        raise BackedGradientConflictError("Cannot delete a capture referenced by a saved backing version.")
+                    draft_backing_ids.append(mat_id)
+            connection.execute("DELETE FROM gradient_selections WHERE dataset_id=?", (identity,))
+            connection.execute("DELETE FROM gradient_captures WHERE dataset_id=?", (identity,))
+            connection.execute("DELETE FROM gradient_fit_runs WHERE dataset_id=?", (identity,))
+            for mat_id in draft_backing_ids:
+                connection.execute("DELETE FROM gradient_backing_materials WHERE material_id=?", (mat_id,))
+            connection.execute("DELETE FROM gradient_datasets WHERE dataset_id=?", (identity,))
+        for fit_id in fit_ids:
+            shutil.rmtree(self.results_root / fit_id, ignore_errors=True)
 
     def snapshot(self, dataset_id: str) -> dict[str, Any]:
         """Freeze selected readings and independent bare anchors for fitting.

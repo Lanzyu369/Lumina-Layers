@@ -375,6 +375,23 @@ def delete_capture(dataset_id: UUID, record_id: UUID, store: BackedGradientStore
     return {"dataset": dataset}
 
 
+@router.delete("/datasets/{dataset_id}")
+def delete_dataset(dataset_id: UUID, store: BackedGradientStore = Depends(get_gradient_store)) -> dict[str, str]:
+    """Delete an entire capture dataset, protecting published backing materials.
+    删除整条采集记录，保护已发布的黑白底材。
+
+    Args:
+        dataset_id: Experiment UUID.（实验UUID。）
+        store: Independent storage.（独立存储。）
+
+    Returns:
+        Deleted dataset identifier.（已删除实验标识。）
+    """
+    _perform("delete_dataset", lambda: store.delete_dataset(str(dataset_id)))
+    log.info("Backed-gradient dataset deleted", extra={"event": "backed_gradient_dataset_delete_done", "dataset_id": str(dataset_id)})
+    return {"status": "deleted", "dataset_id": str(dataset_id)}
+
+
 @router.get("/datasets/{dataset_id}/export")
 def export_dataset(dataset_id: UUID, store: BackedGradientStore = Depends(get_gradient_store)) -> JSONResponse:
     """Export original values and complete replay protection. / 导出原值及完整重放保护。

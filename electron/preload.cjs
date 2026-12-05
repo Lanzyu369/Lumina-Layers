@@ -6,6 +6,8 @@ contextBridge.exposeInMainWorld("electronAPI", {
   saveConnectionDiagnostics: (text) => ipcRenderer.invoke("save-connection-diagnostics", text),
   nativeSerial: {
     requestPort: () => ipcRenderer.invoke("native-serial-request-port"),
+    requestAutomaticPort: () => ipcRenderer.invoke("native-serial-auto-port"),
+    confirmDevice: (connectionId, boot) => ipcRenderer.invoke("native-serial-confirm-device", connectionId, boot),
     open: (connectionId) => ipcRenderer.invoke("native-serial-open", connectionId),
     write: (connectionId, bytes) => ipcRenderer.invoke("native-serial-write", connectionId, bytes),
     close: (connectionId) => ipcRenderer.invoke("native-serial-close", connectionId),

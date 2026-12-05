@@ -248,6 +248,11 @@ export async function deleteBackedGradientCapture(id: string, recordId: string):
   return (await apiClient.delete<{ dataset: BackedGradientDataset }>(`${datasetUrl(id)}/captures/${encodeURIComponent(recordId)}`, options)).data.dataset;
 }
 
+/** Delete an entire capture dataset (published backings remain protected). / 删除整条历史采集记录。 */
+export async function deleteBackedGradientDataset(id: string): Promise<void> {
+  await apiClient.delete(datasetUrl(id), options);
+}
+
 /** Export the complete portable dataset. / 导出完整可移植数据集。 */
 export async function exportBackedGradientDataset(id: string): Promise<BackedGradientExport> {
   return (await apiClient.get<BackedGradientExport>(`${datasetUrl(id)}/export`, options)).data;
