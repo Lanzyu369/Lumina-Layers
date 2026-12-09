@@ -3,6 +3,7 @@ import { motion } from "framer-motion";
 import type { BackedGradientSymbol } from "../api/luminaBoxBackedGradient";
 import {
   createLuminaBoxBackingMaterialDataset, createLuminaBoxMaterialDataset, createLuminaBoxBlackWhitePair,
+  generateLuminaBoxCompatArchive,
   listLuminaBoxBackingReferences, listLuminaBoxBackingMaterials,
   type LuminaBoxBackingReference, type LuminaBoxMaterialDataset, type LuminaBoxBackingMaterial, type LuminaBoxBackingMaterialRequest, type LuminaBoxBlackWhitePairRequest,
 } from "../api/luminaBoxMaterials";
@@ -12,7 +13,7 @@ import { useLuminaBoxMaterialFit } from "../hooks/useLuminaBoxMaterialFit";
 import { useWorkspaceMode } from "../hooks/useWorkspaceMode";
 import { useI18n } from "../i18n/context";
 import { useLuminaBoxMaterialNavigation } from "../stores/luminaBoxMaterialNavigation";
-import { savedBackedGradientMaterialSymbols } from "../utils/luminaBoxBackedGradientCapture";
+import { backedGradientErrorKey, savedBackedGradientMaterialSymbols } from "../utils/luminaBoxBackedGradientCapture";
 import LuminaBoxMaterialCapture, { boxMaterialInputClass, luminaBoxMaterialProgress, luminaBoxNextUnmeasuredSlot } from "./LuminaBoxMaterialCapture";
 import LuminaBoxBackingSetup from "./LuminaBoxBackingSetup";
 import LuminaBoxConnectionDiagnostics from "./LuminaBoxConnectionDiagnostics";
@@ -73,6 +74,9 @@ export default function LuminaBoxMaterialPanel() {
   const [referenceLoading, setReferenceLoading] = useState(true);
   const [showLoadingHint, setShowLoadingHint] = useState(false);
   const [referenceAttempt, setReferenceAttempt] = useState(0);
+  const [compatBusy, setCompatBusy] = useState(false);
+  const [compatSaved, setCompatSaved] = useState<Awaited<ReturnType<typeof generateLuminaBoxCompatArchive>> | null>(null);
+  const [compatError, setCompatError] = useState<string | null>(null);
   const backingWorkflow = dataset?.workflow?.kind === "backing_material" ? dataset.workflow : undefined;
   const backing = !!backingWorkflow;
   const materialWorkflow = dataset?.workflow?.kind === "material" ? dataset.workflow : undefined;
@@ -206,6 +210,21 @@ export default function LuminaBoxMaterialPanel() {
     ? "backing"
     : formMode;
   const needsPartner = !!backingWorkflow && oppositeMaterial?.status !== "ready";
+
+  useEffect(() => { setCompatSaved(null); setCompatError(null); }, [dataset?.dataset_id, dataset?.revision, symbol]);
+
+  const createCompatArchive = async () => {
+    if (!dataset || compatBusy) return;
+    setCompatBusy(true);
+    setCompatError(null);
+    try {
+      setCompatSaved(await generateLuminaBoxCompatArchive(dataset.dataset_id));
+    } catch (cause: unknown) {
+      setCompatError(t(backedGradientErrorKey(cause, "lumina_box_material_compat_failed")));
+    } finally {
+      setCompatBusy(false);
+    }
+  };
 
   return <motion.section
     className={resolvePanelSurfaceClass(workspace.mode)}
@@ -355,6 +374,11 @@ export default function LuminaBoxMaterialPanel() {
                     : t("lumina_box_remaining_count").replace("{count}", String(remainingCount))}
                 </span>
               ) : null}
+              <Button variant="secondary" label={t(compatBusy ? "lumina_box_material_compat_generating" : "lumina_box_material_compat_generate")}
+                loading={compatBusy}
+                disabled={!complete || locked || capture.hasUnsavedManual || compatBusy || (!backing && !boundReferenceId)}
+                data-testid="box-material-compat-generate"
+                onClick={() => void createCompatArchive()} />
               <Button label={t(backingReadyForThisCapture || hasFreshResult && !awaitingOpposite ? "lumina_box_material_regenerate" : needsPartner
                 ? oppositeMaterial?.status === "measured" ? "lumina_box_pair_generate" : "lumina_box_save_bw_readings"
                 : "lumina_box_material_generate")}
@@ -362,6 +386,11 @@ export default function LuminaBoxMaterialPanel() {
                 disabled={!complete || locked || capture.hasUnsavedManual || (!backing && !boundReferenceId) || !!fit.busy || fit.running} onClick={() => void fit.start()} />
             </div>
           </div>
+          {compatSaved ? <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
+            <StatusBanner tone="success">{t("lumina_box_material_compat_saved")}</StatusBanner>
+            <Button size="sm" label={t("lumina_box_material_use_conversion")} onClick={() => navigation.useForConversion(compatSaved.material.directory_name, symbol)} />
+          </div> : null}
+          {compatError ? <div className="mt-3"><StatusBanner tone="error">{compatError}</StatusBanner></div> : null}
         </> : null}
       </section>
       {dataset && !formMode && (fit.run || fit.error) ? <section className={`${cardClass} space-y-4 p-5`} data-testid="box-material-result">

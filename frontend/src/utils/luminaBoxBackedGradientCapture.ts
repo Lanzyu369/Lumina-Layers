@@ -227,6 +227,8 @@ function backendErrorText(error: unknown): string {
 export function backedGradientErrorKey(error: unknown, fallbackKey: string): string {
   const text = backendErrorText(error);
   const rules: Array<[RegExp, string]> = [
+    [/compatibility base readings are unavailable|missing a matching backing model version/i, "compat_base_unavailable"],
+    [/compatibility readings are incomplete|complete the missing (?:backing )?readings/i, "compat_missing_readings"],
     [/backings use different measurement calibrations/i, "backing_calibration_mismatch"],
     [/missing reference readings|needs measured bare|bare (?:white|black) references/i, "missing_references"],
     [/bare white.*(?:exceed|higher)|white anchors.*exceed|reference.*(?:range|invert)/i, "invalid_references"],

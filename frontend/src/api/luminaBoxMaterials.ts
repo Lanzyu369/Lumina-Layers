@@ -172,6 +172,17 @@ export async function loadLuminaBoxMaterialFitResult(fitId: string): Promise<Lum
   return (await apiClient.get<{ result: LuminaBoxMaterialFitResult }>(`${endpoint}/fit-runs/${idPath(fitId)}/result`, options)).data.result;
 }
 
+export interface LuminaBoxCompatArchive {
+  status: string;
+  reused: boolean;
+  material: SavedMaterialLibraryItem;
+}
+
+/** Create a legacy-compatible profile from a completed capture. / 由已完成的采集生成旧版兼容档案。 */
+export async function generateLuminaBoxCompatArchive(datasetId: string): Promise<LuminaBoxCompatArchive> {
+  return (await apiClient.post<LuminaBoxCompatArchive>(`${endpoint}/datasets/${idPath(datasetId)}/compat-archive`, {}, { timeout: 60_000 })).data;
+}
+
 /** Save a generated material into the library. / 将生成的耗材档案保存到耗材库。 */
 export async function saveLuminaBoxMaterialArchive(
   fitId: string, payload: { name: string; brand: string; material_type: string; notes: string; overwrite: boolean },

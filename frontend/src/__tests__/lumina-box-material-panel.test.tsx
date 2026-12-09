@@ -21,7 +21,7 @@ vi.mock("../api/luminaBoxMaterials", async (original) => ({ ...(await original<t
   listLuminaBoxBackingReferences: vi.fn(), createLuminaBoxMaterialDataset: vi.fn(), createLuminaBoxBackingDataset: vi.fn(),
   createLuminaBoxBlackWhitePair: vi.fn(), listLuminaBoxBackingMaterials: vi.fn(), createLuminaBoxBackingMaterialDataset: vi.fn(),
   listLuminaBoxMaterialFits: vi.fn(), startLuminaBoxMaterialFit: vi.fn(), loadLuminaBoxMaterialFit: vi.fn(),
-  loadLuminaBoxMaterialFitResult: vi.fn(), saveLuminaBoxMaterialArchive: vi.fn(),
+  loadLuminaBoxMaterialFitResult: vi.fn(), saveLuminaBoxMaterialArchive: vi.fn(), generateLuminaBoxCompatArchive: vi.fn(),
 }));
 
 type Receiver = (value: LuminaBoxMeasurement) => LuminaBoxCaptureResult | Promise<LuminaBoxCaptureResult>;
@@ -80,6 +80,9 @@ beforeEach(() => {
     dataset_revision: dataset.revision, fit_mode: "material", material_symbol: "R", reference_id: reference.reference_id, status: "complete" }));
   vi.mocked(materialApi.loadLuminaBoxMaterialFitResult).mockImplementation(async () => ({ status: "complete", estimated_rgb: [180, 50, 60], rmse_pp: 1,
     selected_record_ids: Object.values(dataset.selected_capture_ids) }));
+  vi.mocked(materialApi.generateLuminaBoxCompatArchive).mockResolvedValue({ status: "ok", reused: false, material: {
+    material_name: "PETG Red（Box 兼容）", directory_name: "Example/PETG Red（Box 兼容）", material_file_url: null, estimated_rgb: [30, 10, 12],
+  } });
   vi.mocked(materialApi.saveLuminaBoxMaterialArchive).mockResolvedValue({ status: "ok", message: "Material saved", material: {
     material_name: "PETG Red", directory_name: "petg-red", material_file_url: "/api/files/red", estimated_rgb: [180, 50, 60],
   } });
@@ -800,4 +803,36 @@ describe("Lumina Box material workflow", () => {
     fireEvent.click(screen.getByTestId("box-material-cell-R:W:0.16"));
     expect(screen.getByTestId("box-material-inspected-swatch")).toHaveStyle({ backgroundColor: "rgb(188, 188, 188)" });
   });
+
+  it("creates a legacy-compatible profile from a completed capture without a fit first", async () => {
+    render(<LuminaBoxMaterialPanel />);
+    await screen.findByTestId("box-material-measurements");
+    const compat = screen.getByRole("button", { name: "生成旧版兼容档案" });
+    await waitFor(() => expect(compat).not.toBeDisabled());
+    fireEvent.click(compat);
+    await screen.findByText(translations.lumina_box_material_compat_saved.zh);
+    expect(materialApi.generateLuminaBoxCompatArchive).toHaveBeenCalledWith(dataset.dataset_id);
+    expect(materialApi.startLuminaBoxMaterialFit).not.toHaveBeenCalled();
+  });
+
+  it("keeps the compatible-profile button disabled while readings are missing", async () => {
+    const partial = singleMaterial();
+    delete partial.selected_capture_ids["R:K:0.16"];
+    dataset = partial;
+    render(<LuminaBoxMaterialPanel />);
+    await screen.findByTestId("box-material-measurements");
+    expect(screen.getByTestId("box-material-remaining-hint")).toHaveTextContent("还剩 1 个样片未测");
+    expect(screen.getByRole("button", { name: "生成旧版兼容档案" })).toBeDisabled();
+  });
+
+  it("shows the backing-readings message when the compatible profile cannot be created", async () => {
+    vi.mocked(materialApi.generateLuminaBoxCompatArchive).mockRejectedValue({
+      response: { status: 422, data: { detail: "Compatibility base readings are unavailable" } },
+    });
+    render(<LuminaBoxMaterialPanel />);
+    await screen.findByTestId("box-material-measurements");
+    fireEvent.click(screen.getByRole("button", { name: "生成旧版兼容档案" }));
+    await screen.findByText(translations.lumina_box_bg_error_compat_base_unavailable.zh);
+  });
+
 });

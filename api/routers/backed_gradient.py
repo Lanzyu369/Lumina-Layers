@@ -375,6 +375,44 @@ def delete_capture(dataset_id: UUID, record_id: UUID, store: BackedGradientStore
     return {"dataset": dataset}
 
 
+@router.post("/datasets/{dataset_id}/compat-archive")
+def create_compat_archive(dataset_id: UUID, store: BackedGradientStore = Depends(get_gradient_store)) -> dict:
+    """Create a legacy-compatible archive from one completed capture.
+    由一份已完成的采集生成旧版兼容档案。
+
+    Args:
+        dataset_id: Capture to convert.（要转换的采集。）
+        store: Capture and material storage.（采集与耗材存储。）
+
+    Returns:
+        Saved compatible archive summary.（已存兼容档案摘要。）
+    """
+    from core.backed_gradient_compat_archive import save_compat_archive
+    from core.backed_gradient_backing_store import backing_material_snapshot
+    from core.backed_gradient_product_store import material_snapshot
+    from core.single_stage import invalidate_material_library_cache
+
+    def create() -> dict:
+        dataset = store.get(str(dataset_id))
+        workflow = dataset.get("workflow", {})
+        kind = workflow.get("kind")
+        if kind == "material":
+            snapshot = material_snapshot(store, str(dataset_id))
+        elif kind == "backing_material":
+            snapshot = backing_material_snapshot(store, str(dataset_id))
+        else:
+            raise CoreValidationError("Compatibility readings are incomplete; open a completed material capture first")
+        saved = save_compat_archive(snapshot, materials_dir=str(store.root))
+        invalidate_material_library_cache()
+        return saved
+
+    result = _perform("compat_archive_create", create)
+    log.info("Legacy-compatible archive created", extra={"event": "backed_gradient_compat_archive_done",
+                "dataset_id": str(dataset_id), "directory_name": result["material"]["directory_name"],
+                "reused": result["reused"]})
+    return {"status": "ok", "reused": result["reused"], "material": result["material"]}
+
+
 @router.get("/datasets/{dataset_id}/export")
 def export_dataset(dataset_id: UUID, store: BackedGradientStore = Depends(get_gradient_store)) -> JSONResponse:
     """Export original values and complete replay protection. / 导出原值及完整重放保护。
