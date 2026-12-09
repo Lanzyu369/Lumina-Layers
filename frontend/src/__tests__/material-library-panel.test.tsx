@@ -130,7 +130,7 @@ describe("MaterialLibraryPanel", () => {
 
   it("manages current Box archives and resumes their original material collection", async () => {
     const item = { material_name: "Box Red", directory_name: "box-red", brand: "PETG", estimated_rgb: [180, 20, 30],
-      material_file_url: "/api/files/box-red", profile_kind: "lumina_box" as const, optical_model_id: "backed_gradient_spectral_four_flux_smooth/v3",
+      material_file_url: "/api/files/box-red", profile_kind: "lumina_box" as const, optical_model_id: "backed_gradient_spectral_six_stream/v4",
       capture_dataset_id: "collection-1", material_symbol: "R" as const, reference_id: "reference-1" };
     useLuminaBoxMaterialNavigation.setState({ libraryProfileKind: "lumina_box" });
     vi.mocked(listGradientCardMaterials).mockResolvedValue({ status: "ok", message: "Loaded", materials: [item,
@@ -876,7 +876,7 @@ describe("MaterialLibraryPanel", () => {
       mean_delta_e: null,
       verification_count: 0,
       profile_kind: "lumina_box" as const,
-      optical_model_id: "backed_gradient_spectral_four_flux_smooth/v3",
+      optical_model_id: "backed_gradient_spectral_six_stream/v4",
     };
     vi.mocked(listGradientCardMaterials).mockImplementation(async ({ profileKind } = {}) => ({
       status: "ok",
@@ -948,7 +948,7 @@ describe("MaterialLibraryPanel", () => {
       mean_delta_e: null,
       verification_count: 0,
       profile_kind: "lumina_box" as const,
-      optical_model_id: "backed_gradient_spectral_four_flux_smooth/v3",
+      optical_model_id: "backed_gradient_spectral_six_stream/v4",
     };
     let imported = false;
     vi.mocked(listGradientCardMaterials).mockImplementation(async ({ profileKind } = {}) => ({
@@ -1017,7 +1017,7 @@ describe("MaterialLibraryPanel", () => {
       mean_delta_e: null,
       verification_count: 0,
       profile_kind: "lumina_box" as const,
-      optical_model_id: "backed_gradient_spectral_four_flux_smooth/v3",
+      optical_model_id: "backed_gradient_spectral_six_stream/v4",
     };
     vi.mocked(listGradientCardMaterials).mockImplementation(async ({ profileKind } = {}) => ({
       status: "ok",
@@ -1107,7 +1107,7 @@ describe("MaterialLibraryPanel", () => {
       mean_delta_e: null,
       verification_count: 0,
       profile_kind: "lumina_box" as const,
-      optical_model_id: "backed_gradient_spectral_four_flux_smooth/v3",
+      optical_model_id: "backed_gradient_spectral_six_stream/v4",
     };
     vi.mocked(listGradientCardMaterials).mockImplementation(async ({ profileKind } = {}) => ({
       status: "ok",

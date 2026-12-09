@@ -13,7 +13,7 @@ import { useWorkspaceMode } from "../hooks/useWorkspaceMode";
 import { useI18n } from "../i18n/context";
 import { useLuminaBoxMaterialNavigation } from "../stores/luminaBoxMaterialNavigation";
 import { savedBackedGradientMaterialSymbols } from "../utils/luminaBoxBackedGradientCapture";
-import LuminaBoxMaterialCapture, { boxMaterialInputClass, luminaBoxMaterialProgress } from "./LuminaBoxMaterialCapture";
+import LuminaBoxMaterialCapture, { boxMaterialInputClass, luminaBoxMaterialProgress, luminaBoxNextUnmeasuredSlot } from "./LuminaBoxMaterialCapture";
 import LuminaBoxBackingSetup from "./LuminaBoxBackingSetup";
 import LuminaBoxConnectionDiagnostics from "./LuminaBoxConnectionDiagnostics";
 import LuminaBoxConnectionStatus from "./LuminaBoxConnectionStatus";
@@ -24,6 +24,30 @@ import Dropdown from "./ui/Dropdown";
 import { cardClass, cardDividerClass, resolvePanelSurfaceClass, StatusBanner, wellClass } from "./ui/panelPrimitives";
 
 const initialForm = { name: "", brand: "", material_type: "" };
+const MATERIAL_TYPE_PRESETS = ["PLA", "PETG", "ABS", "ASA", "TPU"] as const;
+const CUSTOM_MATERIAL_TYPE_OPTION = "__custom__";
+
+type MaterialTypePreset = (typeof MATERIAL_TYPE_PRESETS)[number];
+
+const isMaterialTypePreset = (value: string): value is MaterialTypePreset =>
+  MATERIAL_TYPE_PRESETS.some((preset) => preset === value);
+
+const materialTypeChoiceFor = (value: string) =>
+  isMaterialTypePreset(value) ? value : value ? CUSTOM_MATERIAL_TYPE_OPTION : "";
+
+const resolveBackingSelection = (
+  materials: LuminaBoxBackingMaterial[],
+  current: { W: string; K: string },
+  preferred?: { W: string; K: string },
+) => {
+  const pick = (role: "W" | "K") => {
+    const ready = materials.filter((item) => item.role === role && item.status === "ready");
+    if (ready.some((item) => item.material_id === current[role])) return current[role];
+    if (preferred && ready.some((item) => item.material_id === preferred[role])) return preferred[role];
+    return ready[0]?.material_id ?? "";
+  };
+  return { W: pick("W"), K: pick("K") };
+};
 
 export default function LuminaBoxMaterialPanel() {
   const { t, lang } = useI18n();
@@ -39,7 +63,10 @@ export default function LuminaBoxMaterialPanel() {
   const [references, setReferences] = useState<LuminaBoxBackingReference[]>([]);
   const [backingMaterials, setBackingMaterials] = useState<LuminaBoxBackingMaterial[]>([]);
   const [backingSelection, setBackingSelection] = useState({ W: "", K: "" });
+  const lastBackingSelectionRef = useRef({ W: "", K: "" });
   const [form, setForm] = useState(initialForm);
+  const [materialTypeChoice, setMaterialTypeChoice] = useState("");
+  const [customMaterialType, setCustomMaterialType] = useState("");
   const [creating, setCreating] = useState<"material" | "backing" | null>(initialRequest.current ? null : navigation.creationKind);
   const [confirmDiscardPending, setConfirmDiscardPending] = useState(false);
   const [referenceError, setReferenceError] = useState(false);
@@ -65,6 +92,13 @@ export default function LuminaBoxMaterialPanel() {
   const fit = useLuminaBoxMaterialFit(dataset?.dataset_id ?? "", symbol, boundReferenceId, backingWorkflow ? "backing_material" : backing, backingId);
   const progress = luminaBoxMaterialProgress(dataset, symbol, false);
   const complete = progress.count === progress.total;
+  const remainingCount = progress.total - progress.count;
+  const nextUnmeasured = !complete && dataset ? luminaBoxNextUnmeasuredSlot(dataset, symbol, false) : null;
+  const nextUnmeasuredLabel = nextUnmeasured
+    ? nextUnmeasured.target.sample_role === "bare_backing"
+      ? t(nextUnmeasured.target.backing === "W" ? "lumina_box_material_bare_white" : "lumina_box_material_bare_black")
+      : `${t(nextUnmeasured.target.backing === "W" ? "lumina_box_material_white_backing" : "lumina_box_material_black_backing")} · ${nextUnmeasured.thickness.toFixed(2)} mm`
+    : "";
   const locked = capture.contextBlocked || !!capture.datasetBusy;
   const selectionLocked = locked || capture.hasUnsavedManual;
   const formMode = creating ?? (!dataset && !capture.datasetBusy ? "material" : null);
@@ -94,8 +128,7 @@ export default function LuminaBoxMaterialPanel() {
       if (!active) return;
       setReferences(items);
       setBackingMaterials(materials);
-      setBackingSelection((selected) => ({ W: materials.some((item) => item.material_id === selected.W && item.status === "ready") ? selected.W : "",
-        K: materials.some((item) => item.material_id === selected.K && item.status === "ready") ? selected.K : "" }));
+      setBackingSelection((selected) => resolveBackingSelection(materials, selected, lastBackingSelectionRef.current));
     }).catch(() => { if (active) setReferenceError(true); })
       .finally(() => { if (active) setReferenceLoading(false); });
     return () => { active = false; };
@@ -111,9 +144,12 @@ export default function LuminaBoxMaterialPanel() {
     return name && name !== symbol ? name : `${item.name} · ${t(`lumina_box_material_color_${symbol.toLowerCase()}`)}`;
   };
   const beginMaterial = (reuseIdentity = false) => {
-    setForm(reuseIdentity ? { ...initialForm, name: materialName, brand: archiveIdentity?.brand ?? dataset?.brand ?? "",
-      material_type: archiveIdentity?.material_type ?? dataset?.material_type ?? "" } : initialForm);
-    setBackingSelection({ W: "", K: "" });
+    const nextForm = reuseIdentity ? { ...initialForm, name: materialName, brand: archiveIdentity?.brand ?? dataset?.brand ?? "",
+      material_type: archiveIdentity?.material_type ?? dataset?.material_type ?? "" } : initialForm;
+    setForm(nextForm);
+    setMaterialTypeChoice(materialTypeChoiceFor(nextForm.material_type));
+    setCustomMaterialType(isMaterialTypePreset(nextForm.material_type) ? "" : nextForm.material_type);
+    setBackingSelection((selected) => resolveBackingSelection(backingMaterials, selected, lastBackingSelectionRef.current));
     setCreating("material");
   };
   const beginBacking = () => {
@@ -139,10 +175,16 @@ export default function LuminaBoxMaterialPanel() {
   const create = async (event: FormEvent) => {
     event.preventDefault();
     if (selectionLocked || !backingSelection.W || !backingSelection.K) return;
+    lastBackingSelectionRef.current = { ...backingSelection };
     const payload = { name: form.name.trim(), brand: form.brand.trim(), material_type: form.material_type.trim() };
     const created = await capture.createDataset(payload, () => createLuminaBoxMaterialDataset({ ...payload,
       white_backing_id: backingSelection.W, black_backing_id: backingSelection.K }));
-    if (created) { setCreating(null); setForm(initialForm); }
+    if (created) {
+      setCreating(null);
+      setForm(initialForm);
+      setMaterialTypeChoice("");
+      setCustomMaterialType("");
+    }
   };
   const selectedRecordIds = Object.entries(dataset?.selected_capture_ids ?? {})
     .filter(([slot]) => backingWorkflow ? slot === `bare:${symbol}` || slot.startsWith(`${symbol}:`)
@@ -160,6 +202,9 @@ export default function LuminaBoxMaterialPanel() {
     && activeBackingMaterial.dataset_id === dataset?.dataset_id && activeBackingMaterial.dataset_revision === dataset?.revision;
   const awaitingOpposite = fit.result?.status === "awaiting_opposite" && !backingReadyForThisCapture;
   const hasBackingPair = (["W", "K"] as const).every((role) => backingMaterials.some((item) => item.role === role && item.status === "ready"));
+  const effectiveFormMode = formMode === "material" && !referenceLoading && !referenceError && !hasBackingPair
+    ? "backing"
+    : formMode;
   const needsPartner = !!backingWorkflow && oppositeMaterial?.status !== "ready";
 
   return <motion.section
@@ -173,14 +218,12 @@ export default function LuminaBoxMaterialPanel() {
       <section className={`${cardClass} space-y-5 p-5`}>
         <div className="flex flex-wrap items-center justify-between gap-3" data-testid="box-material-toolbar">
           <div className="flex flex-wrap items-center gap-3">
-            <Button label={t("lumina_box_material_view_library")} variant="secondary" onClick={navigation.showLibrary} />
-            {formMode ? <>
-            <Button label={t("lumina_box_material_new")} variant={formMode === "material" ? "primary" : "secondary"} disabled={selectionLocked || formMode === "material"} onClick={() => beginMaterial()} />
-            <Button label={t("lumina_box_backing_collect")} variant={formMode === "backing" || !formMode && backing ? "primary" : "secondary"}
-              disabled={selectionLocked || formMode === "backing"} onClick={() => beginBacking()} />
-            </> : null}
+            <Button label={t("lumina_box_material_new")} variant={effectiveFormMode === "material" ? "primary" : "secondary"}
+              disabled={selectionLocked || effectiveFormMode === "material" || (!referenceLoading && !hasBackingPair)} onClick={() => beginMaterial()} />
+            <Button label={t("lumina_box_backing_collect")} variant={effectiveFormMode === "backing" ? "primary" : "secondary"}
+              disabled={selectionLocked || effectiveFormMode === "backing"} onClick={() => beginBacking()} />
           </div>
-          {dataset && !formMode ? (
+          {dataset && !effectiveFormMode ? (
             <LuminaBoxConnectionStatus
               status={capture.serial.status}
               onConnect={capture.connect}
@@ -189,22 +232,39 @@ export default function LuminaBoxMaterialPanel() {
             />
           ) : null}
         </div>
-        {formMode && referenceLoading && showLoadingHint ? <p role="status">{t("lumina_box_material_loading")}</p> : null}
-        {formMode && !referenceLoading && !hasBackingPair && !referenceError ? (
-          <LuminaBoxFirstTimeGuide onStartBacking={beginBacking} />
+        {effectiveFormMode && referenceLoading && showLoadingHint ? <p role="status">{t("lumina_box_material_loading")}</p> : null}
+        {effectiveFormMode === "backing" && !referenceLoading && !hasBackingPair && !referenceError ? (
+          <LuminaBoxFirstTimeGuide />
         ) : null}
-        {formMode === "backing" && !referenceLoading && !referenceError ? <LuminaBoxBackingSetup materials={backingMaterials} locked={selectionLocked}
+        {effectiveFormMode === "backing" && !referenceLoading && !referenceError ? <LuminaBoxBackingSetup materials={backingMaterials} locked={selectionLocked}
           busy={capture.datasetBusy === "create"} onStart={createBacking} onStartPair={createPair} /> : null}
-        {formMode === "material" && !referenceLoading && !referenceError && !hasBackingPair ? <StatusBanner tone="info"
-          action={<Button label={t("lumina_box_pair_create")} disabled={selectionLocked} onClick={beginBacking} />}>
-          {t("lumina_box_backing_missing")}
-        </StatusBanner> : null}
-        {formMode === "material" && !referenceLoading && hasBackingPair ? <form className={`${cardDividerClass} space-y-4 pt-4`} onSubmit={(event) => void create(event)} data-testid="box-material-create-form">
+        {effectiveFormMode === "material" && !referenceLoading && hasBackingPair ? <form className={`${cardDividerClass} space-y-4 pt-4`} onSubmit={(event) => void create(event)} data-testid="box-material-create-form">
           <h3 className="text-base font-semibold">{t("lumina_box_material_new")}</h3>
           <div className="grid gap-4 sm:grid-cols-2">
-            {(["name", "brand", "material_type"] as const).map((field) => <label key={field} className="space-y-1.5 text-sm font-medium">{t(`lumina_box_material_${field}`)}
+            {(["name", "brand"] as const).map((field) => <label key={field} className="space-y-1.5 text-sm font-medium">{t(`lumina_box_material_${field}`)}
               <input className={boxMaterialInputClass} required={field === "name"} maxLength={200} value={form[field]} disabled={locked} onChange={(event) => setForm({ ...form, [field]: event.target.value })} />
             </label>)}
+            <Dropdown label={t("lumina_box_material_material_type")} value={materialTypeChoice} disabled={locked}
+              placeholder={t("lumina_box_material_type_select")}
+              options={[
+                ...MATERIAL_TYPE_PRESETS.map((preset) => ({ value: preset, label: preset })),
+                { value: CUSTOM_MATERIAL_TYPE_OPTION, label: t("lumina_box_material_type_custom") },
+              ]}
+              onChange={(choice) => {
+                setMaterialTypeChoice(choice);
+                const materialType = choice === CUSTOM_MATERIAL_TYPE_OPTION ? customMaterialType : choice;
+                setForm((current) => ({ ...current, material_type: materialType }));
+              }} />
+            {materialTypeChoice === CUSTOM_MATERIAL_TYPE_OPTION ? <label className="space-y-1.5 text-sm font-medium">
+              {t("lumina_box_material_type_custom_input")}
+              <input className={boxMaterialInputClass} maxLength={200} value={customMaterialType} disabled={locked}
+                placeholder={t("lumina_box_material_type_custom_placeholder")}
+                onChange={(event) => {
+                  const value = event.target.value;
+                  setCustomMaterialType(value);
+                  setForm((current) => ({ ...current, material_type: value }));
+                }} />
+            </label> : null}
           </div>
           <div className={`${wellClass} space-y-3 p-4`}>
             <h4 className="text-sm font-semibold">{t("lumina_box_material_backing_pair")}</h4>
@@ -213,7 +273,11 @@ export default function LuminaBoxMaterialPanel() {
                 value={backingSelection[role]} disabled={locked || referenceLoading} placeholder={t("lumina_box_backing_select")}
                 options={backingMaterials.filter((item) => item.role === role && item.status === "ready").map((item) => ({ value: item.material_id,
                   label: [item.name, item.brand, item.material_type].filter(Boolean).join(" · ") }))}
-                onChange={(id) => setBackingSelection((selected) => ({ ...selected, [role]: id }))} />)}
+                onChange={(id) => setBackingSelection((selected) => {
+                  const next = { ...selected, [role]: id };
+                  lastBackingSelectionRef.current = next;
+                  return next;
+                })} />)}
             </div>
           </div>
           <div className="flex gap-2"><Button type="submit" label={t("lumina_box_material_start_capture")} loading={capture.datasetBusy === "create"}
@@ -283,11 +347,20 @@ export default function LuminaBoxMaterialPanel() {
           <LuminaBoxMaterialCapture capture={capture} symbol={symbol} reference={false} />
           <div className={`${cardDividerClass} flex flex-wrap items-center justify-between gap-3 pt-4`}>
             <span className="text-sm text-slate-500 dark:text-slate-400">{t("lumina_box_material_total_thickness")}</span>
-            <Button label={t(backingReadyForThisCapture || hasFreshResult && !awaitingOpposite ? "lumina_box_material_regenerate" : needsPartner
-              ? oppositeMaterial?.status === "measured" ? "lumina_box_pair_generate" : "lumina_box_save_bw_readings"
-              : "lumina_box_material_generate")}
-              variant={hasFreshResult ? "secondary" : "primary"} loading={fit.busy === "start" || fit.running}
-              disabled={!complete || locked || capture.hasUnsavedManual || (!backing && !boundReferenceId) || !!fit.busy || fit.running} onClick={() => void fit.start()} />
+            <div className="flex flex-wrap items-center gap-3">
+              {!complete && remainingCount > 0 ? (
+                <span className="text-xs text-slate-500 dark:text-slate-400" data-testid="box-material-remaining-hint">
+                  {nextUnmeasuredLabel
+                    ? t("lumina_box_remaining_with_next").replace("{count}", String(remainingCount)).replace("{slot}", nextUnmeasuredLabel)
+                    : t("lumina_box_remaining_count").replace("{count}", String(remainingCount))}
+                </span>
+              ) : null}
+              <Button label={t(backingReadyForThisCapture || hasFreshResult && !awaitingOpposite ? "lumina_box_material_regenerate" : needsPartner
+                ? oppositeMaterial?.status === "measured" ? "lumina_box_pair_generate" : "lumina_box_save_bw_readings"
+                : "lumina_box_material_generate")}
+                variant={hasFreshResult ? "secondary" : "primary"} loading={fit.busy === "start" || fit.running}
+                disabled={!complete || locked || capture.hasUnsavedManual || (!backing && !boundReferenceId) || !!fit.busy || fit.running} onClick={() => void fit.start()} />
+            </div>
           </div>
         </> : null}
       </section>
@@ -301,7 +374,6 @@ export default function LuminaBoxMaterialPanel() {
           <p className="font-medium">{awaitingOpposite
             ? t("lumina_box_backing_awaiting").replace("{name}", oppositeMaterial?.name ?? backingWorkflow?.opposite_name ?? "")
             : t("lumina_box_backing_saved")}</p>
-          {!awaitingOpposite ? <Button label={t("lumina_box_material_view_library")} variant="secondary" onClick={navigation.showLibrary} /> : null}
           {awaitingOpposite ? <Button label={t(symbol === "W" ? "lumina_box_continue_black" : "lumina_box_continue_white")} disabled={selectionLocked || !oppositeMaterial}
             onClick={() => oppositeMaterial && void openBacking(oppositeMaterial)} /> : null}
         </div>

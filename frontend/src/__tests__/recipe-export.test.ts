@@ -261,7 +261,7 @@ describe("recipe/exportRecipe", () => {
         material_delta_e00_tolerance: 0.65,
       });
       expect(recipe.material_dynamic).toBeUndefined();
-      expect(recipe.source?.optical_model_id).toBe("backed_gradient_spectral_four_flux_smooth/v3");
+      expect(recipe.source?.optical_model_id).toBe("backed_gradient_spectral_six_stream/v4");
     });
 
     it.each(["material", "lumina_box"] as const)(

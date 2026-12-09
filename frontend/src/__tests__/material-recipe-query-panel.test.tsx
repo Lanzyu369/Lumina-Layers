@@ -47,7 +47,7 @@ const buildLibraryResponse = (
     verification_count: 1,
     verification_history: [],
     profile_kind: profileKind,
-    optical_model_id: profileKind === "lumina_box" ? "backed_gradient_spectral_four_flux_smooth/v3" : undefined,
+    optical_model_id: profileKind === "lumina_box" ? "backed_gradient_spectral_six_stream/v4" : undefined,
   })),
 });
 

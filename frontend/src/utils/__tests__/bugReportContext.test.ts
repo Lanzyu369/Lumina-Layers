@@ -508,7 +508,7 @@ describe("collectBugReportContext", () => {
     });
 
     const context = collectBugReportContext();
-    expect(context.optical_model_id).toBe("backed_gradient_spectral_four_flux_smooth/v3");
+    expect(context.optical_model_id).toBe("backed_gradient_spectral_six_stream/v4");
     const advanced = context.advanced_params as AdvancedParamsFull;
 
     expect(context.source_version).toBe("lumina_box");

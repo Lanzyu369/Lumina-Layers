@@ -3,6 +3,7 @@ import { BACKED_GRADIENT_THICKNESSES, type BackedGradientDataset, type BackedGra
 import type { LuminaBoxMaterialDataset } from "../api/luminaBoxMaterials";
 import type { useLuminaBoxBackedGradient } from "../hooks/useLuminaBoxBackedGradient";
 import { useI18n } from "../i18n/context";
+import { relativeXyzPercentToRgb } from "../utils/colorUtils";
 import { backedGradientSlotKey, type BackedGradientTarget } from "../utils/luminaBoxBackedGradientCapture";
 import Button from "./ui/Button";
 import { cardDividerClass, wellClass } from "./ui/panelPrimitives";
@@ -15,22 +16,43 @@ const columnTarget = (symbol: BackedGradientSymbol, backing: "W" | "K", referenc
   backing, sample_role: "coated",
 });
 
+/** Return the ordered slots required for the active material or backing workflow. */
+function requiredSlots(dataset: BackedGradientDataset | null, symbol: BackedGradientSymbol, reference: boolean): { slot: string; target: BackedGradientTarget; thickness: number }[] {
+  const workflow = (dataset as LuminaBoxMaterialDataset | null)?.workflow;
+  if (workflow?.kind === "backing_material") {
+    const role = workflow.material_symbol;
+    const coatedTarget: BackedGradientTarget = { material_symbol: role, backing: role === "W" ? "K" : "W", sample_role: "coated" };
+    const bareTarget: BackedGradientTarget = { material_symbol: role, backing: role, sample_role: "bare_backing" };
+    return [
+      ...BACKED_GRADIENT_THICKNESSES.map((thickness) => ({ slot: backedGradientSlotKey(coatedTarget, thickness), target: coatedTarget, thickness })),
+      { slot: `bare:${role}`, target: bareTarget, thickness: 0 },
+    ];
+  }
+  const slots: { slot: string; target: BackedGradientTarget; thickness: number }[] = (["W", "K"] as const).flatMap((backing) => {
+    const target = columnTarget(symbol, backing, reference);
+    return BACKED_GRADIENT_THICKNESSES.map((thickness) => ({ slot: backedGradientSlotKey(target, thickness), target, thickness: Number(thickness) }));
+  });
+  if (reference) {
+    slots.push(
+      { slot: "bare:W", target: { material_symbol: "W", backing: "W", sample_role: "bare_backing" }, thickness: 0 },
+      { slot: "bare:K", target: { material_symbol: "K", backing: "K", sample_role: "bare_backing" }, thickness: 0 },
+    );
+  }
+  return slots;
+}
+
 /** Count only the samples needed by the active material or backing pair.
  * 仅统计当前耗材或背板组合需要的样片。 */
 export function luminaBoxMaterialProgress(dataset: BackedGradientDataset | null, symbol: BackedGradientSymbol, reference: boolean) {
   const selected = new Set(Object.keys(dataset?.selected_capture_ids ?? {}));
-  const workflow = (dataset as LuminaBoxMaterialDataset | null)?.workflow;
-  if (workflow?.kind === "backing_material") {
-    const role = workflow.material_symbol;
-    const target: BackedGradientTarget = { material_symbol: role, backing: role === "W" ? "K" : "W", sample_role: "coated" };
-    const slots = [...BACKED_GRADIENT_THICKNESSES.map((thickness) => backedGradientSlotKey(target, thickness)), `bare:${role}`];
-    return { count: slots.filter((slot) => selected.has(slot)).length, total: slots.length };
-  }
-  const slots = (["W", "K"] as const).flatMap((backing) => BACKED_GRADIENT_THICKNESSES.map(
-    (thickness) => backedGradientSlotKey(columnTarget(symbol, backing, reference), thickness),
-  ));
-  if (reference) slots.push("bare:W", "bare:K");
-  return { count: slots.filter((slot) => selected.has(slot)).length, total: slots.length };
+  const slots = requiredSlots(dataset, symbol, reference);
+  return { count: slots.filter(({ slot }) => selected.has(slot)).length, total: slots.length };
+}
+
+/** Return the first unmeasured slot for the active material or backing workflow, or null if complete. */
+export function luminaBoxNextUnmeasuredSlot(dataset: BackedGradientDataset | null, symbol: BackedGradientSymbol, reference: boolean) {
+  const selected = new Set(Object.keys(dataset?.selected_capture_ids ?? {}));
+  return requiredSlots(dataset, symbol, reference).find(({ slot }) => !selected.has(slot)) ?? null;
 }
 
 export default function LuminaBoxMaterialCapture({ capture, symbol, reference }: {
@@ -56,15 +78,24 @@ export default function LuminaBoxMaterialCapture({ capture, symbol, reference }:
       ? t(next.backing === "W" ? "lumina_box_material_bare_white" : "lumina_box_material_bare_black")
       : `${t(next.backing === "W" ? "lumina_box_material_white_backing" : "lumina_box_material_black_backing")} ${thickness.toFixed(2)} mm`;
     const isSelected = capture.inspectedSlot === slot;
+    const rgb = reading ? relativeXyzPercentToRgb(reading.reflectance_percent_xyz) : null;
 
     return <button type="button" disabled={locked} aria-label={label} aria-pressed={isSelected}
       className={`group relative min-h-14 w-full rounded-lg px-3 py-2 text-left outline-none transition focus:ring-4 focus:ring-[var(--focus-ring)] ${isSelected
         ? "bg-blue-500/15 ring-1 ring-blue-500" : "bg-[var(--surface-well)] hover:bg-blue-500/10"}`}
       onClick={() => capture.selectSlot(next, thickness)} data-testid={`box-material-cell-${slot}`}>
       {next.sample_role === "bare_backing" ? <span className="mb-1 block text-sm font-medium">{label}</span> : null}
-      {reading ? <>
-        <span className="flex flex-wrap gap-x-3 font-mono text-xs tabular-nums">{reading.reflectance_percent_xyz.map((value, axis) =>
-          <span key={axis}>{["X", "Y", "Z"][axis]} {value.toFixed(2)}</span>)}
+      {reading && rgb ? <>
+        <span className="flex items-center gap-2.5 pr-4">
+          <span
+            className="h-6 w-6 shrink-0 rounded-md border border-slate-900/15 dark:border-white/20"
+            style={{ backgroundColor: `rgb(${rgb.join(", ")})` }}
+            aria-hidden="true"
+            data-testid={`box-material-swatch-${slot}`}
+          />
+          <span className="flex flex-wrap gap-x-3 font-mono text-xs tabular-nums">{reading.reflectance_percent_xyz.map((value, axis) =>
+            <span key={axis}>{["X", "Y", "Z"][axis]} {value.toFixed(2)}</span>)}
+          </span>
         </span>
         <div className="absolute right-2 top-2 h-2 w-2 rounded-full bg-green-500" aria-label={t("lumina_box_cell_measured_badge")} title={t("lumina_box_cell_measured_badge")} />
       </> : <>
@@ -111,8 +142,18 @@ export default function LuminaBoxMaterialCapture({ capture, symbol, reference }:
           {capture.hasUnsavedManual ? <Button size="sm" variant="secondary" label={t("lumina_box_material_cancel_entry")} onClick={capture.discardManual} /> : null}</div>
       </form> : null}
       {record ? <div className={`${cardDividerClass} space-y-3 pt-3`}>
-        <p className="text-sm">{t("lumina_box_material_saved_reading")}</p>
-        <p className="font-mono text-sm tabular-nums">{record.reflectance_percent_xyz.map((value, index) => `${["X", "Y", "Z"][index]} ${value.toFixed(2)}`).join(" · ")}</p>
+        <div className="flex items-center gap-3">
+          <div
+            className="h-10 w-10 shrink-0 rounded-lg border border-slate-900/15 dark:border-white/20"
+            style={{ backgroundColor: `rgb(${relativeXyzPercentToRgb(record.reflectance_percent_xyz).join(", ")})` }}
+            aria-hidden="true"
+            data-testid="box-material-inspected-swatch"
+          />
+          <div className="min-w-0">
+            <p className="text-sm">{t("lumina_box_material_saved_reading")}</p>
+            <p className="font-mono text-sm tabular-nums">{record.reflectance_percent_xyz.map((value, index) => `${["X", "Y", "Z"][index]} ${value.toFixed(2)}`).join(" · ")}</p>
+          </div>
+        </div>
         <p className="text-xs text-slate-500 dark:text-slate-400">{new Date(record.received_at).toLocaleString(lang === "zh" ? "zh-CN" : "en-US")}</p>
         {capture.slotRecords.length > 1 ? <details><summary className="cursor-pointer text-sm">{t("lumina_box_material_reading_history")}</summary>
           <div className="mt-3 space-y-2">{capture.slotRecords.map((item) => <button key={item.record_id} type="button" disabled={!!capture.recordBusy}

@@ -18,11 +18,8 @@ export default function LuminaBoxLibraryActions() {
     }).catch(() => { if (active) setError(true); });
     return () => { active = false; };
   }, [attempt]);
+  if (!error && !pending.length) return null;
   return <div className="space-y-4">
-    <div className="flex flex-wrap gap-3">
-      <Button label={t("lumina_box_backing_collect")} onClick={() => navigation.createProfile("backing")} />
-      <Button variant="secondary" label={t("lumina_box_material_new")} onClick={() => navigation.createProfile("material")} />
-    </div>
     {error ? <StatusBanner tone="error" action={<Button label={t("lumina_box_material_retry")} onClick={() => setAttempt((value) => value + 1)} />}>
       {t("lumina_box_material_load_failed")}
     </StatusBanner> : null}

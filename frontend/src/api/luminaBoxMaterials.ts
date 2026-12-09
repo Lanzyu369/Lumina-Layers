@@ -5,7 +5,7 @@ import type {
   BackedGradientPrediction, BackedGradientSymbol,
 } from "./luminaBoxBackedGradient";
 
-export const LUMINA_BOX_PRODUCTION_MODEL_ID = "backed_gradient_spectral_four_flux_smooth/v3" as const;
+export const LUMINA_BOX_PRODUCTION_MODEL_ID = "backed_gradient_spectral_six_stream/v4" as const;
 
 export interface LuminaBoxBackingReference {
   reference_id: string;

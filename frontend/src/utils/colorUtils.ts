@@ -204,6 +204,37 @@ export function rgbToLab(
 }
 
 /**
+ * Convert CIE XYZ reflectance percent (D65, 0-100 scale) to an sRGB triple (0-255).
+ * CIE XYZ 反射率百分比 (D65, 0-100) 转 sRGB (0-255)，结果已 clamp 到 [0,255] 并取整。
+ */
+export function xyzPercentToRgb(
+  xyz: readonly [number, number, number],
+): [number, number, number] {
+  const x = xyz[0] / 100;
+  const y = xyz[1] / 100;
+  const z = xyz[2] / 100;
+  // XYZ (D65) → linear sRGB
+  const r = x * 3.2404542 + y * -1.5371385 + z * -0.4985314;
+  const g = x * -0.969266 + y * 1.8760108 + z * 0.041556;
+  const bl = x * 0.0556434 + y * -0.2040259 + z * 1.0572252;
+  return [linearToSrgb(r), linearToSrgb(g), linearToSrgb(bl)];
+}
+
+/**
+ * Convert white-standard-relative XYZ reflectance percent (where D65 white is [100, 100, 100]) to sRGB (0-255).
+ * 将相对白板归一化的 XYZ 反射率百分比（白板为 [100, 100, 100]）转换为 sRGB (0-255)。
+ */
+export function relativeXyzPercentToRgb(
+  xyz: readonly [number, number, number],
+): [number, number, number] {
+  return xyzPercentToRgb([
+    (xyz[0] / 100) * D65_REF_WHITE[0],
+    (xyz[1] / 100) * D65_REF_WHITE[1],
+    (xyz[2] / 100) * D65_REF_WHITE[2],
+  ]);
+}
+
+/**
  * Convert CIE Lab (D65) back to an sRGB triple (0-255).
  * CIE Lab (D65) 转 sRGB (0-255)，结果已 clamp 到 [0,255] 并取整。
  */
@@ -217,14 +248,11 @@ export function labToRgb(
   const xr = pivotDecode(fx);
   const yr = pivotDecode(fy);
   const zr = pivotDecode(fz);
-  const x = (xr * D65_REF_WHITE[0]) / 100;
-  const y = (yr * D65_REF_WHITE[1]) / 100;
-  const z = (zr * D65_REF_WHITE[2]) / 100;
-  // XYZ → linear sRGB
-  const r = x * 3.2404542 + y * -1.5371385 + z * -0.4985314;
-  const g = x * -0.969266 + y * 1.8760108 + z * 0.041556;
-  const bl = x * 0.0556434 + y * -0.2040259 + z * 1.0572252;
-  return [linearToSrgb(r), linearToSrgb(g), linearToSrgb(bl)];
+  return xyzPercentToRgb([
+    xr * D65_REF_WHITE[0],
+    yr * D65_REF_WHITE[1],
+    zr * D65_REF_WHITE[2],
+  ]);
 }
 
 /**
