@@ -226,10 +226,12 @@ def _material_summary_from_saved_archive(
         if isinstance(selection_value, dict):
             aggregation_selection = material_files._json_clone(selection_value)
     usage_payload = material_files._load_usage_payload(material_dir)
+    source_payload = payload.get("source") if isinstance(payload.get("source"), dict) else {}
     return {
         "material_name": material_name,
         "directory_name": relative_directory_name,
         "profile_kind": _STAGE_A_PROFILE_KIND,
+        "source_kind": source_payload.get("kind"),
         "notes": payload.get("notes"),
         "brand": brand_value,
         **picker_metadata,

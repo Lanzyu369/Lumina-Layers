@@ -1,0 +1,1931 @@
+{
+ "source": "Isolated prototype conversions (results/stage_a) with selected rows and anchors extracted from input archives; see tests/test_backed_gradient_compat_archive_unit.py.",
+ "entries": [
+  {
+   "archive": "inputs/desktop/Inslogic/PLA红色",
+   "material_name": "PLA红色",
+   "brand": "Inslogic",
+   "material_type": "PLA",
+   "anchor_mode": "bound",
+   "backing_sources": {
+    "W": {
+     "material_id": "06d522c8-f63a-46ac-ab06-766d6c449ead",
+     "version_id": "2a4d909341b7421e7eaf797b4d0dcfe0155f4ba492df65531d5121cb738240c6"
+    },
+    "K": {
+     "material_id": "5b2876d3-54e9-4f6a-9fba-b51295240804",
+     "version_id": "e4dbe54f235723bb8e200742c7442b88e215c6578275d540002720e465f1eeb7"
+    }
+   },
+   "anchors": {
+    "W": [
+     105.641602,
+     106.294823,
+     106.472801
+    ],
+    "K": [
+     0.604092,
+     0.588779,
+     0.478098
+    ]
+   },
+   "rows": [
+    {
+     "backing": "W",
+     "overlay_mm": 2.0,
+     "reflectance_percent_xyz": [
+      20.54427,
+      10.528399,
+      4.069064
+     ]
+    },
+    {
+     "backing": "W",
+     "overlay_mm": 1.28,
+     "reflectance_percent_xyz": [
+      23.40597,
+      11.711831,
+      3.880974
+     ]
+    },
+    {
+     "backing": "W",
+     "overlay_mm": 0.64,
+     "reflectance_percent_xyz": [
+      30.389795,
+      15.337025,
+      4.129986
+     ]
+    },
+    {
+     "backing": "W",
+     "overlay_mm": 0.32,
+     "reflectance_percent_xyz": [
+      40.056553,
+      22.133295,
+      7.255702
+     ]
+    },
+    {
+     "backing": "W",
+     "overlay_mm": 0.24,
+     "reflectance_percent_xyz": [
+      45.736946,
+      27.260286,
+      11.787606
+     ]
+    },
+    {
+     "backing": "W",
+     "overlay_mm": 0.16,
+     "reflectance_percent_xyz": [
+      54.108948,
+      35.97823,
+      20.894138
+     ]
+    },
+    {
+     "backing": "W",
+     "overlay_mm": 0.08,
+     "reflectance_percent_xyz": [
+      68.309113,
+      52.382164,
+      39.73914
+     ]
+    },
+    {
+     "backing": "K",
+     "overlay_mm": 0.08,
+     "reflectance_percent_xyz": [
+      1.867706,
+      1.612493,
+      1.68363
+     ]
+    },
+    {
+     "backing": "K",
+     "overlay_mm": 0.16,
+     "reflectance_percent_xyz": [
+      2.937099,
+      2.349631,
+      2.376822
+     ]
+    },
+    {
+     "backing": "K",
+     "overlay_mm": 0.24,
+     "reflectance_percent_xyz": [
+      3.885697,
+      2.771826,
+      2.534413
+     ]
+    },
+    {
+     "backing": "K",
+     "overlay_mm": 0.32,
+     "reflectance_percent_xyz": [
+      4.645708,
+      3.190011,
+      2.596062
+     ]
+    },
+    {
+     "backing": "K",
+     "overlay_mm": 0.64,
+     "reflectance_percent_xyz": [
+      7.69234,
+      4.725726,
+      2.80675
+     ]
+    },
+    {
+     "backing": "K",
+     "overlay_mm": 1.28,
+     "reflectance_percent_xyz": [
+      11.977738,
+      6.667121,
+      3.012374
+     ]
+    },
+    {
+     "backing": "K",
+     "overlay_mm": 2.0,
+     "reflectance_percent_xyz": [
+      14.674814,
+      7.880314,
+      3.354575
+     ]
+    }
+   ],
+   "expected": {
+    "E": [
+     0.34823970569016244,
+     0.017797675395787665,
+     0.031877317916734337
+    ],
+    "k": [
+     0.8878167082070877,
+     11.845358358356256,
+     11.796347808475335
+    ],
+    "white": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "black": [
+     0.006960217897013416,
+     0.0056966372178020724,
+     0.004621797007445433
+    ]
+   }
+  },
+  {
+   "archive": "inputs/desktop/Inslogic/PLA黄色",
+   "material_name": "PLA黄色",
+   "brand": "Inslogic",
+   "material_type": "PLA",
+   "anchor_mode": "bound",
+   "backing_sources": {
+    "W": {
+     "material_id": "06d522c8-f63a-46ac-ab06-766d6c449ead",
+     "version_id": "2a4d909341b7421e7eaf797b4d0dcfe0155f4ba492df65531d5121cb738240c6"
+    },
+    "K": {
+     "material_id": "5b2876d3-54e9-4f6a-9fba-b51295240804",
+     "version_id": "e4dbe54f235723bb8e200742c7442b88e215c6578275d540002720e465f1eeb7"
+    }
+   },
+   "anchors": {
+    "W": [
+     105.641602,
+     106.294823,
+     106.472801
+    ],
+    "K": [
+     0.604092,
+     0.588779,
+     0.478098
+    ]
+   },
+   "rows": [
+    {
+     "backing": "W",
+     "overlay_mm": 0.08,
+     "reflectance_percent_xyz": [
+      97.524193,
+      99.103439,
+      34.743519
+     ]
+    },
+    {
+     "backing": "W",
+     "overlay_mm": 0.16,
+     "reflectance_percent_xyz": [
+      93.508148,
+      92.558113,
+      22.982332
+     ]
+    },
+    {
+     "backing": "W",
+     "overlay_mm": 0.24,
+     "reflectance_percent_xyz": [
+      90.793732,
+      88.023819,
+      19.091478
+     ]
+    },
+    {
+     "backing": "W",
+     "overlay_mm": 0.32,
+     "reflectance_percent_xyz": [
+      88.442688,
+      84.235886,
+      16.937973
+     ]
+    },
+    {
+     "backing": "W",
+     "overlay_mm": 0.64,
+     "reflectance_percent_xyz": [
+      84.834587,
+      78.230408,
+      14.918171
+     ]
+    },
+    {
+     "backing": "W",
+     "overlay_mm": 1.28,
+     "reflectance_percent_xyz": [
+      81.566086,
+      74.416466,
+      14.536427
+     ]
+    },
+    {
+     "backing": "W",
+     "overlay_mm": 2.0,
+     "reflectance_percent_xyz": [
+      80.771568,
+      73.774384,
+      14.913962
+     ]
+    },
+    {
+     "backing": "K",
+     "overlay_mm": 0.08,
+     "reflectance_percent_xyz": [
+      8.521453,
+      9.263794,
+      6.130883
+     ]
+    },
+    {
+     "backing": "K",
+     "overlay_mm": 0.16,
+     "reflectance_percent_xyz": [
+      18.073454,
+      19.51362,
+      9.520826
+     ]
+    },
+    {
+     "backing": "K",
+     "overlay_mm": 0.24,
+     "reflectance_percent_xyz": [
+      25.956419,
+      27.648376,
+      11.089379
+     ]
+    },
+    {
+     "backing": "K",
+     "overlay_mm": 0.32,
+     "reflectance_percent_xyz": [
+      33.375229,
+      34.984844,
+      12.156775
+     ]
+    },
+    {
+     "backing": "K",
+     "overlay_mm": 0.64,
+     "reflectance_percent_xyz": [
+      50.748436,
+      50.902374,
+      13.386747
+     ]
+    },
+    {
+     "backing": "K",
+     "overlay_mm": 1.28,
+     "reflectance_percent_xyz": [
+      66.607452,
+      63.484318,
+      14.070018
+     ]
+    },
+    {
+     "backing": "K",
+     "overlay_mm": 2.0,
+     "reflectance_percent_xyz": [
+      73.740417,
+      68.704208,
+      14.60378
+     ]
+    }
+   ],
+   "expected": {
+    "E": [
+     0.9999999999999999,
+     0.6244304575107686,
+     0.0728391428977499
+    ],
+    "k": [
+     1.8404020419168203,
+     2.4603913192786906,
+     20.250431715222618
+    ],
+    "white": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "black": [
+     0.006960217897013416,
+     0.0056966372178020724,
+     0.004621797007445433
+    ]
+   }
+  },
+  {
+   "archive": "inputs/repo/KYNIX/PETG红色",
+   "material_name": "PETG红色",
+   "brand": "KYNIX",
+   "material_type": "PETG",
+   "anchor_mode": "shared_reference",
+   "backing_sources": {
+    "W": {
+     "shared_reference_id": "48d64b65b845bdbe8dc667cf28e5bf6168eb02c95a06a83d3ccd05e8e3149f72"
+    },
+    "K": {
+     "shared_reference_id": "48d64b65b845bdbe8dc667cf28e5bf6168eb02c95a06a83d3ccd05e8e3149f72"
+    }
+   },
+   "anchors": {
+    "W": [
+     96.649864,
+     96.524185,
+     97.161522
+    ],
+    "K": [
+     0.102621,
+     0.080472,
+     0.065969
+    ]
+   },
+   "rows": [
+    {
+     "backing": "W",
+     "overlay_mm": 0.08,
+     "reflectance_percent_xyz": [
+      48.50581,
+      28.853712,
+      15.220499
+     ]
+    },
+    {
+     "backing": "W",
+     "overlay_mm": 0.16,
+     "reflectance_percent_xyz": [
+      39.398254,
+      20.438316,
+      5.899793
+     ]
+    },
+    {
+     "backing": "W",
+     "overlay_mm": 0.24,
+     "reflectance_percent_xyz": [
+      34.499348,
+      17.047215,
+      3.613551
+     ]
+    },
+    {
+     "backing": "W",
+     "overlay_mm": 0.32,
+     "reflectance_percent_xyz": [
+      31.663334,
+      15.356085,
+      3.196112
+     ]
+    },
+    {
+     "backing": "W",
+     "overlay_mm": 0.64,
+     "reflectance_percent_xyz": [
+      25.967173,
+      12.439993,
+      3.132734
+     ]
+    },
+    {
+     "backing": "W",
+     "overlay_mm": 2.0,
+     "reflectance_percent_xyz": [
+      21.641525,
+      10.820455,
+      3.613085
+     ]
+    },
+    {
+     "backing": "W",
+     "overlay_mm": 1.28,
+     "reflectance_percent_xyz": [
+      22.047625,
+      10.523666,
+      2.805795
+     ]
+    },
+    {
+     "backing": "K",
+     "overlay_mm": 0.08,
+     "reflectance_percent_xyz": [
+      2.212472,
+      1.592123,
+      1.629967
+     ]
+    },
+    {
+     "backing": "K",
+     "overlay_mm": 0.16,
+     "reflectance_percent_xyz": [
+      4.773092,
+      3.074258,
+      2.520309
+     ]
+    },
+    {
+     "backing": "K",
+     "overlay_mm": 0.24,
+     "reflectance_percent_xyz": [
+      6.698436,
+      3.92367,
+      2.337434
+     ]
+    },
+    {
+     "backing": "K",
+     "overlay_mm": 0.32,
+     "reflectance_percent_xyz": [
+      8.918631,
+      5.114393,
+      2.717488
+     ]
+    },
+    {
+     "backing": "K",
+     "overlay_mm": 0.64,
+     "reflectance_percent_xyz": [
+      13.844499,
+      7.129293,
+      2.548884
+     ]
+    },
+    {
+     "backing": "K",
+     "overlay_mm": 2.0,
+     "reflectance_percent_xyz": [
+      20.26129,
+      10.047796,
+      3.316498
+     ]
+    },
+    {
+     "backing": "K",
+     "overlay_mm": 1.28,
+     "reflectance_percent_xyz": [
+      17.893816,
+      8.734668,
+      2.52432
+     ]
+    }
+   ],
+   "expected": {
+    "E": [
+     0.4478455036642192,
+     0.0055787554817431995,
+     0.02449264862333154
+    ],
+    "k": [
+     1.7048585966514354,
+     28.61847882124879,
+     25.89764374434871
+    ],
+    "white": [
+     0.96565319631964,
+     0.9643723660788696,
+     0.9726449470288485
+    ],
+    "black": [
+     0.0015656237670198547,
+     0.0005941082472486869,
+     0.0006494844050837116
+    ]
+   }
+  },
+  {
+   "archive": "inputs/repo/KYNIX/PETG蓝色",
+   "material_name": "PETG蓝色",
+   "brand": "KYNIX",
+   "material_type": "PETG",
+   "anchor_mode": "shared_reference",
+   "backing_sources": {
+    "W": {
+     "shared_reference_id": "48d64b65b845bdbe8dc667cf28e5bf6168eb02c95a06a83d3ccd05e8e3149f72"
+    },
+    "K": {
+     "shared_reference_id": "48d64b65b845bdbe8dc667cf28e5bf6168eb02c95a06a83d3ccd05e8e3149f72"
+    }
+   },
+   "anchors": {
+    "W": [
+     96.649864,
+     96.524185,
+     97.161522
+    ],
+    "K": [
+     0.102621,
+     0.080472,
+     0.065969
+    ]
+   },
+   "rows": [
+    {
+     "backing": "W",
+     "overlay_mm": 0.08,
+     "reflectance_percent_xyz": [
+      27.904207,
+      32.779686,
+      74.951393
+     ]
+    },
+    {
+     "backing": "W",
+     "overlay_mm": 0.16,
+     "reflectance_percent_xyz": [
+      16.377125,
+      18.953405,
+      61.645222
+     ]
+    },
+    {
+     "backing": "W",
+     "overlay_mm": 0.24,
+     "reflectance_percent_xyz": [
+      11.860342,
+      13.101433,
+      52.073772
+     ]
+    },
+    {
+     "backing": "W",
+     "overlay_mm": 0.32,
+     "reflectance_percent_xyz": [
+      10.649184,
+      11.307323,
+      46.901875
+     ]
+    },
+    {
+     "backing": "W",
+     "overlay_mm": 0.64,
+     "reflectance_percent_xyz": [
+      8.438328,
+      8.860803,
+      36.669617
+     ]
+    },
+    {
+     "backing": "W",
+     "overlay_mm": 1.28,
+     "reflectance_percent_xyz": [
+      7.984301,
+      8.527803,
+      33.211857
+     ]
+    },
+    {
+     "backing": "W",
+     "overlay_mm": 2.0,
+     "reflectance_percent_xyz": [
+      8.782775,
+      9.380743,
+      33.328854
+     ]
+    },
+    {
+     "backing": "K",
+     "overlay_mm": 0.08,
+     "reflectance_percent_xyz": [
+      2.526493,
+      2.919269,
+      5.894306
+     ]
+    },
+    {
+     "backing": "K",
+     "overlay_mm": 0.16,
+     "reflectance_percent_xyz": [
+      4.730859,
+      5.442096,
+      12.843117
+     ]
+    },
+    {
+     "backing": "K",
+     "overlay_mm": 0.24,
+     "reflectance_percent_xyz": [
+      4.806041,
+      5.668566,
+      17.746964
+     ]
+    },
+    {
+     "backing": "K",
+     "overlay_mm": 0.32,
+     "reflectance_percent_xyz": [
+      5.924957,
+      6.799414,
+      22.375683
+     ]
+    },
+    {
+     "backing": "K",
+     "overlay_mm": 0.64,
+     "reflectance_percent_xyz": [
+      7.293567,
+      7.951048,
+      30.477873
+     ]
+    },
+    {
+     "backing": "K",
+     "overlay_mm": 1.28,
+     "reflectance_percent_xyz": [
+      7.323446,
+      7.860282,
+      32.81102
+     ]
+    },
+    {
+     "backing": "K",
+     "overlay_mm": 2.0,
+     "reflectance_percent_xyz": [
+      7.741516,
+      8.270452,
+      33.415058
+     ]
+    }
+   ],
+   "expected": {
+    "E": [
+     4.5809768623622004e-54,
+     0.09610060232707777,
+     0.35607036617370386
+    ],
+    "k": [
+     193.91353824150156,
+     12.286187260795987,
+     3.8785775994530125
+    ],
+    "white": [
+     0.96565319631964,
+     0.9643723660788696,
+     0.9726449470288485
+    ],
+    "black": [
+     0.0015656237670198547,
+     0.0005941082472486869,
+     0.0006494844050837116
+    ]
+   }
+  },
+  {
+   "archive": "inputs/repo/KYNIX/PETG黄色",
+   "material_name": "PETG黄色",
+   "brand": "KYNIX",
+   "material_type": "PETG",
+   "anchor_mode": "shared_reference",
+   "backing_sources": {
+    "W": {
+     "shared_reference_id": "48d64b65b845bdbe8dc667cf28e5bf6168eb02c95a06a83d3ccd05e8e3149f72"
+    },
+    "K": {
+     "shared_reference_id": "48d64b65b845bdbe8dc667cf28e5bf6168eb02c95a06a83d3ccd05e8e3149f72"
+    }
+   },
+   "anchors": {
+    "W": [
+     96.649864,
+     96.524185,
+     97.161522
+    ],
+    "K": [
+     0.102621,
+     0.080472,
+     0.065969
+    ]
+   },
+   "rows": [
+    {
+     "backing": "K",
+     "overlay_mm": 0.08,
+     "reflectance_percent_xyz": [
+      9.934319,
+      11.154395,
+      9.530344
+     ]
+    },
+    {
+     "backing": "K",
+     "overlay_mm": 0.16,
+     "reflectance_percent_xyz": [
+      24.036558,
+      26.973564,
+      16.957485
+     ]
+    },
+    {
+     "backing": "K",
+     "overlay_mm": 0.24,
+     "reflectance_percent_xyz": [
+      34.582088,
+      38.600601,
+      19.188675
+     ]
+    },
+    {
+     "backing": "K",
+     "overlay_mm": 0.32,
+     "reflectance_percent_xyz": [
+      44.892658,
+      49.459476,
+      21.319496
+     ]
+    },
+    {
+     "backing": "K",
+     "overlay_mm": 0.64,
+     "reflectance_percent_xyz": [
+      65.953598,
+      70.061234,
+      22.269131
+     ]
+    },
+    {
+     "backing": "K",
+     "overlay_mm": 1.28,
+     "reflectance_percent_xyz": [
+      83.52935,
+      84.701218,
+      22.676668
+     ]
+    },
+    {
+     "backing": "K",
+     "overlay_mm": 2.0,
+     "reflectance_percent_xyz": [
+      90.548119,
+      89.78891,
+      23.039003
+     ]
+    },
+    {
+     "backing": "W",
+     "overlay_mm": 0.08,
+     "reflectance_percent_xyz": [
+      97.40905,
+      102.424324,
+      47.759464
+     ]
+    },
+    {
+     "backing": "W",
+     "overlay_mm": 0.16,
+     "reflectance_percent_xyz": [
+      98.473923,
+      103.061852,
+      32.887989
+     ]
+    },
+    {
+     "backing": "W",
+     "overlay_mm": 0.24,
+     "reflectance_percent_xyz": [
+      95.903732,
+      99.184158,
+      26.464891
+     ]
+    },
+    {
+     "backing": "W",
+     "overlay_mm": 0.32,
+     "reflectance_percent_xyz": [
+      96.520317,
+      98.553764,
+      24.870966
+     ]
+    },
+    {
+     "backing": "W",
+     "overlay_mm": 0.64,
+     "reflectance_percent_xyz": [
+      95.311417,
+      94.571754,
+      23.119827
+     ]
+    },
+    {
+     "backing": "W",
+     "overlay_mm": 1.28,
+     "reflectance_percent_xyz": [
+      93.49614,
+      91.677246,
+      22.790623
+     ]
+    },
+    {
+     "backing": "W",
+     "overlay_mm": 2.0,
+     "reflectance_percent_xyz": [
+      94.442192,
+      92.507294,
+      23.79648
+     ]
+    }
+   ],
+   "expected": {
+    "E": [
+     0.9999999999999999,
+     0.8977704786246807,
+     0.14121988349373757
+    ],
+    "k": [
+     2.4063602978999277,
+     2.471838302665493,
+     15.140367896831973
+    ],
+    "white": [
+     0.96565319631964,
+     0.9643723660788696,
+     0.9726449470288485
+    ],
+    "black": [
+     0.0015656237670198547,
+     0.0005941082472486869,
+     0.0006494844050837116
+    ]
+   }
+  },
+  {
+   "archive": "inputs/repo/KYNIX/PETG青色",
+   "material_name": "PETG青色",
+   "brand": "KYNIX",
+   "material_type": "PETG",
+   "anchor_mode": "bound",
+   "backing_sources": {
+    "W": {
+     "material_id": "8326c443-3b27-4851-b8e6-e87221a1905b",
+     "version_id": "0c1923dd8431a0c61e72d2ede874b47d313361b933dbbb69e1d0491aa0ebe3b6"
+    },
+    "K": {
+     "material_id": "7b33b0fe-8875-4d90-9e5a-3496423ac6bd",
+     "version_id": "9d5db63cd68e84e9df7c9339c588d902919fe6ada1ae73e260580c62fc0a6dbf"
+    }
+   },
+   "anchors": {
+    "W": [
+     96.649864,
+     96.524185,
+     97.161522
+    ],
+    "K": [
+     0.102621,
+     0.080472,
+     0.065969
+    ]
+   },
+   "rows": [
+    {
+     "backing": "W",
+     "overlay_mm": 0.08,
+     "reflectance_percent_xyz": [
+      81.272697,
+      87.014847,
+      87.068932
+     ]
+    },
+    {
+     "backing": "W",
+     "overlay_mm": 0.16,
+     "reflectance_percent_xyz": [
+      72.12001,
+      81.655052,
+      80.990067
+     ]
+    },
+    {
+     "backing": "W",
+     "overlay_mm": 0.24,
+     "reflectance_percent_xyz": [
+      65.804138,
+      77.353554,
+      76.164696
+     ]
+    },
+    {
+     "backing": "W",
+     "overlay_mm": 0.32,
+     "reflectance_percent_xyz": [
+      62.205387,
+      74.857178,
+      73.394279
+     ]
+    },
+    {
+     "backing": "W",
+     "overlay_mm": 0.64,
+     "reflectance_percent_xyz": [
+      55.888538,
+      70.109512,
+      68.14566
+     ]
+    },
+    {
+     "backing": "W",
+     "overlay_mm": 1.28,
+     "reflectance_percent_xyz": [
+      53.742802,
+      67.861298,
+      66.16497
+     ]
+    },
+    {
+     "backing": "W",
+     "overlay_mm": 2.0,
+     "reflectance_percent_xyz": [
+      55.055733,
+      69.246208,
+      67.51329
+     ]
+    },
+    {
+     "backing": "K",
+     "overlay_mm": 2.0,
+     "reflectance_percent_xyz": [
+      52.661236,
+      66.032608,
+      65.31282
+     ]
+    },
+    {
+     "backing": "K",
+     "overlay_mm": 1.28,
+     "reflectance_percent_xyz": [
+      51.840366,
+      64.210938,
+      64.499512
+     ]
+    },
+    {
+     "backing": "K",
+     "overlay_mm": 0.64,
+     "reflectance_percent_xyz": [
+      46.072418,
+      54.717297,
+      57.833405
+     ]
+    },
+    {
+     "backing": "K",
+     "overlay_mm": 0.32,
+     "reflectance_percent_xyz": [
+      34.561581,
+      39.344288,
+      44.775745
+     ]
+    },
+    {
+     "backing": "K",
+     "overlay_mm": 0.24,
+     "reflectance_percent_xyz": [
+      28.070004,
+      31.368546,
+      36.767673
+     ]
+    },
+    {
+     "backing": "K",
+     "overlay_mm": 0.16,
+     "reflectance_percent_xyz": [
+      19.973404,
+      21.846016,
+      26.760468
+     ]
+    },
+    {
+     "backing": "K",
+     "overlay_mm": 0.08,
+     "reflectance_percent_xyz": [
+      9.402092,
+      10.058647,
+      12.975068
+     ]
+    }
+   ],
+   "expected": {
+    "E": [
+     0.2531721385162362,
+     0.79733265683304,
+     0.6386573232478633
+    ],
+    "k": [
+     5.812988261155687,
+     2.375719578475285,
+     3.748563661013477
+    ],
+    "white": [
+     0.96565319631964,
+     0.9643723660788696,
+     0.9726449470288485
+    ],
+    "black": [
+     0.0015656237670198547,
+     0.0005941082472486869,
+     0.0006494844050837116
+    ]
+   }
+  },
+  {
+   "archive": "inputs/repo/KYNIX/PETG绿色",
+   "material_name": "PETG绿色",
+   "brand": "KYNIX",
+   "material_type": "PETG",
+   "anchor_mode": "bound",
+   "backing_sources": {
+    "W": {
+     "material_id": "8326c443-3b27-4851-b8e6-e87221a1905b",
+     "version_id": "0c1923dd8431a0c61e72d2ede874b47d313361b933dbbb69e1d0491aa0ebe3b6"
+    },
+    "K": {
+     "material_id": "7b33b0fe-8875-4d90-9e5a-3496423ac6bd",
+     "version_id": "9d5db63cd68e84e9df7c9339c588d902919fe6ada1ae73e260580c62fc0a6dbf"
+    }
+   },
+   "anchors": {
+    "W": [
+     96.649864,
+     96.524185,
+     97.161522
+    ],
+    "K": [
+     0.102621,
+     0.080472,
+     0.065969
+    ]
+   },
+   "rows": [
+    {
+     "backing": "W",
+     "overlay_mm": 2.0,
+     "reflectance_percent_xyz": [
+      46.830193,
+      61.781513,
+      16.743864
+     ]
+    },
+    {
+     "backing": "W",
+     "overlay_mm": 1.28,
+     "reflectance_percent_xyz": [
+      46.237782,
+      61.266445,
+      16.185383
+     ]
+    },
+    {
+     "backing": "W",
+     "overlay_mm": 0.64,
+     "reflectance_percent_xyz": [
+      49.112587,
+      64.6549,
+      17.003681
+     ]
+    },
+    {
+     "backing": "W",
+     "overlay_mm": 0.32,
+     "reflectance_percent_xyz": [
+      55.674583,
+      70.604614,
+      18.551622
+     ]
+    },
+    {
+     "backing": "W",
+     "overlay_mm": 0.24,
+     "reflectance_percent_xyz": [
+      59.432281,
+      73.465401,
+      19.637768
+     ]
+    },
+    {
+     "backing": "W",
+     "overlay_mm": 0.16,
+     "reflectance_percent_xyz": [
+      64.871613,
+      77.388771,
+      21.596214
+     ]
+    },
+    {
+     "backing": "W",
+     "overlay_mm": 0.08,
+     "reflectance_percent_xyz": [
+      74.826378,
+      84.300697,
+      28.461105
+     ]
+    },
+    {
+     "backing": "K",
+     "overlay_mm": 0.08,
+     "reflectance_percent_xyz": [
+      6.940435,
+      7.95449,
+      4.742488
+     ]
+    },
+    {
+     "backing": "K",
+     "overlay_mm": 0.16,
+     "reflectance_percent_xyz": [
+      14.584175,
+      17.215097,
+      7.55479
+     ]
+    },
+    {
+     "backing": "K",
+     "overlay_mm": 0.24,
+     "reflectance_percent_xyz": [
+      21.155317,
+      25.382719,
+      9.544357
+     ]
+    },
+    {
+     "backing": "K",
+     "overlay_mm": 0.32,
+     "reflectance_percent_xyz": [
+      26.351429,
+      32.109962,
+      11.028646
+     ]
+    },
+    {
+     "backing": "K",
+     "overlay_mm": 0.64,
+     "reflectance_percent_xyz": [
+      37.623028,
+      47.547024,
+      14.082488
+     ]
+    },
+    {
+     "backing": "K",
+     "overlay_mm": 1.28,
+     "reflectance_percent_xyz": [
+      43.770771,
+      57.190693,
+      15.662725
+     ]
+    },
+    {
+     "backing": "K",
+     "overlay_mm": 2.0,
+     "reflectance_percent_xyz": [
+      45.792709,
+      60.246838,
+      16.522009
+     ]
+    }
+   ],
+   "expected": {
+    "E": [
+     0.3783308050922429,
+     0.7128558333212135,
+     0.084326872050795
+    ],
+    "k": [
+     3.7295796894296496,
+     2.2257286386326642,
+     24.77795201958244
+    ],
+    "white": [
+     0.96565319631964,
+     0.9643723660788696,
+     0.9726449470288485
+    ],
+    "black": [
+     0.0015656237670198547,
+     0.0005941082472486869,
+     0.0006494844050837116
+    ]
+   }
+  },
+  {
+   "archive": "inputs/repo/KYNIX/PETG品红",
+   "material_name": "PETG品红",
+   "brand": "KYNIX",
+   "material_type": "PETG",
+   "anchor_mode": "bound",
+   "backing_sources": {
+    "W": {
+     "material_id": "8326c443-3b27-4851-b8e6-e87221a1905b",
+     "version_id": "0c1923dd8431a0c61e72d2ede874b47d313361b933dbbb69e1d0491aa0ebe3b6"
+    },
+    "K": {
+     "material_id": "7b33b0fe-8875-4d90-9e5a-3496423ac6bd",
+     "version_id": "9d5db63cd68e84e9df7c9339c588d902919fe6ada1ae73e260580c62fc0a6dbf"
+    }
+   },
+   "anchors": {
+    "W": [
+     96.649864,
+     96.524185,
+     97.161522
+    ],
+    "K": [
+     0.102621,
+     0.080472,
+     0.065969
+    ]
+   },
+   "rows": [
+    {
+     "backing": "W",
+     "overlay_mm": 0.08,
+     "reflectance_percent_xyz": [
+      74.351349,
+      55.777233,
+      61.862011
+     ]
+    },
+    {
+     "backing": "W",
+     "overlay_mm": 0.16,
+     "reflectance_percent_xyz": [
+      64.743736,
+      42.213326,
+      46.432178
+     ]
+    },
+    {
+     "backing": "W",
+     "overlay_mm": 0.24,
+     "reflectance_percent_xyz": [
+      57.877304,
+      34.951271,
+      36.55854
+     ]
+    },
+    {
+     "backing": "W",
+     "overlay_mm": 0.32,
+     "reflectance_percent_xyz": [
+      54.075699,
+      31.634501,
+      31.850513
+     ]
+    },
+    {
+     "backing": "W",
+     "overlay_mm": 0.64,
+     "reflectance_percent_xyz": [
+      46.04805,
+      26.652388,
+      26.105961
+     ]
+    },
+    {
+     "backing": "W",
+     "overlay_mm": 1.28,
+     "reflectance_percent_xyz": [
+      41.493301,
+      24.36167,
+      24.867693
+     ]
+    },
+    {
+     "backing": "W",
+     "overlay_mm": 2.0,
+     "reflectance_percent_xyz": [
+      41.211063,
+      24.653574,
+      25.197639
+     ]
+    },
+    {
+     "backing": "K",
+     "overlay_mm": 0.08,
+     "reflectance_percent_xyz": [
+      5.891642,
+      5.158671,
+      6.589969
+     ]
+    },
+    {
+     "backing": "K",
+     "overlay_mm": 0.16,
+     "reflectance_percent_xyz": [
+      12.376736,
+      9.877372,
+      13.112423
+     ]
+    },
+    {
+     "backing": "K",
+     "overlay_mm": 0.24,
+     "reflectance_percent_xyz": [
+      18.081013,
+      13.461895,
+      17.972929
+     ]
+    },
+    {
+     "backing": "K",
+     "overlay_mm": 0.32,
+     "reflectance_percent_xyz": [
+      21.874678,
+      15.363364,
+      20.340672
+     ]
+    },
+    {
+     "backing": "K",
+     "overlay_mm": 0.64,
+     "reflectance_percent_xyz": [
+      32.062164,
+      20.215517,
+      24.140776
+     ]
+    },
+    {
+     "backing": "K",
+     "overlay_mm": 1.28,
+     "reflectance_percent_xyz": [
+      37.057392,
+      22.343264,
+      24.09407
+     ]
+    },
+    {
+     "backing": "K",
+     "overlay_mm": 2.0,
+     "reflectance_percent_xyz": [
+      40.294708,
+      24.084803,
+      25.440184
+     ]
+    }
+   ],
+   "expected": {
+    "E": [
+     0.8093279759931311,
+     0.09235038592878451,
+     0.24811189111474036
+    ],
+    "k": [
+     1.4609975667855923,
+     12.883521398761765,
+     6.946566846700536
+    ],
+    "white": [
+     0.96565319631964,
+     0.9643723660788696,
+     0.9726449470288485
+    ],
+    "black": [
+     0.0015656237670198547,
+     0.0005941082472486869,
+     0.0006494844050837116
+    ]
+   }
+  },
+  {
+   "archive": "inputs/repo/KYNIX/PETG白色",
+   "material_name": "PETG白色",
+   "brand": "KYNIX",
+   "material_type": "PETG",
+   "anchor_mode": "shared_reference",
+   "backing_sources": {
+    "W": {
+     "shared_reference_id": "48d64b65b845bdbe8dc667cf28e5bf6168eb02c95a06a83d3ccd05e8e3149f72"
+    },
+    "K": {
+     "shared_reference_id": "48d64b65b845bdbe8dc667cf28e5bf6168eb02c95a06a83d3ccd05e8e3149f72"
+    }
+   },
+   "anchors": {
+    "W": [
+     96.649864,
+     96.524185,
+     97.161522
+    ],
+    "K": [
+     0.102621,
+     0.080472,
+     0.065969
+    ]
+   },
+   "rows": [
+    {
+     "backing": "K",
+     "overlay_mm": 0.08,
+     "reflectance_percent_xyz": [
+      9.014724,
+      9.316272,
+      11.94831
+     ]
+    },
+    {
+     "backing": "K",
+     "overlay_mm": 0.16,
+     "reflectance_percent_xyz": [
+      20.272497,
+      20.941214,
+      25.83935
+     ]
+    },
+    {
+     "backing": "K",
+     "overlay_mm": 0.24,
+     "reflectance_percent_xyz": [
+      30.774372,
+      31.828447,
+      37.714931
+     ]
+    },
+    {
+     "backing": "K",
+     "overlay_mm": 0.32,
+     "reflectance_percent_xyz": [
+      38.259335,
+      39.221447,
+      45.789677
+     ]
+    },
+    {
+     "backing": "K",
+     "overlay_mm": 0.64,
+     "reflectance_percent_xyz": [
+      62.362999,
+      63.443668,
+      69.685402
+     ]
+    },
+    {
+     "backing": "K",
+     "overlay_mm": 1.28,
+     "reflectance_percent_xyz": [
+      80.700623,
+      81.396301,
+      85.336586
+     ]
+    },
+    {
+     "backing": "K",
+     "overlay_mm": 2.0,
+     "reflectance_percent_xyz": [
+      89.594795,
+      89.752739,
+      92.391243
+     ]
+    },
+    {
+     "backing": "W",
+     "overlay_mm": 0.08,
+     "reflectance_percent_xyz": [
+      96.485611,
+      96.166199,
+      96.911392
+     ]
+    },
+    {
+     "backing": "W",
+     "overlay_mm": 0.16,
+     "reflectance_percent_xyz": [
+      96.468681,
+      96.180466,
+      96.865768
+     ]
+    },
+    {
+     "backing": "W",
+     "overlay_mm": 0.24,
+     "reflectance_percent_xyz": [
+      97.08036,
+      96.789528,
+      97.370407
+     ]
+    },
+    {
+     "backing": "W",
+     "overlay_mm": 0.32,
+     "reflectance_percent_xyz": [
+      97.035774,
+      96.724144,
+      97.33403
+     ]
+    },
+    {
+     "backing": "W",
+     "overlay_mm": 0.64,
+     "reflectance_percent_xyz": [
+      96.948402,
+      96.631088,
+      97.240189
+     ]
+    },
+    {
+     "backing": "W",
+     "overlay_mm": 1.28,
+     "reflectance_percent_xyz": [
+      96.865097,
+      96.513901,
+      97.16433
+     ]
+    },
+    {
+     "backing": "W",
+     "overlay_mm": 2.0,
+     "reflectance_percent_xyz": [
+      96.52108,
+      96.179825,
+      97.017029
+     ]
+    }
+   ],
+   "expected": {
+    "E": [
+     0.9694371152151806,
+     0.9516905788108662,
+     0.9613482622159237
+    ],
+    "k": [
+     1.2678381403611787,
+     1.6909282769098468,
+     2.02294200840765
+    ],
+    "white": [
+     0.96565319631964,
+     0.9643723660788696,
+     0.9726449470288485
+    ],
+    "black": [
+     0.0015656237670198547,
+     0.0005941082472486869,
+     0.0006494844050837116
+    ]
+   }
+  },
+  {
+   "archive": "inputs/repo/KYNIX/PETG黑色",
+   "material_name": "PETG黑色",
+   "brand": "KYNIX",
+   "material_type": "PETG",
+   "anchor_mode": "shared_reference",
+   "backing_sources": {
+    "W": {
+     "shared_reference_id": "48d64b65b845bdbe8dc667cf28e5bf6168eb02c95a06a83d3ccd05e8e3149f72"
+    },
+    "K": {
+     "shared_reference_id": "48d64b65b845bdbe8dc667cf28e5bf6168eb02c95a06a83d3ccd05e8e3149f72"
+    }
+   },
+   "anchors": {
+    "W": [
+     96.649864,
+     96.524185,
+     97.161522
+    ],
+    "K": [
+     0.102621,
+     0.080472,
+     0.065969
+    ]
+   },
+   "rows": [
+    {
+     "backing": "K",
+     "overlay_mm": 0.08,
+     "reflectance_percent_xyz": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "backing": "K",
+     "overlay_mm": 0.16,
+     "reflectance_percent_xyz": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "backing": "K",
+     "overlay_mm": 0.24,
+     "reflectance_percent_xyz": [
+      0.013953,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "backing": "K",
+     "overlay_mm": 0.32,
+     "reflectance_percent_xyz": [
+      0.043185,
+      0.023034,
+      0.011932
+     ]
+    },
+    {
+     "backing": "K",
+     "overlay_mm": 0.64,
+     "reflectance_percent_xyz": [
+      0.050247,
+      0.028791,
+      0.022116
+     ]
+    },
+    {
+     "backing": "K",
+     "overlay_mm": 1.28,
+     "reflectance_percent_xyz": [
+      0.07272,
+      0.051923,
+      0.041094
+     ]
+    },
+    {
+     "backing": "K",
+     "overlay_mm": 2.0,
+     "reflectance_percent_xyz": [
+      0.077364,
+      0.055272,
+      0.044417
+     ]
+    },
+    {
+     "backing": "W",
+     "overlay_mm": 0.08,
+     "reflectance_percent_xyz": [
+      11.69446,
+      11.105945,
+      8.313191
+     ]
+    },
+    {
+     "backing": "W",
+     "overlay_mm": 0.16,
+     "reflectance_percent_xyz": [
+      2.539391,
+      2.29311,
+      1.241572
+     ]
+    },
+    {
+     "backing": "W",
+     "overlay_mm": 0.24,
+     "reflectance_percent_xyz": [
+      0.862902,
+      0.767933,
+      0.506342
+     ]
+    },
+    {
+     "backing": "W",
+     "overlay_mm": 0.32,
+     "reflectance_percent_xyz": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "backing": "W",
+     "overlay_mm": 0.64,
+     "reflectance_percent_xyz": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "backing": "W",
+     "overlay_mm": 1.28,
+     "reflectance_percent_xyz": [
+      0.135745,
+      0.135624,
+      0.065703
+     ]
+    },
+    {
+     "backing": "W",
+     "overlay_mm": 2.0,
+     "reflectance_percent_xyz": [
+      0.409549,
+      0.42329,
+      0.26902
+     ]
+    }
+   ],
+   "expected": {
+    "E": [
+     0.00233619311902029,
+     0.0014652798405291904,
+     0.0009524507202158753
+    ],
+    "k": [
+     23.58687178059268,
+     27.742802813386543,
+     31.383168489959537
+    ],
+    "white": [
+     0.96565319631964,
+     0.9643723660788696,
+     0.9726449470288485
+    ],
+    "black": [
+     0.0015656237670198547,
+     0.0005941082472486869,
+     0.0006494844050837116
+    ]
+   }
+  },
+  {
+   "archive": "inputs/desktop/无境/PLA白色",
+   "material_name": "PLA白色",
+   "brand": "无境",
+   "material_type": "PLA",
+   "excluded": true,
+   "exclusion_reason": "Complete this material's seven black-backed and seven white-backed readings",
+   "present_rows": [
+    {
+     "backing": "K",
+     "overlay_mm": 0.08,
+     "reflectance_percent_xyz": [
+      13.603258,
+      14.312707,
+      19.447493
+     ]
+    },
+    {
+     "backing": "K",
+     "overlay_mm": 0.16,
+     "reflectance_percent_xyz": [
+      23.764479,
+      24.863718,
+      32.147453
+     ]
+    },
+    {
+     "backing": "K",
+     "overlay_mm": 0.24,
+     "reflectance_percent_xyz": [
+      32.685188,
+      34.116997,
+      42.659016
+     ]
+    },
+    {
+     "backing": "K",
+     "overlay_mm": 0.32,
+     "reflectance_percent_xyz": [
+      39.270638,
+      40.857159,
+      49.758713
+     ]
+    },
+    {
+     "backing": "K",
+     "overlay_mm": 0.64,
+     "reflectance_percent_xyz": [
+      61.858845,
+      63.780479,
+      72.305763
+     ]
+    },
+    {
+     "backing": "K",
+     "overlay_mm": 1.28,
+     "reflectance_percent_xyz": [
+      83.128548,
+      84.784576,
+      90.696991
+     ]
+    },
+    {
+     "backing": "K",
+     "overlay_mm": 2.0,
+     "reflectance_percent_xyz": [
+      95.049217,
+      96.008011,
+      99.797821
+     ]
+    }
+   ]
+  },
+  {
+   "archive": "inputs/desktop/Inslogic/PLA黑色",
+   "material_name": "PLA黑色",
+   "brand": "Inslogic",
+   "material_type": "PLA",
+   "excluded": true,
+   "exclusion_reason": "Complete this material's seven black-backed and seven white-backed readings",
+   "present_rows": [
+    {
+     "backing": "W",
+     "overlay_mm": 0.08,
+     "reflectance_percent_xyz": [
+      8.214266,
+      7.804938,
+      5.711971
+     ]
+    },
+    {
+     "backing": "W",
+     "overlay_mm": 0.16,
+     "reflectance_percent_xyz": [
+      1.583545,
+      1.465269,
+      0.859941
+     ]
+    },
+    {
+     "backing": "W",
+     "overlay_mm": 0.24,
+     "reflectance_percent_xyz": [
+      0.672992,
+      0.652504,
+      0.376198
+     ]
+    },
+    {
+     "backing": "W",
+     "overlay_mm": 0.32,
+     "reflectance_percent_xyz": [
+      0.50054,
+      0.488305,
+      0.256627
+     ]
+    },
+    {
+     "backing": "W",
+     "overlay_mm": 0.64,
+     "reflectance_percent_xyz": [
+      0.46082,
+      0.459617,
+      0.239042
+     ]
+    },
+    {
+     "backing": "W",
+     "overlay_mm": 1.28,
+     "reflectance_percent_xyz": [
+      0.526832,
+      0.516897,
+      0.304426
+     ]
+    },
+    {
+     "backing": "W",
+     "overlay_mm": 2.0,
+     "reflectance_percent_xyz": [
+      0.758967,
+      0.781214,
+      0.515475
+     ]
+    }
+   ]
+  }
+ ]
+}

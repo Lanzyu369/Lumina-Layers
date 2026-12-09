@@ -2,6 +2,7 @@
 
 import json
 from copy import deepcopy
+from pathlib import Path
 from uuid import uuid4
 
 import numpy as np
@@ -209,6 +210,146 @@ def test_opposite_bare_unavailable_for_backing_material_is_rejected():
     snapshot.pop("opposite")
     with pytest.raises(CoreValidationError, match="Compatibility base readings are unavailable"):
         fit_compat_parameters(snapshot)
+
+
+# --- Anchor fallback regressions: an undeterminable bare anchor must fail
+# explicitly instead of silently substituting another backing/version. ---
+
+def test_bound_backing_without_capture_versions_is_not_matched_by_material_id_only():
+    # Documents exist for the right materials but no capture-time version is
+    # recorded anywhere, so the matching bare piece cannot be determined.
+    snapshot = _snapshot(backing_material_versions=None)
+    snapshot.pop("capture_backing_material_versions", None)
+    with pytest.raises(CoreValidationError, match="Compatibility base readings are unavailable"):
+        fit_compat_parameters(snapshot)
+
+
+def test_bound_backing_missing_one_role_version_is_rejected():
+    snapshot = _snapshot(backing_material_versions={"W": "white-v1"})
+    with pytest.raises(CoreValidationError, match="Compatibility base readings are unavailable"):
+        fit_compat_parameters(snapshot)
+
+
+def test_custom_backing_components_without_ids_do_not_use_shared_reference_anchors():
+    snapshot = _snapshot(
+        backing_material_ids=None, backing_material_versions=None, backing_documents=[],
+        reference=_reference_dict(),
+        backing_components={"W": {"kind": "white", "coefficients": [0.0] * 5},
+                            "K": {"kind": "black", "coefficients": [0.0] * 5}},
+    )
+    with pytest.raises(CoreValidationError, match="Compatibility base readings are unavailable"):
+        fit_compat_parameters(snapshot)
+
+
+def test_opposite_role_only_document_is_not_substituted_for_bound_opposite():
+    snapshot = _backing_snapshot("W")
+    snapshot.pop("opposite")
+    snapshot["opposite_material_id"] = "opp-K"
+    snapshot["opposite_version_id"] = "opp-v1"
+    snapshot["backing_documents"] = [{
+        "material_id": "someone-else", "version_id": "opp-v1", "role": "K",
+        "snapshot": {"bare_xyz": BLACK_ANCHOR},
+    }]
+    with pytest.raises(CoreValidationError, match="Compatibility base readings are unavailable"):
+        fit_compat_parameters(snapshot)
+
+
+def test_opposite_document_with_mismatched_identity_is_rejected():
+    snapshot = _backing_snapshot("W")
+    snapshot["opposite_material_id"] = "opp-K"
+    snapshot["opposite_version_id"] = "opp-v1"
+    snapshot["opposite"] = {**snapshot["opposite"], "material_id": "other-material"}
+    with pytest.raises(CoreValidationError, match="Compatibility base readings are unavailable"):
+        fit_compat_parameters(snapshot)
+
+
+def test_opposite_anchor_found_by_exact_bound_identity_in_documents():
+    snapshot = _backing_snapshot("W")
+    snapshot.pop("opposite")
+    snapshot["opposite_material_id"] = "opp-K"
+    snapshot["opposite_version_id"] = "opp-v1"
+    snapshot["backing_documents"] = [{
+        "material_id": "opp-K", "version_id": "opp-v1", "role": "K",
+        "snapshot": {"bare_xyz": BLACK_ANCHOR},
+    }]
+    observations = compat_observations(snapshot)
+    np.testing.assert_allclose(observations["anchors"]["K"], BLACK_ANCHOR)
+
+
+def test_shared_reference_chain_saves_and_loads_with_legacy_loader(tmp_path):
+    reference = _reference_dict()
+    snapshot = _snapshot(backing_material_ids=None, backing_material_versions=None,
+                         backing_documents=[], reference=reference)
+    fitted = fit_compat_parameters(snapshot)
+    saved = save_compat_archive(snapshot, materials_dir=tmp_path)
+    assert saved["reused"] is False
+    assert saved["material"]["source_kind"] == "lumina_box_xyz_derived"
+    loaded = load_material_params(saved["material"]["directory_name"], materials_dir=str(tmp_path))
+    np.testing.assert_allclose(loaded.E, fitted["E"])
+    np.testing.assert_allclose(loaded.k, fitted["k"])
+    np.testing.assert_allclose(loaded.C0_white, fitted["white"])
+    params_file = json.loads(
+        (tmp_path / saved["material"]["directory_name"] / "stage_A_parameters.json").read_text(encoding="utf-8"))
+    np.testing.assert_allclose(params_file["fitted_substrates"]["black"]["C0"], fitted["black"])
+
+
+# --- Prototype conversion lock: all ten converted archives plus the two
+# conversion exclusions, self-contained in tests/fixtures/. Expected values
+# come from the isolated prototype's stage_A_parameters.json outputs; the
+# repository conversion reproduced them exactly, so the tolerance below
+# (rtol=1e-9, atol=1e-12) only absorbs platform floating-point noise. ---
+
+_PROTOTYPE_FIXTURE = json.loads(
+    (Path(__file__).parent / "fixtures" / "backed_gradient_compat_prototype.json").read_text(encoding="utf-8")
+)
+
+
+def _prototype_snapshot(entry):
+    samples = [{**row, "material_symbol": "R", "sample_role": "coated"} for row in entry["rows"]]
+    overrides = {"name": entry["material_name"], "brand": entry["brand"],
+                 "material_type": entry["material_type"], "samples": samples}
+    if entry["anchor_mode"] == "bound":
+        overrides["backing_material_ids"] = {role: entry["backing_sources"][role]["material_id"] for role in ("W", "K")}
+        overrides["backing_material_versions"] = {role: entry["backing_sources"][role]["version_id"] for role in ("W", "K")}
+        overrides["backing_documents"] = [
+            {"material_id": entry["backing_sources"][role]["material_id"],
+             "version_id": entry["backing_sources"][role]["version_id"], "role": role,
+             "snapshot": {"bare_xyz": entry["anchors"][role]}} for role in ("W", "K")]
+    else:
+        reference = _reference_dict()
+        reference["anchors"] = entry["anchors"]
+        reference["reference_id"] = entry["backing_sources"]["W"]["shared_reference_id"]
+        overrides.update(backing_material_ids=None, backing_material_versions=None,
+                         backing_documents=[], reference=reference)
+    return _snapshot(**overrides)
+
+
+@pytest.mark.parametrize("entry", [e for e in _PROTOTYPE_FIXTURE["entries"] if not e.get("excluded")],
+                         ids=lambda e: e["material_name"])
+def test_all_ten_prototype_conversions_match_expected_parameters(entry):
+    fitted = fit_compat_parameters(_prototype_snapshot(entry))
+    for field in ("E", "k", "white", "black"):
+        np.testing.assert_allclose(fitted[field], entry["expected"][field], rtol=1e-9, atol=1e-12)
+
+
+@pytest.mark.parametrize("entry", [e for e in _PROTOTYPE_FIXTURE["entries"] if e.get("excluded")],
+                         ids=lambda e: e["material_name"])
+def test_prototype_conversion_exclusions_are_rejected_as_incomplete(entry):
+    assert entry["exclusion_reason"] == (
+        "Complete this material's seven black-backed and seven white-backed readings")
+    present = {(row["backing"], float(row["overlay_mm"])) for row in entry["present_rows"]}
+    snapshot = _snapshot(
+        samples=[{**row, "material_symbol": "R", "sample_role": "coated"} for row in entry["present_rows"]])
+    with pytest.raises(CoreValidationError, match="Compatibility readings are incomplete") as caught:
+        fit_compat_parameters(snapshot)
+    expected_missing = {
+        f"{backing}/{thickness:.2f}"
+        for backing in ("W", "K") for thickness in THICKNESSES_MM
+        if (backing, thickness) not in present
+    }
+    message = str(caught.value)
+    for token in expected_missing:
+        assert token in message
 
 
 def test_same_source_reuses_and_new_revision_saves_separately(tmp_path):

@@ -104,20 +104,27 @@ def _resolve_backing_anchors(snapshot: Mapping[str, Any]) -> tuple[dict[str, np.
                     versions = source.get(field) or {}
                     if isinstance(versions, Mapping) and versions.get(role) and versions[role] not in version_candidates:
                         version_candidates.append(str(versions[role]))
+            if material_id is None or not version_candidates:
+                # Without the capture-time version the matching bare piece
+                # cannot be determined; never substitute another version.
+                raise CoreValidationError(_BASE_UNAVAILABLE)
             document = None
             for version in version_candidates:
                 document = next((doc for doc in documents
-                                 if doc.get("material_id") == material_id and doc.get("version_id") == version), None)
+                                 if doc.get("material_id") == material_id and doc.get("version_id") == version
+                                 and doc.get("role") in (None, role)), None)
                 if document is not None:
                     break
-            if document is None and not version_candidates:
-                document = next((doc for doc in documents if doc.get("material_id") == material_id), None)
             bare = _document_bare(document) if document is not None else None
             if bare is None:
                 raise CoreValidationError(_BASE_UNAVAILABLE)
             anchors[role] = bare
             sources[role] = {"material_id": material_id, "version_id": document.get("version_id")}
         return _validate_anchors(anchors), sources
+    if snapshot.get("backing_components") or workflow.get("backing_components"):
+        # Custom backing components without capture-time identities cannot be
+        # replaced by the shared reference anchors of different materials.
+        raise CoreValidationError(_BASE_UNAVAILABLE)
     anchors = _reference_anchors(snapshot)
     if anchors is None:
         raise CoreValidationError(_BASE_UNAVAILABLE)
@@ -126,21 +133,28 @@ def _resolve_backing_anchors(snapshot: Mapping[str, Any]) -> tuple[dict[str, np.
 
 
 def _opposite_anchor(snapshot: Mapping[str, Any], opposite: str) -> tuple[np.ndarray, dict[str, Any]]:
-    document = snapshot.get("opposite")
-    if isinstance(document, Mapping):
-        bare = _document_bare(document)
+    expected_id = snapshot.get("opposite_material_id")
+    expected_version = snapshot.get("opposite_version_id")
+    explicit = snapshot.get("opposite")
+    candidates: list[Mapping[str, Any]] = []
+    if isinstance(explicit, Mapping):
+        candidates.append(explicit)
+    candidates.extend(doc for doc in snapshot.get("backing_documents", []) or [] if isinstance(doc, Mapping))
+    for candidate in candidates:
+        if candidate is not explicit and expected_id is None and expected_version is None:
+            # A role-only document cannot be tied to this capture's opposite
+            # backing; never guess another backing's bare piece.
+            continue
+        if expected_id is not None and candidate.get("material_id") != expected_id:
+            continue
+        if expected_version is not None and candidate.get("version_id") != expected_version:
+            continue
+        if candidate.get("role") not in (None, opposite):
+            continue
+        bare = _document_bare(candidate)
         if bare is not None:
-            return bare, {"material_id": document.get("material_id"), "version_id": document.get("version_id")}
-    for candidate in snapshot.get("backing_documents", []) or []:
-        if isinstance(candidate, Mapping) and candidate.get("role") == opposite:
-            bare = _document_bare(candidate)
-            if bare is not None:
-                return bare, {"material_id": candidate.get("material_id"),
-                              "version_id": candidate.get("version_id")}
-    anchors = _reference_anchors(snapshot)
-    if anchors is not None:
-        reference = snapshot.get("reference") or {}
-        return anchors[opposite], {"shared_reference_id": reference.get("reference_id")}
+            return bare, {"material_id": candidate.get("material_id"),
+                          "version_id": candidate.get("version_id")}
     raise CoreValidationError(_BASE_UNAVAILABLE)
 
 
@@ -266,12 +280,14 @@ def _write_json(path: Path, payload: Mapping[str, Any]) -> None:
 
 def _summary(root: Path, directory: Path, payload: Mapping[str, Any]) -> dict[str, Any]:
     summary = payload.get("material_summary") or {}
+    source = payload.get("source") or {}
     return {
         "material_name": payload.get("material_name") or directory.name,
         "directory_name": directory.resolve().relative_to(root.resolve()).as_posix(),
         "brand": payload.get("brand"),
         "material_type": payload.get("material_type"),
         "profile_kind": payload.get("profile_kind") or "stage_a",
+        "source_kind": source.get("kind") if isinstance(source, Mapping) else None,
         "created_at": payload.get("created_at"),
         "updated_at": payload.get("updated_at") or payload.get("created_at"),
         "estimated_rgb": summary.get("estimated_rgb") or [],
