@@ -410,7 +410,8 @@ def backing_snapshot(store: BackedGradientStore, dataset_id: str) -> dict:
 
 def _require_pairs(samples: list[dict], symbols: tuple[str, ...], *, controls: bool) -> None:
     present = {(row["material_symbol"], row["backing"], row["overlay_mm"]) for row in samples}
-    missing = [f"{symbol}:{backing}:{thickness:.2f}" for symbol in symbols for backing in ("W", "K")
+    # Frontend compat panel shows backing side + thickness only, so name those (e.g. "W/0.08").
+    missing = [f"{backing}/{thickness:.2f}" for symbol in symbols for backing in ("W", "K")
                for thickness in THICKNESSES_MM if (controls or symbol != backing)
                and (symbol, backing, thickness) not in present]
     if missing:

@@ -836,8 +836,9 @@ describe("Lumina Box material workflow", () => {
   });
 
   it("names the missing backing side and thickness step when readings are incomplete", async () => {
+    // Verbatim real backend producer string (core _require_pairs), not a hand-made ideal format.
     vi.mocked(materialApi.generateLuminaBoxCompatArchive).mockRejectedValue({
-      response: { status: 422, data: { detail: "Compatibility readings are incomplete; missing W/0.08, K/1.28" } },
+      response: { status: 422, data: { detail: "Complete the missing readings: W/0.08, K/1.28" } },
     });
     render(<LuminaBoxMaterialPanel />);
     await screen.findByTestId("box-material-measurements");
@@ -846,6 +847,21 @@ describe("Lumina Box material workflow", () => {
     expect(detail).toHaveTextContent("还剩 2 个样片未测");
     expect(detail).toHaveTextContent("白底 · 0.08 mm");
     expect(detail).toHaveTextContent("黑底 · 1.28 mm");
+  });
+
+  it("names the missing backing side and step from the real backing-readings detail", async () => {
+    // Verbatim real backend producer string (backing_material_snapshot: white role
+    // missing the 0.64 coated step on its black opposite backing).
+    vi.mocked(materialApi.generateLuminaBoxCompatArchive).mockRejectedValue({
+      response: { status: 422, data: { detail: "Complete the missing backing readings: K/0.64" } },
+    });
+    render(<LuminaBoxMaterialPanel />);
+    await screen.findByTestId("box-material-measurements");
+    fireEvent.click(screen.getByRole("button", { name: "生成旧版兼容档案" }));
+    const detail = await screen.findByTestId("box-material-compat-missing");
+    expect(detail).toHaveTextContent("还剩 1 个样片未测");
+    expect(detail).toHaveTextContent("黑底 · 0.64 mm");
+    expect(detail).not.toHaveTextContent("白底");
   });
 
 });

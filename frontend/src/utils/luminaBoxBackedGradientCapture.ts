@@ -228,12 +228,19 @@ export interface CompatMissingReading {
   thickness: string;
 }
 
-/** Parse the missing white/black readings named by the backend (for example "W/0.08", "K/bare").
- * 解析后端指名的缺测读数（白底/黑底与档位）。 */
+/** Parse the missing white/black readings named by the backend.
+ * 解析后端指名的缺测读数（白底/黑底与档位）。
+ *
+ * Canonical backend entries are "W/0.08" / "K/bare" (backing side first). The legacy
+ * backend emitted "material:W:0.08" (symbol:backing:thickness); accept that too, taking
+ * the backing from the middle segment. A bare thickness with no side ("0.64") carries no
+ * side information, so it is deliberately not guessed — the generic hint remains. */
 export function compatMissingReadings(error: unknown): CompatMissingReading[] {
-  const match = backendErrorText(error).match(/missing\s+((?:[WK]\/(?:bare|\d+\.\d+)(?:\s*,\s*)?)+)/i);
+  const text = backendErrorText(error);
+  const match = text.match(/missing\s+(?:backing\s+)?readings\s*:\s*(.+)$/i)
+    ?? text.match(/missing\s+((?:[WK]\/(?:bare|\d+\.\d+)(?:\s*,\s*)?)+)/i);
   if (!match) return [];
-  return [...match[1].matchAll(/([WK])\/(bare|\d+\.\d+)/gi)].map(([, backing, thickness]) => ({
+  return [...match[1].matchAll(/(?:[A-Za-z]+:)?([WK])[:/](bare|\d+\.\d+)/gi)].map(([, backing, thickness]) => ({
     backing: backing.toUpperCase() as "W" | "K",
     thickness: thickness.toLowerCase(),
   }));

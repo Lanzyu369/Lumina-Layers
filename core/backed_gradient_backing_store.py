@@ -652,9 +652,11 @@ def backing_material_snapshot(store: BackedGradientStore, dataset_id: str) -> di
     samples = [row for row in selected if row["sample_role"] == "coated" and row["material_symbol"] == role and row["backing"] == opposite_role]
     bare = next((row for row in selected if row["sample_role"] == "bare_backing" and row["material_symbol"] == role), None)
     present = {row["overlay_mm"] for row in samples}
-    missing = [f"{thickness:.2f}" for thickness in THICKNESSES_MM if thickness not in present]
+    # Name the side explicitly: coated gaps are this role on the opposite backing;
+    # the bare gap is this role's own solid piece. (e.g. "K/0.64", "W/bare" for a white role.)
+    missing = [f"{opposite_role}/{thickness:.2f}" for thickness in THICKNESSES_MM if thickness not in present]
     if bare is None:
-        missing.append("3.00 mm bare")
+        missing.append(f"{role}/bare")
     if missing:
         raise CoreValidationError("Complete the missing backing readings: " + ", ".join(missing))
     opposite = get_backing_material(store, workflow["opposite_material_id"], version_id=workflow.get("opposite_version_id"))

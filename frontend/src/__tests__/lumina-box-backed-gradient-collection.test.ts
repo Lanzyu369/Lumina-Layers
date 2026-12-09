@@ -57,7 +57,36 @@ describe("backed-gradient collection guidance", () => {
       .toBe("lumina_box_bg_save_failed");
   });
 
-  it("parses the backend missing-readings detail into backing side and thickness step", () => {
+  it("parses the real backend material missing-readings strings into backing side and thickness step", () => {
+    // Verbatim output of core.backed_gradient_product_store._require_pairs for a
+    // "material" capture missing only W/0.08 and K/2.00 (generated, not hand-invented).
+    const error = { response: { data: { detail: "Complete the missing readings: W/0.08, K/2.00" } } };
+    expect(compatMissingReadings(error)).toEqual([
+      { backing: "W", thickness: "0.08" },
+      { backing: "K", thickness: "2.00" },
+    ]);
+  });
+
+  it("parses the real backend backing missing-readings string with its side named", () => {
+    // Verbatim output of core.backed_gradient_backing_store.backing_material_snapshot
+    // for a white backing missing only the 0.64 coated step on the black opposite.
+    const error = { response: { data: { detail: "Complete the missing backing readings: K/0.64" } } };
+    expect(compatMissingReadings(error)).toEqual([{ backing: "K", thickness: "0.64" }]);
+    const bare = { response: { data: { detail: "Complete the missing backing readings: W/bare" } } };
+    expect(compatMissingReadings(bare)).toEqual([{ backing: "W", thickness: "bare" }]);
+  });
+
+  it("still parses the legacy backend formats as a compatibility fallback", () => {
+    // Pre-fix backend strings (symbol:backing:thickness; thickness-only backing gaps
+    // are intentionally not guessed because they carry no side).
+    const legacyMaterial = { response: { data: { detail: "Complete the missing readings: material:W:0.08, material:K:2.00" } } };
+    expect(compatMissingReadings(legacyMaterial)).toEqual([
+      { backing: "W", thickness: "0.08" },
+      { backing: "K", thickness: "2.00" },
+    ]);
+    const legacyBacking = { response: { data: { detail: "Complete the missing backing readings: 0.64" } } };
+    expect(compatMissingReadings(legacyBacking)).toEqual([]);
+    // Hand-written ideal format kept as compatibility coverage only.
     const error = { response: { data: { detail: "Compatibility readings are incomplete; missing W/0.08, K/1.28, W/bare" } } };
     expect(compatMissingReadings(error)).toEqual([
       { backing: "W", thickness: "0.08" },

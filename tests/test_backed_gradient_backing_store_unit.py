@@ -147,8 +147,52 @@ def test_opposite_and_selection_require_correct_roles_and_complete_models(store,
     draft = get_backing_material(store, dataset["workflow"]["backing_material_id"])
     with pytest.raises(CoreValidationError, match="completed"):
         backing_selection(store, draft["material_id"], pair["K"]["material_id"])
-    with pytest.raises(CoreValidationError, match="missing backing readings"):
+    with pytest.raises(CoreValidationError) as excinfo:
         backing_material_snapshot(store, dataset["dataset_id"])
+    # White role with no captures: every coated step is on the black opposite, bare is its own piece.
+    assert str(excinfo.value) == (
+        "Complete the missing backing readings: "
+        + ", ".join([*(f"K/{thickness:.2f}" for thickness in THICKNESSES_MM), "W/bare"]))
+
+
+def test_missing_snapshot_errors_name_backing_side_and_thickness(store):
+    """Compat-panel contract: errors carry '<side>/<step>' the frontend renders verbatim."""
+    from core.backed_gradient_product_store import _require_pairs
+
+    present = [{"material_symbol": "material", "backing": backing, "overlay_mm": thickness}
+               for backing in ("W", "K") for thickness in THICKNESSES_MM
+               if (backing, thickness) not in (("W", 0.08), ("K", 2.00))]
+    with pytest.raises(CoreValidationError) as excinfo:
+        _require_pairs(present, ("material",), controls=True)
+    assert str(excinfo.value) == "Complete the missing readings: W/0.08, K/2.00"
+
+    def capture(dataset, *, coated, bare):
+        role = dataset["workflow"]["material_symbol"]
+        opposite = "K" if role == "W" else "W"
+        for thickness in THICKNESSES_MM:
+            if thickness in coated:
+                store.save_capture(dataset["dataset_id"], {
+                    "capture_id": str(uuid4()), "measurement_id": str(uuid4()),
+                    "material_symbol": role, "backing": opposite, "sample_role": "coated",
+                    "overlay_mm": thickness, "reflectance_percent_xyz": [1., 2., 3.]})
+        if bare:
+            store.save_capture(dataset["dataset_id"], {
+                "capture_id": str(uuid4()), "measurement_id": str(uuid4()),
+                "material_symbol": role, "backing": role, "sample_role": "bare_backing",
+                "overlay_mm": 0., "reflectance_percent_xyz": [100., 99., 98.]})
+        return role, opposite
+
+    dataset = create_black_white_pair(store, {"white": {"name": "White A"}, "black": {"name": "Black B"}})
+    _role, opposite = capture(dataset, coated=[t for t in THICKNESSES_MM if t != .64], bare=True)
+    with pytest.raises(CoreValidationError) as excinfo:
+        backing_material_snapshot(store, dataset["dataset_id"])
+    assert str(excinfo.value) == f"Complete the missing backing readings: {opposite}/0.64"
+
+    other = create_black_white_pair(store, {"white": {"name": "White C"}, "black": {"name": "Black D"}})
+    role2, _ = capture(other, coated=list(THICKNESSES_MM), bare=False)
+    with pytest.raises(CoreValidationError) as excinfo:
+        backing_material_snapshot(store, other["dataset_id"])
+    assert str(excinfo.value) == f"Complete the missing backing readings: {role2}/bare"
 
 
 def test_different_observation_scales_cannot_be_silently_mixed(store, reference):
