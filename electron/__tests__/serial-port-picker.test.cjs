@@ -3,7 +3,7 @@ const assert = require("node:assert/strict");
 const { EventEmitter } = require("node:events");
 const fs = require("node:fs");
 const path = require("node:path");
-const { createSerialPortPicker, normalizeLabels } = require("../serial-port-picker.cjs");
+const { createSerialPortPicker, formatNativePortLabel, normalizeLabels, prepareNativePorts } = require("../serial-port-picker.cjs");
 
 const HOST = "http://127.0.0.1:4174/";
 const INDEX = "file:///app/resources/app/dist/index.html";
@@ -113,6 +113,59 @@ describe("Native SerialPort selection", () => {
     f.dialogs[1].answer(1);
     assert.equal(await stale, null);
     f.picker.dispose();
+  });
+
+  it("filters macOS virtual ports when USB ports exist, prioritizes Lumina/USB devices, and shows readable labels", async () => {
+    const f = fixture();
+    const event = { sender: f.contents, senderFrame: f.contents.mainFrame };
+    const ports = [
+      { path: "/dev/tty.debug-console" },
+      { path: "/dev/tty.Bluetooth-Incoming-Port" },
+      { path: "/dev/ttyS0" },
+      { path: "/dev/tty.usbserial-1420", manufacturer: "FTDI" },
+      { path: "/dev/tty.usbmodem1101", manufacturer: "Espressif" },
+    ];
+    const picking = f.picker.pickNativePort(event, ports, new AbortController().signal);
+    assert.deepEqual(f.dialogs[0].options.buttons, [
+      "cancel",
+      "Espressif · usbmodem1101",
+      "FTDI · usbserial-1420",
+      "/dev/ttyS0",
+    ]);
+    assert.equal(f.dialogs[0].options.defaultId, 0);
+    assert.equal(f.dialogs[0].options.cancelId, 0);
+    f.dialogs[0].answer(1);
+    assert.equal(await picking, "/dev/tty.usbmodem1101");
+    f.picker.dispose();
+  });
+
+  it("keeps virtual ports at the bottom when no USB ports exist and handles empty lists cleanly", async () => {
+    const f = fixture();
+    const event = { sender: f.contents, senderFrame: f.contents.mainFrame };
+    const virtualOnly = [
+      { path: "/dev/tty.debug-console" },
+      { path: "/dev/ttyS0" },
+      { path: "/dev/tty.Bluetooth-Incoming-Port" },
+    ];
+    assert.deepEqual(prepareNativePorts(virtualOnly).map((p) => p.path), [
+      "/dev/ttyS0",
+      "/dev/tty.debug-console",
+      "/dev/tty.Bluetooth-Incoming-Port",
+    ]);
+    const emptyPick = f.picker.pickNativePort(event, [], new AbortController().signal);
+    assert.equal(f.dialogs[0].options.message, "empty");
+    assert.deepEqual(f.dialogs[0].options.buttons, ["cancel"]);
+    f.dialogs[0].answer(0);
+    assert.equal(await emptyPick, null);
+    f.picker.dispose();
+  });
+
+  it("formats friendlyName labels without duplicating paths and bounds unsafe characters", () => {
+    assert.equal(formatNativePortLabel({ path: "COM25", friendlyName: "USB Serial Device (COM25)" }), "USB Serial Device (COM25)");
+    assert.equal(formatNativePortLabel({ path: "/dev/ttyACM0", friendlyName: "Lumina Box" }), "Lumina Box · /dev/ttyACM0");
+    const longLabel = formatNativePortLabel({ path: "/dev/tty.usbmodem1101", manufacturer: "A".repeat(120) + "\u202E\x00" });
+    assert.equal(longLabel.length, 100);
+    assert.equal(longLabel.includes("\u202E"), false);
   });
 });
 

@@ -2,6 +2,9 @@
 
 const PAGE_SIZE = 5;
 const LABEL_KEYS = ["title", "message", "empty", "cancel", "next", "previous"];
+const VIRTUAL_PORT_RE = /^\/dev\/(?:tty|cu)\.(?:debug-console|bluetooth-incoming-port|wlan-debug)$/i;
+const USB_PORT_PATH_RE = /(?:^\/dev\/(?:tty|cu)\.(?:usbmodem|usbserial)|^\/dev\/tty(?:ACM|USB)\d+|^COM\d+$)/i;
+const LUMINA_VENDOR_RE = /espressif|lumina/i;
 
 function normalizeLabels(value) {
   if (!value || typeof value !== "object") return null;
@@ -18,6 +21,57 @@ function displayText(value) {
   return typeof value === "string"
     ? value.replace(/[\u0000-\u001F\u007F\u202A-\u202E\u2066-\u2069]/gu, "").slice(0, 100)
     : "";
+}
+
+function isVirtualSystemPort(port) {
+  return typeof port?.path === "string" && VIRTUAL_PORT_RE.test(port.path);
+}
+
+function isUsbPort(port) {
+  const portPath = typeof port?.path === "string" ? port.path : "";
+  const vendor = [port?.manufacturer, port?.friendlyName].filter((v) => typeof v === "string").join(" ");
+  return USB_PORT_PATH_RE.test(portPath) || LUMINA_VENDOR_RE.test(vendor);
+}
+
+function portRank(port) {
+  if (isVirtualSystemPort(port)) return 3;
+  const vendor = [port?.manufacturer, port?.friendlyName].filter((v) => typeof v === "string").join(" ");
+  if (LUMINA_VENDOR_RE.test(vendor)) return 0;
+  if (isUsbPort(port)) return 1;
+  return 2;
+}
+
+function prepareNativePorts(ports) {
+  if (!Array.isArray(ports) || !ports.length) return [];
+  const hasUsb = ports.some((port) => !isVirtualSystemPort(port) && isUsbPort(port));
+  const filtered = hasUsb ? ports.filter((port) => !isVirtualSystemPort(port)) : ports.slice();
+  return filtered
+    .map((port, index) => ({ port, index, rank: portRank(port) }))
+    .sort((a, b) => (a.rank - b.rank) || (a.index - b.index))
+    .map((entry) => entry.port);
+}
+
+function shortPortName(portPath) {
+  const text = displayText(portPath).trim();
+  const match = /^\/dev\/(?:tty|cu)\.(.+)$/.exec(text);
+  return match ? match[1] : text;
+}
+
+function formatNativePortLabel(port) {
+  const rawPath = displayText(port?.path).trim();
+  const shortPath = shortPortName(rawPath);
+  const manufacturer = displayText(port?.manufacturer).trim();
+  const friendlyName = displayText(port?.friendlyName).trim();
+  if (manufacturer) {
+    return displayText(shortPath ? `${manufacturer} · ${shortPath}` : manufacturer);
+  }
+  if (friendlyName) {
+    if (rawPath && (friendlyName.includes(rawPath) || (shortPath && friendlyName.includes(shortPath)))) {
+      return displayText(friendlyName);
+    }
+    return displayText(shortPath ? `${friendlyName} · ${shortPath}` : friendlyName);
+  }
+  return rawPath;
 }
 
 function createSerialPortPicker({ getWindow, dialog, frontendUrl, packagedIndexUrl, getFrontendUrl }) {
@@ -81,19 +135,20 @@ function createSerialPortPicker({ getWindow, dialog, frontendUrl, packagedIndexU
     const frame = event.senderFrame;
     const url = frame.url;
     const copy = { ...labels };
+    const orderedPorts = prepareNativePorts(ports);
     let page = 0;
     while (!signal?.aborted && isTrustedIpcSender(event) && frame.url === url) {
-      const lastPage = Math.max(0, Math.ceil(ports.length / PAGE_SIZE) - 1);
-      const visible = ports.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE);
+      const lastPage = Math.max(0, Math.ceil(orderedPorts.length / PAGE_SIZE) - 1);
+      const visible = orderedPorts.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE);
       const actions = [null, ...visible.map((port) => ({ path: port.path }))];
-      const buttons = [copy.cancel, ...visible.map((port) => displayText(port.path))];
+      const buttons = [copy.cancel, ...visible.map((port) => formatNativePortLabel(port))];
       if (page > 0) { actions.push({ step: -1 }); buttons.push(copy.previous); }
       if (page < lastPage) { actions.push({ step: 1 }); buttons.push(copy.next); }
       let response;
       try {
         response = await dialog.showMessageBox(window, {
-          type: "info", title: copy.title, message: ports.length ? copy.message : copy.empty,
-          detail: visible.map((port) => [displayText(port.path), displayText(port.manufacturer)]
+          type: "info", title: copy.title, message: orderedPorts.length ? copy.message : copy.empty,
+          detail: visible.map((port) => [displayText(port.path), displayText(port.manufacturer) || displayText(port.friendlyName)]
             .filter(Boolean).join(" — ")).join("\n"),
           buttons, defaultId: 0, cancelId: 0, noLink: true, signal,
         });
@@ -222,4 +277,4 @@ function createSerialPortPicker({ getWindow, dialog, frontendUrl, packagedIndexU
   return { allowPermission, dispose, install, isTrustedIpcSender, pickNativePort, setLabels };
 }
 
-module.exports = { createSerialPortPicker, normalizeLabels };
+module.exports = { createSerialPortPicker, formatNativePortLabel, normalizeLabels, prepareNativePorts };
