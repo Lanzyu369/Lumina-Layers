@@ -5,20 +5,30 @@ import numpy as np
 import pytest
 
 from core.backed_gradient_optics import BackedGradientOptics
+from core.backed_gradient_six_stream import (
+    _doubling_slab_rt_band,
+    combine_single_with_rear,
+    evaluate_stack_latent_xyz,
+    hg_phase_matrices,
+    load_six_stream_quadrature,
+    material_eigen_system,
+    slab_rt_from_eigen,
+)
 from core.backed_gradient_transport import (
     BackedGradientTransport,
-    SPECTRAL_FOUR_FLUX_MODEL_ID,
+    SPECTRAL_SIX_STREAM_MODEL_ID,
+    _expand_material_spectra,
 )
 from core.errors import CoreValidationError
 
 
 def model():
     coefficients = {
-        "R": [*np.log([25., 20., 5., .1]), np.log(1.), 1., .7],
-        "Y": [*np.log([20., 8., .03, .02]), np.log(2.), 1., .7],
-        "B": [*np.log([.01, 1., 25., 25.]), np.log(1.), 1., .7],
+        "R": [*np.log([25., 20., 5., .1]), np.log(1.), 1., .7, 0., 565.],
+        "Y": [*np.log([20., 8., .03, .02]), np.log(2.), 1., .7, 0., 565.],
+        "B": [*np.log([.01, 1., 25., 25.]), np.log(1.), 1., .7, 0., 565.],
         "W": [np.log(.02), 0., np.log(1.), 1., .7],
-        "K": [np.log(20.), np.log(.05), 0., .7],
+        "K": [np.log(10.), .5, np.log(.05), 0., .7],
     }
     return BackedGradientTransport(coefficients, {"W": [96.65, 96.52, 101.25], "K": [.102, .080, .066]})
 
@@ -94,11 +104,11 @@ def test_explicit_recipe_backing_keeps_bare_three_mm_anchor_and_changes_actual_g
 def test_spectral_schema_roundtrip_is_independent_and_coefficients_are_immutable():
     operator = model()
     exported = operator.to_parameters()
-    assert exported["family"] == "spectral_four_flux"
-    assert exported["model_id"] == SPECTRAL_FOUR_FLUX_MODEL_ID
-    assert len(exported["materials"]["R"]) == 7
+    assert exported["family"] == "spectral_six_stream"
+    assert exported["model_id"] == SPECTRAL_SIX_STREAM_MODEL_ID
+    assert len(exported["materials"]["R"]) == 9
     assert len(exported["materials"]["W"]) == 5
-    assert len(exported["materials"]["K"]) == 4
+    assert len(exported["materials"]["K"]) == 5
     assert "absorption_xyz" not in exported["materials"]["R"]
     restored = BackedGradientTransport.from_parameters(exported)
     codes = ["RYBWW", "WWBYR", "RYYBB", "BBYYR"]
@@ -162,11 +172,11 @@ def test_restore_rejects_missing_extra_or_ambiguous_coefficient_fields():
         elif change == "extra_coefficient":
             changed["materials"]["W"]["per_material_gain"] = 1.
         else:
-            changed["materials"]["K"].pop("forward_fraction")
+            changed["materials"]["K"].pop("asymmetry_g")
         with pytest.raises(CoreValidationError):
             BackedGradientTransport.from_parameters(changed)
     changed = copy.deepcopy(exported)
-    changed["materials"]["R"]["forward_fraction"] = 1.1
+    changed["materials"]["R"]["asymmetry_g"] = 1.1
     with pytest.raises(CoreValidationError):
         BackedGradientTransport.from_parameters(changed)
 
@@ -201,46 +211,104 @@ def test_fixed_spectral_grid_and_xyz_weights_cannot_be_changed_by_a_fit():
             values.flat[0] = 0
 
 
-def test_two_touching_materials_match_independent_matrix_exponential_transport():
-    from scipy.linalg import expm
+def test_six_stream_eigensolver_matches_expm_doubling_and_conserves_energy():
+    quad = load_six_stream_quadrature()
+    for g in (-0.3, 0.0, 0.5, 0.65, 0.85):
+        pf, pb = hg_phase_matrices(g)
+        np.testing.assert_allclose((pf + pb).sum(axis=1), 1.0, atol=1e-12, rtol=0.0)
+        np.testing.assert_allclose((quad.quad_weights @ (pf + pb)) / quad.quad_weights, 1.0, atol=1e-12, rtol=0.0)
 
-    from core.lumina_box_transport import outer_surface_port, reverse_optical_port
+        # Physical absorption: eigensolver matches expm doubling to ~1e-9
+        k_phys = np.full(len(quad.wavelengths_nm), 0.05, dtype=np.float64)
+        s_band = np.full(len(quad.wavelengths_nm), 4.0, dtype=np.float64)
+        eig = material_eigen_system(k_phys, s_band, g)
+        r_eig, t_eig = slab_rt_from_eigen(eig, 0.32)
+        for band in (0, 17, 34):
+            r_expm, t_expm = _doubling_slab_rt_band(float(k_phys[band]), float(s_band[band]), pf, pb, 0.32)
+            np.testing.assert_allclose(r_eig[band], r_expm, atol=1e-8, rtol=1e-8)
+            np.testing.assert_allclose(t_eig[band], t_expm, atol=1e-8, rtol=1e-8)
+
+        # Near-lossless energy conservation across all 6 streams for all allowed g including g=0.85
+        k_zero = np.full(len(quad.wavelengths_nm), 1e-12, dtype=np.float64)
+        s_high = np.full(len(quad.wavelengths_nm), 200.0, dtype=np.float64)
+        eig_zero = material_eigen_system(k_zero, s_high, g)
+        r_z, t_z = slab_rt_from_eigen(eig_zero, 3.0)
+        flux = quad.flux_weights[None, None, :]
+        col_conservation = (flux @ (r_z + t_z)).squeeze(1) / quad.flux_weights[None, :]
+        np.testing.assert_allclose(col_conservation, 1.0, atol=1e-7, rtol=0.0)
+
+
+def test_six_stream_high_g_lossless_strict_energy_conservation():
+    quad = load_six_stream_quadrature()
+    eye6 = np.eye(6, dtype=np.float64)
+    for g in (0.65, 0.85):
+        pf, pb = hg_phase_matrices(g)
+        k_small = np.full(len(quad.wavelengths_nm), 1e-6, dtype=np.float64)
+        s_high = np.full(len(quad.wavelengths_nm), 200.0, dtype=np.float64)
+        eig = material_eigen_system(k_small, s_high, g)
+        r_slab, t_slab = slab_rt_from_eigen(eig, 3.0)
+        r_expm, t_expm = _doubling_slab_rt_band(1e-6, 200.0, pf, pb, 3.0)
+        np.testing.assert_allclose(r_slab[0], r_expm, atol=1e-8, rtol=1e-8)
+        np.testing.assert_allclose(t_slab[0], t_expm, atol=1e-8, rtol=1e-8)
+        col_sum = (quad.flux_weights @ (r_slab[0] + t_slab[0])) / quad.flux_weights
+        assert float(np.max(col_sum)) <= 1.0 + 1e-10
+        assert float(np.min(col_sum)) >= 0.9999
+
+        r_tot, t_to_rear = combine_single_with_rear(r_slab, t_slab)
+        for inc in (quad.incident_45, quad.incident_0):
+            r_front = 1.0 - float(np.sum(quad.flux_weights * inc))
+            iu_top = np.linalg.solve(eye6 - r_tot[0] @ quad.r_internal_diag, r_tot[0] @ inc)
+            i_down_top = inc + quad.r_internal * iu_top
+            i_bot = t_to_rear[0] @ i_down_top
+            r_emergent = float(np.sum(quad.flux_weights * quad.t_internal * iu_top))
+            t_emergent = float(np.sum(quad.flux_weights * quad.t_internal * i_bot))
+            total_out = r_front + r_emergent + t_emergent
+            assert 0.9999 <= total_out <= 1.0 + 1e-7
 
     operator = model()
-    front, cosine = outer_surface_port(45.)
-    rear = reverse_optical_port(outer_surface_port(0.)[0])
-
-    def surface_transfer(port):
-        reflection, back_reflection, transmission, back_transmission = port
-        inverse = np.linalg.inv(back_transmission)
-        return np.block([[transmission - back_reflection @ inverse @ reflection, back_reflection @ inverse],
-                         [-inverse @ reflection, inverse]])
-
-    def bulk_transfer(symbol, wavelength_index, thickness):
-        absorption, scattering, fraction = operator._spectra[symbol]
-        k, s = absorption[wavelength_index], scattering[wavelength_index]
-        attenuation = (k + s) / cosine
-        diffuse_absorption = 2 * k
-        diffuse_scattering = 2 * (1 - fraction) * s
-        forward_scattering = fraction * s / cosine
-        backward_scattering = (1 - fraction) * s / cosine
-        generator = np.array([
-            [-attenuation, 0., 0., 0.],
-            [forward_scattering, -diffuse_absorption - diffuse_scattering, backward_scattering, diffuse_scattering],
-            [0., 0., attenuation, 0.],
-            [-backward_scattering, -diffuse_scattering, -forward_scattering, diffuse_absorption + diffuse_scattering],
-        ])
-        return expm(generator * thickness)
-
-    for thickness in (.08, .16):
-        spectral_response = []
-        for index in range(95):
-            transfer = (surface_transfer(rear) @ bulk_transfer("W", index, 3 - thickness)
-                        @ bulk_transfer("R", index, thickness) @ surface_transfer(front))
-            reflection = -np.linalg.solve(transfer[2:, 2:], transfer[2:, :2])
-            spectral_response.append(reflection[1, 0])
-        latent = np.asarray(spectral_response) @ operator._basis.weights.T
+    k_r, s_r, g_r, eta_r, _, em_r = operator._spectra["R"]
+    k_w, s_w, g_w, _, _, _ = operator._spectra["W"]
+    eig_r = material_eigen_system(k_r, s_r, g_r)
+    eig_w = material_eigen_system(k_w, s_w, g_w)
+    for thickness in (.08, .16, .64):
+        latent, _ = evaluate_stack_latent_xyz(
+            [eig_r], [thickness], [eta_r], [em_r], eig_w, 3.0 - thickness,
+        )
         expected = operator.anchors["K"] + (operator.anchors["W"] - operator.anchors["K"]) * (
-            latent - operator._black_latent) / (operator._white_latent - operator._black_latent)
-        np.testing.assert_allclose(operator.predict_backed("R", "W", thickness), np.maximum(expected, 0.),
-                                   atol=1e-9, rtol=1e-10)
+            latent - operator._black_latent
+        ) / (operator._white_latent - operator._black_latent)
+        np.testing.assert_allclose(operator.predict_backed("R", "W", thickness), np.maximum(expected, 0.), atol=1e-9, rtol=1e-10)
+
+
+def test_spectral_black_validation_and_wavelength_dependence():
+    operator = model()
+    k_spec, _, _, _, _, _ = operator._spectra["K"]
+    quad = load_six_stream_quadrature()
+    idx_450 = int(np.argmin(np.abs(quad.wavelengths_nm - 450.0)))
+    idx_650 = int(np.argmin(np.abs(quad.wavelengths_nm - 650.0)))
+    assert k_spec[idx_450] > k_spec[idx_650]
+    with pytest.raises(CoreValidationError, match="needs 5 finite"):
+        BackedGradientTransport(
+            {**{s: list(operator.coefficients[s]) for s in operator.fitted_materials if s != "K"},
+             "K": [np.log(10.), np.log(.05), 0., .7]},
+            operator.anchors,
+        )
+    with pytest.raises(CoreValidationError, match="needs 9 finite"):
+        BackedGradientTransport(
+            {**{s: list(operator.coefficients[s]) for s in operator.fitted_materials if s != "R"},
+             "R": [0., 0., 0., 0., 0., 0., .7]},
+            operator.anchors,
+        )
+
+
+def test_six_stream_fluorescent_subdivision_is_exact_across_layer_splitting():
+    coeffs = {
+        "Y": [*np.log([20., 8., .03, .02]), np.log(2.), 1., .7, 0.6, 573.0],
+        "W": [np.log(.02), 0., np.log(1.), 1., .7],
+        "K": [np.log(10.), .5, np.log(.05), 0., .7],
+    }
+    op = BackedGradientTransport(coeffs, {"W": [96.65, 96.52, 101.25], "K": [.102, .080, .066]}, fitted_materials=("Y", "W", "K"))
+    np.testing.assert_allclose(op.predict_recipes(["YYYYY"], "W"), op.predict_backed("Y", "W", 0.40)[None], atol=1e-12, rtol=0.0)
+    assert op.predict_backed("Y", "W", 0.08)[1] > op.anchors["W"][1] - 5.0
+    _abs, _scat, _g, eta, peak, em = _expand_material_spectra("color", np.asarray(coeffs["Y"], dtype=float))
+    assert eta == pytest.approx(0.6) and peak == pytest.approx(573.0) and float(em.sum()) > 0.0

@@ -77,7 +77,7 @@ def test_new_backing_fits_without_recollecting_or_changing_the_other_material(co
     black = next(item for item in choices if item["role"] == "K")
     initial = deepcopy(choices)
     dataset = _create(client, name="Independent ivory", role="W", opposite_material_id=black["material_id"])
-    component = BackedGradientComponent("color", (-4., -4.1, -4.2, -4.3, .7, 1., .6))
+    component = BackedGradientComponent("color", (-4., -4.1, -4.2, -4.3, .7, 1., .6, 0., 565.))
     _fill(client, dataset, calibration, component)
     result = _finish(client, dataset)
     assert result["status"] == "complete" and result["rmse_pp"] < .1
@@ -136,3 +136,37 @@ def test_initial_peer_result_cannot_publish_under_another_input(context, tmp_pat
     with pytest.raises(CoreProcessingError, match="frozen measurements"):
         jobs.publish_backing_material_fit(store, {}, tmp_path, result)
     assert calls == []
+
+
+def test_api_hydrates_backing_archives_from_disk_on_fresh_store(context):
+    from tests.test_backed_gradient_backing_store_unit import _write_backing_archive
+
+    client, store = context
+    calibration = reference_fixture().to_dict()
+    _, white_id = _write_backing_archive(store.root, calibration, role="W", name="PETG白色")
+    _, black_id = _write_backing_archive(store.root, calibration, role="K", name="PETG黑色")
+    assert not store.database.exists()
+
+    backings_resp = client.get(URL + "/backing-materials")
+    assert backings_resp.status_code == 200, backings_resp.text
+    by_role = {item["role"]: item for item in backings_resp.json()["backings"]}
+    assert set(by_role) == {"W", "K"}
+    assert by_role["W"]["material_id"] == white_id and by_role["W"]["name"] == "PETG白色" and by_role["W"]["status"] == "ready"
+    assert by_role["K"]["material_id"] == black_id and by_role["K"]["name"] == "PETG黑色" and by_role["K"]["status"] == "ready"
+
+    refs_resp = client.get(URL + "/references")
+    assert refs_resp.status_code == 200, refs_resp.text
+    assert [ref["reference_id"] for ref in refs_resp.json()["references"]] == [calibration["reference_id"]]
+
+    material_resp = client.post(URL + "/material-datasets", json={
+        "name": "Cyan",
+        "brand": "KYNIX",
+        "material_type": "PETG",
+        "white_backing_id": white_id,
+        "black_backing_id": black_id,
+    })
+    assert material_resp.status_code == 200, material_resp.text
+    workflow = material_resp.json()["dataset"]["workflow"]
+    assert workflow["reference_id"] == calibration["reference_id"]
+    assert workflow["backing_components"]["W"] == calibration["white"]
+    assert workflow["backing_components"]["K"] == calibration["black"]

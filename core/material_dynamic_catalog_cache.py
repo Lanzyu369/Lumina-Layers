@@ -304,7 +304,7 @@ def build_dynamic_catalog_cache_key(
         and normalized_version == DYNAMIC_CATALOG_ALGORITHM_VERSION
     ):
         normalized_version = (
-            "dynamic-box-backed-gradient-ciede2000-v3" if contract.model_id == SPECTRAL_SMOOTH_MODEL_ID
+            "dynamic-box-backed-gradient-ciede2000-v4" if contract.model_id == SPECTRAL_SMOOTH_MODEL_ID
             else SPECTRAL_DYNAMIC_CATALOG_ALGORITHM_VERSION
             if contract.model_id == LUMINA_BOX_SPECTRAL_MODEL_ID else KM_DYNAMIC_CATALOG_ALGORITHM_VERSION
         )

@@ -1,5 +1,5 @@
-"""Independent material components using the retained v3 optical physics.
-独立耗材组件，沿用第三版黑白底光学传播。
+"""Independent material components using 6-stream spectral RTE optical physics.
+独立耗材组件，使用第四版六流离散纵坐标黑白底光谱传输。
 """
 from __future__ import annotations
 
@@ -12,14 +12,22 @@ from typing import Any, Literal, Mapping, Sequence
 
 import numpy as np
 
-from core.backed_gradient_smooth import BackedGradientSmoothTransport, SPECTRAL_SMOOTH_MODEL_ID
-from core.backed_gradient_transport import _validate_coefficients
-from core.errors import CoreValidationError
-from core.lumina_box_spectral import load_box_spectral_basis
-from core.lumina_box_transport import (
-    OpticalPort, combine_optical_layers, material_bulk_port,
-    outer_surface_port, reverse_optical_port,
+from core.backed_gradient_recipe_kernel import evaluate_backed_single_fluo_compiled, predict_six_stream_batched
+from core.backed_gradient_six_stream import (
+    EigenSystemData,
+    FLUORESCENCE_MAX_STEP_MM,
+    combine_single_with_rear,
+    combine_two_with_rear,
+    evaluate_0_transmittance,
+    evaluate_45_0_radiance,
+    evaluate_stack_latent_xyz,
+    load_six_stream_quadrature,
+    material_eigen_system,
+    slab_rt_from_eigen,
 )
+from core.backed_gradient_smooth import BackedGradientSmoothTransport, SPECTRAL_SMOOTH_MODEL_ID
+from core.backed_gradient_transport import _expand_material_spectra, _validate_coefficients
+from core.errors import CoreValidationError
 
 BACKED_GRADIENT_PROTOCOL_ID = "lumina_box_backed_gradient/v1"
 _KIND_SYMBOL = {"color": "R", "white": "W", "black": "K"}
@@ -29,10 +37,6 @@ _KIND_SYMBOL = {"color": "R", "white": "W", "black": "K"}
 class BackedGradientComponent:
     """One material's coefficients, independent of palette slot or backing role.
     单个耗材的系数，与调色板槽位和背板身份无关。
-
-    Attributes:
-        kind: Physical parameter family.（物理参数类型。）
-        coefficients: V3 coefficients in their original order.（原顺序的第三版系数。）
     """
 
     kind: Literal["color", "white", "black"]
@@ -45,22 +49,12 @@ class BackedGradientComponent:
         object.__setattr__(self, "coefficients", tuple(float(value) for value in values))
 
     def to_dict(self) -> dict[str, Any]:
-        """Serialize one portable component. / 序列化单个可移植组件。
-
-        Returns:
-            Kind and ordered coefficients.（类型与有序系数。）
-        """
+        """Serialize one portable component."""
         return {"kind": self.kind, "coefficients": list(self.coefficients)}
 
     @classmethod
     def from_dict(cls, payload: Mapping[str, Any]) -> BackedGradientComponent:
-        """Restore one component. / 恢复单个组件。
-
-        Args:
-            payload: Saved component.（已保存组件。）
-        Returns:
-            Immutable component.（不可变组件。）
-        """
+        """Restore one component."""
         try:
             return cls(payload["kind"], tuple(payload["coefficients"]))
         except (KeyError, TypeError, ValueError) as error:
@@ -71,13 +65,6 @@ class BackedGradientComponent:
 class BackedGradientReference:
     """Reusable physical backings and a common measured observation scale.
     可复用的实体背板和共同实测观测尺度。
-
-    Attributes:
-        reference_id: Immutable calibration identity.（不可变标定标识。）
-        white: Actual white backing.（实际白背板。）
-        black: Actual black backing.（实际黑背板。）
-        anchors: Measured three-mm bare W/K XYZ percentages.（三毫米裸底 XYZ 百分数。）
-        source: Original calibration provenance and readings.（标定来源与原始读数。）
     """
 
     reference_id: str
@@ -101,44 +88,38 @@ class BackedGradientReference:
         object.__setattr__(self, "source", MappingProxyType(json.loads(json.dumps(dict(self.source), allow_nan=False))))
 
     def to_dict(self) -> dict[str, Any]:
-        """Export a self-contained calibration. / 导出自包含标定。
-
-        Returns:
-            Physical reference and provenance.（实体参考与来源。）
-        """
-        return {"schema_version": "1.0", "model_id": SPECTRAL_SMOOTH_MODEL_ID,
-                "reference_id": self.reference_id, "white": self.white.to_dict(), "black": self.black.to_dict(),
-                "anchors": {key: list(value) for key, value in self.anchors.items()},
-                "source": json.loads(json.dumps(dict(self.source), allow_nan=False))}
+        """Export a self-contained calibration."""
+        return {
+            "schema_version": "1.0",
+            "model_id": SPECTRAL_SMOOTH_MODEL_ID,
+            "reference_id": self.reference_id,
+            "white": self.white.to_dict(),
+            "black": self.black.to_dict(),
+            "anchors": {key: list(value) for key, value in self.anchors.items()},
+            "source": json.loads(json.dumps(dict(self.source), allow_nan=False)),
+        }
 
     @classmethod
     def from_dict(cls, payload: Mapping[str, Any]) -> BackedGradientReference:
-        """Restore the saved physical calibration. / 恢复保存的实体标定。
-
-        Args:
-            payload: Portable reference.（可移植参考。）
-        Returns:
-            Independent immutable reference.（独立不可变参考。）
-        """
+        """Restore the saved physical calibration."""
         try:
             if payload["model_id"] != SPECTRAL_SMOOTH_MODEL_ID or payload["schema_version"] != "1.0":
                 raise CoreValidationError("Unsupported backed-gradient calibration")
-            return cls(payload["reference_id"], BackedGradientComponent.from_dict(payload["white"]),
-                       BackedGradientComponent.from_dict(payload["black"]), payload["anchors"], payload.get("source", {}))
+            return cls(
+                payload["reference_id"],
+                BackedGradientComponent.from_dict(payload["white"]),
+                BackedGradientComponent.from_dict(payload["black"]),
+                payload["anchors"],
+                payload.get("source", {}),
+            )
         except (KeyError, TypeError, ValueError) as error:
             raise CoreValidationError("Incomplete backed-gradient calibration") from error
 
 
-def reference_from_parameters(parameters: Mapping[str, Any], *, source: Mapping[str, Any] | None = None) -> BackedGradientReference:
-    """Freeze the W/K calibration of an existing complete v3 result.
-    冻结已有完整第三版结果的黑白背板标定。
-
-    Args:
-        parameters: Existing v3 parameters.（已有第三版参数。）
-        source: Retained input provenance.（保留的输入来源。）
-    Returns:
-        Shared calibration with unchanged physics.（物理参数不变的共享标定。）
-    """
+def reference_from_parameters(
+    parameters: Mapping[str, Any], *, source: Mapping[str, Any] | None = None,
+) -> BackedGradientReference:
+    """Freeze the W/K calibration of an existing complete v4 result."""
     model = BackedGradientSmoothTransport.from_parameters(parameters)
     white = BackedGradientComponent("white", tuple(model.coefficients["W"]))
     black = BackedGradientComponent("black", tuple(model.coefficients["K"]))
@@ -152,14 +133,7 @@ def reference_from_parameters(parameters: Mapping[str, Any], *, source: Mapping[
 
 
 def component_from_parameters(parameters: Mapping[str, Any], material_symbol: str) -> BackedGradientComponent:
-    """Extract a material without refitting. / 提取耗材，不重新拟合。
-
-    Args:
-        parameters: Existing v3 parameters.（已有第三版参数。）
-        material_symbol: Original material key.（原耗材键。）
-    Returns:
-        Independent component.（独立组件。）
-    """
+    """Extract a material without refitting."""
     model = BackedGradientSmoothTransport.from_parameters(parameters)
     if material_symbol not in model.coefficients:
         raise CoreValidationError("Material is missing from the saved fit")
@@ -168,52 +142,43 @@ def component_from_parameters(parameters: Mapping[str, Any], material_symbol: st
 
 
 @lru_cache(maxsize=256)
-def _spectra(component: BackedGradientComponent) -> tuple[np.ndarray, np.ndarray, float]:
-    basis = load_box_spectral_basis()
-    values = np.asarray(component.coefficients)
-    ratio = basis.wavelengths / 550.
-    if component.kind == "white":
-        absorption = np.exp(values[0]) * ratio ** -values[1]
-        scattering_log, power, forward = values[2:]
-    elif component.kind == "black":
-        absorption = np.full(len(ratio), np.exp(values[0]))
-        scattering_log, power, forward = values[1:]
-    else:
-        absorption = np.exp(basis.interpolation(basis.anchors) @ values[:4])
-        scattering_log, power, forward = values[4:]
-    scattering = np.exp(scattering_log) * ratio ** -power
-    absorption.setflags(write=False)
-    scattering.setflags(write=False)
-    return absorption, scattering, float(forward)
+def _spectra(component: BackedGradientComponent) -> tuple[np.ndarray, np.ndarray, float, float, float, np.ndarray]:
+    values = np.asarray(component.coefficients, dtype=np.float64)
+    return _expand_material_spectra(component.kind, values)
 
 
-@lru_cache(maxsize=128)
-def _cached_bulk(component: BackedGradientComponent, shape: tuple[int, ...], values: tuple[float, ...]) -> OpticalPort:
-    absorption, scattering, forward = _spectra(component)
-    thickness = np.asarray(values).reshape(shape)
-    port = material_bulk_port(absorption, scattering, forward, thickness[..., None], outer_surface_port(45.)[1])
-    for value in port:
-        value.setflags(write=False)
-    return port
+@lru_cache(maxsize=256)
+def _cached_eigen(component: BackedGradientComponent) -> EigenSystemData:
+    absorption, scattering, asymmetry_g, _, _, _ = _spectra(component)
+    return material_eigen_system(absorption, scattering, asymmetry_g)
 
 
-def _bulk(component: BackedGradientComponent, thickness: float | np.ndarray) -> OpticalPort:
+@lru_cache(maxsize=256)
+def _cached_slab_rt(
+    component: BackedGradientComponent, shape: tuple[int, ...], values: tuple[float, ...],
+) -> tuple[np.ndarray, np.ndarray]:
+    eig = _cached_eigen(component)
+    thickness = np.asarray(values, dtype=np.float64).reshape(shape)
+    r_mat, t_mat = slab_rt_from_eigen(eig, thickness)
+    r_mat.setflags(write=False)
+    t_mat.setflags(write=False)
+    return r_mat, t_mat
+
+
+def _slab_rt(component: BackedGradientComponent, thickness: float | np.ndarray) -> tuple[np.ndarray, np.ndarray]:
     values = np.asarray(thickness, dtype=float)
-    return _cached_bulk(component, values.shape, tuple(values.ravel()))
+    return _cached_slab_rt(component, values.shape, tuple(values.ravel()))
 
 
 class BackedGradientMaterialModel:
     """Compose independently saved materials by slot with one shared observation map.
     按槽位组合独立耗材，只应用一次共同观测映射。
-
-    Args:
-        reference: Shared physical backing calibration.（共享实体背板标定。）
-        backings: Optional actual backing components, independent of the observation
-            calibration.（可选实际背板组件，与观测标定分开保存。）
     """
 
-    def __init__(self, reference: BackedGradientReference,
-                 backings: Mapping[str, BackedGradientComponent | Mapping[str, Any]] | None = None) -> None:
+    def __init__(
+        self, reference: BackedGradientReference,
+        backings: Mapping[str, BackedGradientComponent | Mapping[str, Any]] | None = None,
+    ) -> None:
         self.reference = reference
         if backings is None:
             actual_backings = {"W": reference.white, "K": reference.black}
@@ -229,77 +194,188 @@ class BackedGradientMaterialModel:
             {"W": reference.white.coefficients, "K": reference.black.coefficients},
             reference.anchors, fitted_materials=("W", "K"),
         )
-        self._backing_ports: dict[tuple[str, tuple[int, ...], tuple[float, ...]], OpticalPort] = {}
+        self._backing_rt_cache: dict[tuple[str, tuple[int, ...], tuple[float, ...]], tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]] = {}
+        self._backed_pred_cache: dict[tuple[BackedGradientComponent, str, tuple[float, ...]], np.ndarray] = {}
+        self._backed_trans_cache: dict[tuple[BackedGradientComponent, str, tuple[float, ...]], np.ndarray] = {}
 
-    def predict_backed(self, component: BackedGradientComponent, backing: str,
-                       overlay_mm: float | np.ndarray) -> np.ndarray:
-        """Predict an overlay on its actual three-minus-overlay backing.
-        预测覆层及实际三毫米减覆层厚度的背板。
-
-        Args:
-            component: Overlay material.（覆层耗材。）
-            backing: W or K actual selected backing.（实际选用的白或黑背板。）
-            overlay_mm: Actual overlay thickness.（实际覆层厚度。）
-        Returns:
-            Native percent XYZ, without upper clipping.（原始百分比 XYZ，不裁切上限。）
-        """
-        thickness = np.asarray(overlay_mm, dtype=float)
-        if backing not in ("W", "K") or not np.isfinite(thickness).all() or np.any(thickness < 0) or np.any(thickness > 3):
-            raise CoreValidationError("Overlay thickness must remain within the three-mm black/white sample")
-        key = (backing, thickness.shape, tuple(thickness.ravel()))
-        if key not in self._backing_ports:
+    def _backing_slab_and_rear(
+        self, backing: str, overlay_thickness: np.ndarray,
+    ) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
+        key = (backing, overlay_thickness.shape, tuple(overlay_thickness.ravel()))
+        if key not in self._backing_rt_cache:
             material = self.backings[backing]
-            self._backing_ports[key] = _bulk(material, 3. - thickness)
-        return self._reporter._report(combine_optical_layers(_bulk(component, thickness), self._backing_ports[key]))
+            r_bak, t_bak = _slab_rt(material, 3.0 - overlay_thickness)
+            r_rear, t_rear = combine_single_with_rear(r_bak, t_bak)
+            self._backing_rt_cache[key] = (r_bak, t_bak, r_rear, t_rear)
+        return self._backing_rt_cache[key]
 
-    def predict_recipes(self, materials: Sequence[BackedGradientComponent], recipes: np.ndarray,
-                        layer_mm: float, *, backing: BackedGradientComponent, backing_mm: float) -> np.ndarray:
-        """Predict bottom-to-top recipes, batching and reusing repeated prefixes.
-        预测由底至面的配方，批量复用重复的层组前缀。
+    def predict_backed(
+        self, component: BackedGradientComponent, backing: str,
+        overlay_mm: float | np.ndarray,
+    ) -> np.ndarray:
+        """Predict an overlay on its actual three-minus-overlay backing in native percent XYZ."""
+        thickness = np.asarray(overlay_mm, dtype=float)
+        if backing not in ("W", "K") or not np.isfinite(thickness).all() or np.any(thickness < 0) or np.any(thickness > 3.0):
+            raise CoreValidationError("Overlay thickness must remain within the three-mm black/white sample")
+        scalar = thickness.ndim == 0
+        flat_d = np.atleast_1d(thickness.ravel())
+        cache_key = (component, backing, tuple(float(x) for x in flat_d))
+        cached = self._backed_pred_cache.get(cache_key)
+        if cached is not None:
+            return cached[0].copy() if scalar else cached.reshape(*thickness.shape, 3).copy()
+        _, _, _, eta, _, em_spec = _spectra(component)
+        if eta <= 1e-8:
+            r_top, t_top = _slab_rt(component, flat_d)
+            r_bak, t_bak, _, _ = self._backing_slab_and_rear(backing, flat_d)
+            r_tot, _ = combine_two_with_rear(r_top, t_top, r_bak, t_bak)
+            _, latent = evaluate_45_0_radiance(r_tot)
+        elif evaluate_backed_single_fluo_compiled is not None:
+            quad = load_six_stream_quadrature()
+            t_in_last = float(quad.t_internal[-1])
+            r_top_all, t_top_all = _slab_rt(component, flat_d)
+            _, _, r_rear_all, _ = self._backing_slab_and_rear(backing, flat_d)
+            latent = np.empty((len(flat_d), 3), dtype=np.float64)
+            for idx, thick in enumerate(flat_d):
+                thick_f = float(thick)
+                if thick_f <= 0.0:
+                    _, latent[idx] = evaluate_45_0_radiance(r_rear_all[idx])
+                else:
+                    n_sub = (
+                        max(1, int(np.ceil(thick_f / FLUORESCENCE_MAX_STEP_MM)))
+                        if thick_f > FLUORESCENCE_MAX_STEP_MM else 1
+                    )
+                    sub_r, sub_t = _slab_rt(component, thick_f / n_sub)
+                    latent[idx] = evaluate_backed_single_fluo_compiled(
+                        r_top_all[idx], t_top_all[idx], sub_r, sub_t, n_sub,
+                        r_rear_all[idx], quad.r_internal, t_in_last,
+                        quad.incident_45, quad.flux_weights, quad.weights_xyz,
+                        float(eta), em_spec, quad.blue_mask,
+                    )
+        else:
+            eig_top = _cached_eigen(component)
+            eig_bak = _cached_eigen(self.backings[backing])
+            latent = np.empty((len(flat_d), 3), dtype=np.float64)
+            for idx, thick in enumerate(flat_d):
+                if thick <= 0.0:
+                    r_b, t_b = slab_rt_from_eigen(eig_bak, 3.0)
+                    _, latent[idx] = evaluate_45_0_radiance(combine_single_with_rear(r_b, t_b)[0])
+                else:
+                    latent[idx], _ = evaluate_stack_latent_xyz(
+                        [eig_top], [float(thick)], [eta], [em_spec], eig_bak, 3.0 - float(thick),
+                    )
+        reported = self._reporter._report_latent(latent)
+        if len(self._backed_pred_cache) >= 256:
+            self._backed_pred_cache.clear()
+        stored = reported.copy()
+        stored.setflags(write=False)
+        self._backed_pred_cache[cache_key] = stored
+        if scalar:
+            return reported[0]
+        return reported.reshape(*thickness.shape, 3)
 
-        Args:
-            materials: Components in user slot order.（用户槽位顺序的组件。）
-            recipes: Integer recipe matrix, first column adjacent to backing.（整数配方矩阵，首列贴背板。）
-            layer_mm: Physical color-layer height.（实际颜色层厚。）
-            backing: Actual printed backing component.（实际打印背板组件。）
-            backing_mm: Physical backing thickness.（实际背板厚度。）
-        Returns:
-            Floating percent XYZ per recipe.（每个配方的浮点百分比 XYZ。）
-        """
+    def predict_backed_with_transmittance(
+        self, component: BackedGradientComponent, backing: str,
+        overlay_mm: float | np.ndarray,
+    ) -> tuple[np.ndarray, np.ndarray]:
+        """Predict both 45:0 reflectance and 0-deg transmittance percent XYZ."""
+        thickness = np.asarray(overlay_mm, dtype=float)
+        if backing not in ("W", "K") or not np.isfinite(thickness).all() or np.any(thickness < 0) or np.any(thickness > 3.0):
+            raise CoreValidationError("Overlay thickness must remain within the three-mm black/white sample")
+        scalar = thickness.ndim == 0
+        flat_d = np.atleast_1d(thickness.ravel())
+        cache_key = (component, backing, tuple(float(x) for x in flat_d))
+        refl_cached = self._backed_pred_cache.get(cache_key)
+        trans_cached = self._backed_trans_cache.get(cache_key)
+        if refl_cached is not None and trans_cached is not None:
+            if scalar:
+                return refl_cached[0].copy(), trans_cached[0].copy()
+            return refl_cached.reshape(*thickness.shape, 3).copy(), trans_cached.reshape(*thickness.shape, 3).copy()
+
+        _, _, _, eta, _, _ = _spectra(component)
+        if eta <= 1e-8:
+            r_top, t_top = _slab_rt(component, flat_d)
+            r_bak, t_bak, _, _ = self._backing_slab_and_rear(backing, flat_d)
+            r_tot, t_tot = combine_two_with_rear(r_top, t_top, r_bak, t_bak)
+            _, latent = evaluate_45_0_radiance(r_tot)
+            refl = self._reporter._report_latent(latent)
+            trans = evaluate_0_transmittance(r_tot, t_tot)
+            if len(self._backed_pred_cache) >= 256:
+                self._backed_pred_cache.clear()
+            r_store = refl.copy()
+            r_store.setflags(write=False)
+            self._backed_pred_cache[cache_key] = r_store
+        else:
+            refl_out = self.predict_backed(component, backing, thickness)
+            refl = np.atleast_2d(refl_out.reshape(-1, 3))
+            r_top, t_top = _slab_rt(component, flat_d)
+            r_bak, t_bak, _, _ = self._backing_slab_and_rear(backing, flat_d)
+            r_tot, t_tot = combine_two_with_rear(r_top, t_top, r_bak, t_bak)
+            trans = evaluate_0_transmittance(r_tot, t_tot)
+
+        if len(self._backed_trans_cache) >= 256:
+            self._backed_trans_cache.clear()
+        t_store = trans.copy()
+        t_store.setflags(write=False)
+        self._backed_trans_cache[cache_key] = t_store
+        if scalar:
+            return refl[0].copy(), trans[0].copy()
+        return refl.reshape(*thickness.shape, 3).copy(), trans.reshape(*thickness.shape, 3).copy()
+
+    def predict_recipes(
+        self, materials: Sequence[BackedGradientComponent], recipes: np.ndarray,
+        layer_mm: float, *, backing: BackedGradientComponent, backing_mm: float,
+    ) -> np.ndarray:
+        """Predict bottom-to-top recipes (first column adjacent to backing)."""
         rows = np.asarray(recipes)
         if (rows.ndim != 2 or rows.dtype.kind not in "iu" or not materials
                 or np.any(rows < 0) or np.any(rows >= len(materials))):
             raise CoreValidationError("Recipes must contain valid material slot indices")
-        rows = rows.astype(np.intp, copy=False)
+        rows = rows.astype(np.int64, copy=False)
         if not np.isfinite([layer_mm, backing_mm]).all() or layer_mm <= 0 or backing_mm <= 0:
             raise CoreValidationError("Printed layer and backing thickness must be positive")
-        layers = [_bulk(material, float(layer_mm)) for material in materials]
-        base = _bulk(backing, float(backing_mm))
-        from core.backed_gradient_recipe_kernel import pack_ports, predict_compiled
+        if len(rows) == 0:
+            return np.empty((0, 3), dtype=np.float64)
 
-        if predict_compiled is not None and len(rows) >= 256:
-            reporter = self._reporter
+        reporter = self._reporter
+        quad = load_six_stream_quadrature()
+        specs = [_spectra(material) for material in materials]
+        eigs = [_cached_eigen(material) for material in materials]
+        etas = np.array([spec[3] for spec in specs], dtype=np.float64)
+        ems = np.stack([spec[5] for spec in specs])
+        eig_bak = _cached_eigen(backing)
+
+        if len(rows) >= 64 and predict_six_stream_batched is not None:
+            layer_rt = [_slab_rt(material, float(layer_mm)) for material in materials]
+            layer_r = np.stack([item[0] for item in layer_rt])
+            layer_t = np.stack([item[1] for item in layer_rt])
+            sub_counts = np.array([
+                max(1, int(np.ceil(float(layer_mm) / FLUORESCENCE_MAX_STEP_MM)))
+                if (etas[idx] > 1e-8 and float(layer_mm) > FLUORESCENCE_MAX_STEP_MM) else 1
+                for idx in range(len(materials))
+            ], dtype=np.int64)
+            sub_rt = [_slab_rt(material, float(layer_mm) / int(sub_counts[idx])) for idx, material in enumerate(materials)]
+            sub_r = np.stack([item[0] for item in sub_rt])
+            sub_t = np.stack([item[1] for item in sub_rt])
+            r_bak, t_bak = _slab_rt(backing, float(backing_mm))
+            base_r, _ = combine_single_with_rear(r_bak, t_bak)
             black = reporter.anchors["K"]
-            gain = (reporter.anchors["W"] - black) / (
-                reporter._white_latent - reporter._black_latent
+            gain = (reporter.anchors["W"] - black) / (reporter._white_latent - reporter._black_latent)
+            compiled = predict_six_stream_batched(
+                rows, layer_r, layer_t, sub_r, sub_t, sub_counts, base_r,
+                quad.r_internal, float(quad.t_internal[-1]), quad.incident_45,
+                quad.flux_weights, quad.weights_xyz, black, gain, reporter._black_latent,
+                etas, ems, quad.blue_mask,
             )
-            return predict_compiled(
-                rows, np.stack([pack_ports(layer) for layer in layers]), pack_ports(base),
-                pack_ports(outer_surface_port(45.)[0]),
-                pack_ports(reverse_optical_port(outer_surface_port(0.)[0])),
-                reporter._basis.weights, black, gain, reporter._black_latent,
-            )
-        output = np.empty((len(rows), 3))
-        layer_ports = tuple(np.stack([port[index] for port in layers]) for index in range(4))
-        for start in range(0, len(rows), 2048):
-            block = rows[start:start + 2048]
-            prefix = np.zeros(len(block), dtype=np.int64)
-            ports = tuple(value[None, ...] for value in base)
-            for column in range(block.shape[1]):
-                codes, inverse = np.unique(prefix * len(materials) + block[:, column], return_inverse=True)
-                rear = tuple(value[codes // len(materials)] for value in ports)
-                front = tuple(value[codes % len(materials)] for value in layer_ports)
-                ports = combine_optical_layers(front, rear)
-                prefix = inverse
-            output[start:start + len(block)] = self._reporter._report(ports)[prefix]
+            if compiled is not None:
+                return compiled
+
+        layer_ds = [float(layer_mm)] * rows.shape[1]
+        output = np.empty((len(rows), 3), dtype=np.float64)
+        for row_idx in range(len(rows)):
+            recipe_row = rows[row_idx]
+            row_eigs = [eigs[int(idx)] for idx in recipe_row]
+            row_etas = [float(etas[int(idx)]) for idx in recipe_row]
+            row_ems = [ems[int(idx)] for idx in recipe_row]
+            latent, _ = evaluate_stack_latent_xyz(row_eigs, layer_ds, row_etas, row_ems, eig_bak, float(backing_mm))
+            output[row_idx] = reporter._report_latent(latent)
         return output

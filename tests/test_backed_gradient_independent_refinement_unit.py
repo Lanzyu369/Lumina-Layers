@@ -225,7 +225,7 @@ def test_joint_refinement_updates_black_white_library_profiles_without_treating_
 
 def test_recollected_same_id_keeps_its_own_model_and_archives_outside_initial_refinement(initial_group):
     store, pair, members, _, run, directory, result = initial_group
-    component = {"kind": "color", "coefficients": [-4., -4., -4., -4., 1., 0., .7]}
+    component = {"kind": "color", "coefficients": [-4., -4., -4., -4., 1., 0., .7, 0., 565.]}
     white = save_backing_material_result(store, pair["W"]["snapshot"],
                                          {"component": component, "reference": pair["W"]["reference"]})
     dataset = create_material_dataset(store, {"name": "Recollected combination", "white_backing_id": white["material_id"],
@@ -362,7 +362,7 @@ def test_imported_history_preserves_local_backing_recollection_and_selection(ini
     restored = BackedGradientStore(tmp_path / "existing")
     restore_material_captures(restored, [(measurements, fit, [])])
     original = get_backing_material(restored, pair["W"]["material_id"])
-    newer_component = {"kind": "color", "coefficients": [-4., -4., -4., -4., 1., 0., .7]}
+    newer_component = {"kind": "color", "coefficients": [-4., -4., -4., -4., 1., 0., .7, 0., 565.]}
     newer = save_backing_material_result(restored, original["snapshot"],
                                         {"component": newer_component, "reference": original["reference"]})
     pending = create_backing_material_dataset(restored, {"name": "White A", "role": "W", "material_id": newer["material_id"]})

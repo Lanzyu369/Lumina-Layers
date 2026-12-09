@@ -218,3 +218,448 @@ def test_bootstrap_publication_rolls_back_both_materials_if_second_write_fails(s
     saved = save_backing_material_results(store, entries)
     assert [item["status"] for item in saved] == ["ready", "ready"]
     assert save_backing_material_results(store, entries) == saved
+
+
+def _write_backing_archive(root, reference, *, role: str, name: str, brand: str = "KYNIX",
+                           material_type: str = "PETG", backing_material_id: str | None = None):
+    from core.backed_gradient_archive import save_backed_gradient_material_archive
+    from core.backed_gradient_smooth import SPECTRAL_SMOOTH_MODEL_ID
+
+    component = reference["white"] if role == "W" else reference["black"]
+    dataset_id = reference.get("source", {}).get("dataset_id") or str(uuid4())
+    material_id = backing_material_id or str(uuid4())
+    measurements = {
+        "dataset_id": dataset_id,
+        "dataset_revision": 12,
+        "input_hash": f"hash-{role}",
+        "name": role,
+        "brand": brand,
+        "material_type": material_type,
+        "notes": "",
+        "material_symbol": role,
+        "material_kind": "white" if role == "W" else "black",
+        "backing_material_id": material_id,
+        "reference": deepcopy(reference),
+        "reference_id": reference["reference_id"],
+        "samples": [],
+        "capture_history": [],
+        "selected_record_ids": [],
+    }
+    fit = {
+        "optical_model_id": SPECTRAL_SMOOTH_MODEL_ID,
+        "dataset_id": dataset_id,
+        "dataset_revision": 12,
+        "input_hash": f"hash-{role}",
+        "material_symbol": role,
+        "material_kind": "white" if role == "W" else "black",
+        "component": deepcopy(component),
+        "reference": deepcopy(reference),
+        "status": "complete",
+        "converged": True,
+        "rmse_pp": 0.5,
+    }
+    return save_backed_gradient_material_archive(
+        material_name=name,
+        brand=brand,
+        material_type=material_type,
+        measurement_payload=measurements,
+        fit_payload=fit,
+        materials_dir=str(root / "LuminaBox"),
+    ), material_id
+
+
+def test_hydrates_ready_backing_archives_into_empty_store_and_allows_material_dataset(tmp_path, reference):
+    from core.backed_gradient_backing_store import sync_backing_materials_from_archives
+    from core.backed_gradient_product_store import list_backing_references
+
+    _, white_id = _write_backing_archive(tmp_path, reference, role="W", name="PETG白色")
+    _, black_id = _write_backing_archive(tmp_path, reference, role="K", name="PETG黑色")
+
+    fresh_store = BackedGradientStore(tmp_path)
+    assert not fresh_store.database.exists()
+
+    listed = list_backing_materials(fresh_store)
+    by_role = {item["role"]: item for item in listed}
+    assert set(by_role) == {"W", "K"}
+    assert by_role["W"]["material_id"] == white_id and by_role["W"]["status"] == "ready"
+    assert by_role["K"]["material_id"] == black_id and by_role["K"]["status"] == "ready"
+    assert by_role["W"]["opposite_material_id"] == black_id
+    assert by_role["K"]["opposite_material_id"] == white_id
+    assert by_role["W"]["reference_id"] == reference["reference_id"]
+    assert by_role["K"]["reference_id"] == reference["reference_id"]
+
+    # Idempotent: repeated calls do not insert or overwrite existing SQLite records.
+    assert sync_backing_materials_from_archives(fresh_store) == 0
+    assert list_backing_materials(fresh_store) == listed
+
+    refs = list_backing_references(fresh_store)
+    assert len(refs) == 1 and refs[0]["reference_id"] == reference["reference_id"]
+
+    # Creating a new material dataset and freezing a snapshot for fitting works end-to-end.
+    material = create_material_dataset(fresh_store, {
+        "name": "Hydrated Orange",
+        "brand": "KYNIX",
+        "material_type": "PETG",
+        "white_backing_id": white_id,
+        "black_backing_id": black_id,
+    })
+    assert material["workflow"]["reference_id"] == reference["reference_id"]
+    assert material["workflow"]["backing_components"]["W"] == reference["white"]
+    assert material["workflow"]["backing_components"]["K"] == reference["black"]
+    for backing in ("W", "K"):
+        for thickness in THICKNESSES_MM:
+            fresh_store.save_capture(material["dataset_id"], {
+                "capture_id": str(uuid4()),
+                "measurement_id": str(uuid4()),
+                "material_symbol": "material",
+                "backing": backing,
+                "sample_role": "coated",
+                "overlay_mm": thickness,
+                "reflectance_percent_xyz": [15.0, 25.0, 35.0],
+            })
+    frozen = material_snapshot(fresh_store, material["dataset_id"])
+    assert frozen["reference_id"] == reference["reference_id"]
+    assert len(frozen["backing_documents"]) == 2
+    assert {doc["material_id"] for doc in frozen["backing_documents"]} == {white_id, black_id}
+
+
+def test_hydration_ignores_invalid_corrupted_and_non_backing_archives(tmp_path, reference):
+    import json
+    from core.backed_gradient_backing_store import sync_backing_materials_from_archives
+
+    _, white_id = _write_backing_archive(tmp_path, reference, role="W", name="Valid White")
+    saved_corrupt, _ = _write_backing_archive(tmp_path, reference, role="K", name="Tampered Black")
+    # Corrupt sidecar so SHA-256 integrity check fails in load_backed_gradient_archive.
+    (tmp_path / "LuminaBox" / "KYNIX" / "Tampered Black" / "lumina_box_backed_gradient_parameters.json").write_text(
+        "{}", encoding="utf-8"
+    )
+    assert saved_corrupt.archive_path
+
+    # Bad JSON material.json
+    bad_dir = tmp_path / "LuminaBox" / "Broken"
+    bad_dir.mkdir(parents=True)
+    (bad_dir / "material.json").write_text("{not-json", encoding="utf-8")
+
+    # Non-backing color archive (no backing_material_id, symbol R)
+    color_dir = tmp_path / "LuminaBox" / "KYNIX" / "Red"
+    color_dir.mkdir(parents=True)
+    (color_dir / "material.json").write_text(json.dumps({
+        "acquisition_source": "lumina_box_backed_gradient",
+        "material_symbol": "R",
+        "status": "complete",
+        "reference_id": reference["reference_id"],
+    }), encoding="utf-8")
+
+    # Legacy non-backed-gradient archive
+    legacy_dir = tmp_path / "LuminaBox" / "LegacyWhite"
+    legacy_dir.mkdir(parents=True)
+    (legacy_dir / "material.json").write_text(json.dumps({
+        "acquisition_source": "lumina_box",
+        "material_name": "Legacy",
+        "status": "complete",
+    }), encoding="utf-8")
+
+    fresh_store = BackedGradientStore(tmp_path)
+    listed = list_backing_materials(fresh_store)
+    assert len(listed) == 1
+    assert listed[0]["material_id"] == white_id
+    assert listed[0]["role"] == "W"
+    assert listed[0]["status"] == "ready"
+    assert sync_backing_materials_from_archives(fresh_store) == 0
+
+
+def test_store_get_hydrates_shared_legacy_dataset_and_single_material_export_from_archives(tmp_path, reference):
+    from core.backed_gradient_archive import save_backed_gradient_material_archive
+    from core.backed_gradient_backing_store import hydrate_dataset_from_archives
+    from core.backed_gradient_smooth import SPECTRAL_SMOOTH_MODEL_ID
+    from core.backed_gradient_store import BackedGradientNotFoundError, _now
+
+    # 1. Build a real single-material capture_export archive in a source store, then copy only the archive to fresh root.
+    src_store = BackedGradientStore(tmp_path / "src")
+    pair = _projected(src_store, reference)
+    mat_ds = create_material_dataset(src_store, {
+        "name": "Hydrated Cyan",
+        "brand": "KYNIX",
+        "material_type": "PETG",
+        "white_backing_id": pair["W"]["material_id"],
+        "black_backing_id": pair["K"]["material_id"],
+    })
+    for backing in ("W", "K"):
+        for thickness in THICKNESSES_MM:
+            src_store.save_capture(mat_ds["dataset_id"], {
+                "capture_id": str(uuid4()),
+                "measurement_id": str(uuid4()),
+                "material_symbol": "material",
+                "backing": backing,
+                "sample_role": "coated",
+                "overlay_mm": thickness,
+                "reflectance_percent_xyz": [20.0, 30.0, 40.0],
+            })
+    snap = material_snapshot(src_store, mat_ds["dataset_id"])
+    fresh_root = tmp_path / "fresh"
+    save_backed_gradient_material_archive(
+        material_name="Hydrated Cyan",
+        brand="KYNIX",
+        material_type="PETG",
+        measurement_payload=snap,
+        fit_payload={
+            "optical_model_id": SPECTRAL_SMOOTH_MODEL_ID,
+            "dataset_id": snap["dataset_id"],
+            "dataset_revision": snap["dataset_revision"],
+            "input_hash": snap["input_hash"],
+            "material_symbol": "material",
+            "material_kind": "color",
+            "component": deepcopy(reference["white"]),
+            "reference": deepcopy(reference),
+            "status": "complete",
+            "converged": True,
+        },
+        materials_dir=str(fresh_root / "LuminaBox"),
+    )
+
+    # 2. Also write two legacy archives (no capture_export) sharing one capture_dataset_id.
+    shared_id = str(uuid4())
+    now = _now()
+    for role, name in (("W", "Shared White"), ("R", "Shared Red")):
+        records = []
+        selected_ids = []
+        for backing in ("W", "K"):
+            for thickness in THICKNESSES_MM:
+                rid = str(uuid4())
+                selected_ids.append(rid)
+                records.append({
+                    "record_id": rid,
+                    "dataset_id": shared_id,
+                    "capture_id": str(uuid4()),
+                    "measurement_id": str(uuid4()),
+                    "material_symbol": role,
+                    "backing": backing,
+                    "sample_role": "coated",
+                    "overlay_mm": thickness,
+                    "backing_mm": round(3.0 - thickness, 2),
+                    "total_mm": 3.0,
+                    "reflectance_percent_xyz": [10.0, 20.0, 30.0],
+                    "device_measurement": None,
+                    "source": "manual",
+                    "received_at": now,
+                    "created_at": now,
+                    "sample_name": "",
+                    "notes": "",
+                    "selected": True,
+                    "capture_context": {
+                        "brand": "KYNIX",
+                        "material_type": "PETG",
+                        "batch": "",
+                        "materials": {s: s for s in "RYBWKCMG"},
+                        "calibration_context": {
+                            "white_reference_mm": 3.0,
+                            "black_reference_mm": 3.0,
+                            "diffuser_removed": True,
+                            "black_reference_material": "K",
+                        },
+                        "observation_face": "bed_contact",
+                        "original_received_at": now,
+                    },
+                })
+        save_backed_gradient_material_archive(
+            material_name=name,
+            brand="KYNIX",
+            material_type="PETG",
+            measurement_payload={
+                "dataset_id": shared_id,
+                "dataset_revision": 28,
+                "input_hash": f"shared-{role}",
+                "name": role,
+                "brand": "KYNIX",
+                "material_type": "PETG",
+                "notes": "",
+                "material_symbol": role,
+                "material_kind": "white" if role == "W" else "color",
+                "reference": deepcopy(reference),
+                "reference_id": reference["reference_id"],
+                "samples": records,
+                "capture_history": records,
+                "selected_record_ids": selected_ids,
+            },
+            fit_payload={
+                "optical_model_id": SPECTRAL_SMOOTH_MODEL_ID,
+                "dataset_id": shared_id,
+                "dataset_revision": 28,
+                "input_hash": f"shared-{role}",
+                "material_symbol": role,
+                "material_kind": "white" if role == "W" else "color",
+                "component": deepcopy(reference["white"]),
+                "reference": deepcopy(reference),
+                "status": "complete",
+                "converged": True,
+            },
+            materials_dir=str(fresh_root / "LuminaBox"),
+        )
+
+    fresh_store = BackedGradientStore(fresh_root)
+    assert not fresh_store.database.exists()
+
+    # Single-material export hydrates on store.get()
+    restored_mat = fresh_store.get(mat_ds["dataset_id"])
+    assert len(restored_mat["captures"]) == 14
+    assert len(restored_mat["selected_capture_ids"]) == 14
+    assert restored_mat["workflow"]["kind"] == "material"
+
+    # Shared legacy dataset merges captures & selections from both W and R archives
+    restored_shared = fresh_store.get(shared_id)
+    assert len(restored_shared["captures"]) == 28
+    assert len(restored_shared["selected_capture_ids"]) == 28
+    assert sum(1 for k in restored_shared["selected_capture_ids"] if k.startswith("W:")) == 14
+    assert sum(1 for k in restored_shared["selected_capture_ids"] if k.startswith("R:")) == 14
+
+    # Idempotent: re-hydrating does not duplicate captures or overwrite existing SQLite rows
+    assert hydrate_dataset_from_archives(fresh_store, shared_id) is True
+    assert len(fresh_store.get(shared_id)["captures"]) == 28
+
+    # Missing dataset still raises BackedGradientNotFoundError
+    with pytest.raises(BackedGradientNotFoundError):
+        fresh_store.get(str(uuid4()))
+
+
+def test_hydrated_capture_export_resolves_bound_backing_versions_for_material_snapshot(tmp_path, reference):
+    from core.backed_gradient_archive import save_backed_gradient_material_archive
+    from core.backed_gradient_backing_store import sync_backing_materials_from_archives
+    from core.backed_gradient_smooth import SPECTRAL_SMOOTH_MODEL_ID
+
+    src_store = BackedGradientStore(tmp_path / "src")
+    pair = _projected(src_store, reference)
+    mat_ds = create_material_dataset(src_store, {
+        "name": "Bound Green",
+        "brand": "KYNIX",
+        "material_type": "PETG",
+        "white_backing_id": pair["W"]["material_id"],
+        "black_backing_id": pair["K"]["material_id"],
+    })
+    for backing in ("W", "K"):
+        for thickness in THICKNESSES_MM:
+            src_store.save_capture(mat_ds["dataset_id"], {
+                "capture_id": str(uuid4()),
+                "measurement_id": str(uuid4()),
+                "material_symbol": "material",
+                "backing": backing,
+                "sample_role": "coated",
+                "overlay_mm": thickness,
+                "reflectance_percent_xyz": [18.0, 28.0, 38.0],
+            })
+    snap = material_snapshot(src_store, mat_ds["dataset_id"])
+
+    # Fresh library has W/K archives without embedded backing_documents (different version_id when synced)
+    # plus the color archive whose capture_export binds the original backing_material_versions.
+    fresh_root = tmp_path / "fresh"
+    _write_backing_archive(fresh_root, reference, role="W", name="PETG白色", backing_material_id=pair["W"]["material_id"])
+    _write_backing_archive(fresh_root, reference, role="K", name="PETG黑色", backing_material_id=pair["K"]["material_id"])
+    save_backed_gradient_material_archive(
+        material_name="Bound Green",
+        brand="KYNIX",
+        material_type="PETG",
+        measurement_payload=snap,
+        fit_payload={
+            "optical_model_id": SPECTRAL_SMOOTH_MODEL_ID,
+            "dataset_id": snap["dataset_id"],
+            "dataset_revision": snap["dataset_revision"],
+            "input_hash": snap["input_hash"],
+            "material_symbol": "material",
+            "material_kind": "color",
+            "component": deepcopy(reference["white"]),
+            "reference": deepcopy(reference),
+            "status": "complete",
+            "converged": True,
+        },
+        materials_dir=str(fresh_root / "LuminaBox"),
+    )
+
+    fresh_store = BackedGradientStore(fresh_root)
+    sync_backing_materials_from_archives(fresh_store)
+    hydrated_ds = fresh_store.get(mat_ds["dataset_id"])
+    assert hydrated_ds["workflow"]["backing_material_versions"] == {
+        "W": pair["W"]["version_id"],
+        "K": pair["K"]["version_id"],
+    }
+    restored_snap = material_snapshot(fresh_store, mat_ds["dataset_id"])
+    assert len(restored_snap["backing_documents"]) == 2
+    assert {doc["version_id"] for doc in restored_snap["backing_documents"]} == {
+        pair["W"]["version_id"],
+        pair["K"]["version_id"],
+    }
+
+
+def test_hydration_prefers_newer_archive_revision_and_respects_deleted_readings(tmp_path, reference):
+    from core.backed_gradient_archive import save_backed_gradient_material_archive
+    from core.backed_gradient_smooth import SPECTRAL_SMOOTH_MODEL_ID
+
+    src_store = BackedGradientStore(tmp_path / "src")
+    pair = _projected(src_store, reference)
+    mat_ds = create_material_dataset(src_store, {
+        "name": "Revised Material",
+        "brand": "KYNIX",
+        "material_type": "PETG",
+        "white_backing_id": pair["W"]["material_id"],
+        "black_backing_id": pair["K"]["material_id"],
+    })
+    old_record_id = None
+    for backing in ("W", "K"):
+        for thickness in THICKNESSES_MM:
+            rec, _, _ = src_store.save_capture(mat_ds["dataset_id"], {
+                "capture_id": str(uuid4()),
+                "measurement_id": str(uuid4()),
+                "material_symbol": "material",
+                "backing": backing,
+                "sample_role": "coated",
+                "overlay_mm": thickness,
+                "reflectance_percent_xyz": [12.0, 22.0, 32.0],
+            })
+            if backing == "W" and thickness == THICKNESSES_MM[0]:
+                old_record_id = rec["record_id"]
+    assert old_record_id is not None
+    older_snap = material_snapshot(src_store, mat_ds["dataset_id"])
+
+    # Delete the old W:0.08 reading and capture a newer replacement reading.
+    src_store.delete_capture(mat_ds["dataset_id"], old_record_id)
+    new_rec, _, _ = src_store.save_capture(mat_ds["dataset_id"], {
+        "capture_id": str(uuid4()),
+        "measurement_id": str(uuid4()),
+        "material_symbol": "material",
+        "backing": "W",
+        "sample_role": "coated",
+        "overlay_mm": THICKNESSES_MM[0],
+        "reflectance_percent_xyz": [55.0, 65.0, 75.0],
+    })
+    new_record_id = new_rec["record_id"]
+    newer_snap = material_snapshot(src_store, mat_ds["dataset_id"])
+    assert newer_snap["dataset_revision"] > older_snap["dataset_revision"]
+
+    # Save older archive with a name that sorts BEFORE the newer archive alphabetically.
+    fresh_root = tmp_path / "fresh"
+    for archive_name, snap in (("AAA_Older", older_snap), ("ZZZ_Newer", newer_snap)):
+        save_backed_gradient_material_archive(
+            material_name=archive_name,
+            brand="KYNIX",
+            material_type="PETG",
+            measurement_payload=snap,
+            fit_payload={
+                "optical_model_id": SPECTRAL_SMOOTH_MODEL_ID,
+                "dataset_id": snap["dataset_id"],
+                "dataset_revision": snap["dataset_revision"],
+                "input_hash": snap["input_hash"],
+                "material_symbol": "material",
+                "material_kind": "color",
+                "component": deepcopy(reference["white"]),
+                "reference": deepcopy(reference),
+                "status": "complete",
+                "converged": True,
+            },
+            materials_dir=str(fresh_root / "LuminaBox"),
+        )
+
+    fresh_store = BackedGradientStore(fresh_root)
+    restored = fresh_store.get(mat_ds["dataset_id"])
+    assert restored["revision"] == newer_snap["dataset_revision"]
+    slot = f"material:W:{THICKNESSES_MM[0]:.2f}"
+    assert restored["selected_capture_ids"][slot] == new_record_id
+    assert old_record_id not in {row["record_id"] for row in restored["captures"]}
+    assert new_record_id in {row["record_id"] for row in restored["captures"]}

@@ -318,9 +318,9 @@ def test_v3_live_suggestion_uses_the_real_builder_with_the_preview_budget(
 ) -> None:
     model = BackedGradientSmoothTransport(
         {
-            "R": (0., 0., -2., -3., 0., 1., .7),
+            "R": (0., 0., -2., -3., 0., 1., .7, 0., 565.),
             "W": (-6., 0., 0., 0., .7),
-            "K": (2., -4., 0., .5),
+            "K": (2., 2., -4., 0., .5),
         },
         {"W": (96., 96., 96.), "K": (.1, .1, .1)},
         fitted_materials=("R", "W", "K"),

@@ -22,12 +22,13 @@ from core.backed_gradient_smooth import (
 )
 from core.backed_gradient_transport import BackedGradientTransport
 from core.errors import CoreValidationError
+from core.km_xyz import km_relative_xyz_to_lab
 
 BACKED_GRADIENT_ALGORITHM_ID = "backed_gradient_narrow_band_pair_holdout/v2"
-BACKED_GRADIENT_SMOOTH_ALGORITHM_ID = "backed_gradient_smooth_spectral_pair_holdout/v3"
+BACKED_GRADIENT_SMOOTH_ALGORITHM_ID = "backed_gradient_smooth_spectral_pair_holdout/v4"
 FULL_STARTS = 2
 CV_STARTS = 2
-MAX_EVALUATIONS = 350
+MAX_EVALUATIONS = 250
 NEAR_EQUIVALENT_INCREASE_PP = .2
 _SEED_ABSORPTION = {
     "R": (25., 20., 5., .1), "Y": (20., 8., .03, .02),
@@ -39,39 +40,42 @@ _SEED_ABSORPTION = {
 def _slices(present: Sequence[str]) -> dict[str, slice]:
     result, offset = {}, 0
     for symbol in present:
-        size = 5 if symbol == "W" else 4 if symbol == "K" else 7
+        size = 5 if symbol in ("W", "K") else 9
         result[symbol] = slice(offset, offset + size)
         offset += size
     return result
 
 
 def _initial(present: Sequence[str], seed: int) -> np.ndarray:
-    factor, power, forward = ((1., 0., .7), (.4, 1., .85))[seed % 2]
+    factor, power, asymmetry = ((1., 0.3, 0.35), (0.5, 0.8, 0.15))[seed % 2]
     values = []
     for symbol in present:
         if symbol == "W":
-            values.extend([np.log(.02), 0., np.log(1. if seed == 0 else 3.), 0., forward])
+            values.extend([np.log(0.02), 1.0, np.log(8.0 if seed == 0 else 5.0), 0.4, asymmetry])
         elif symbol == "K":
-            values.extend([np.log(20.), np.log(.05), 0., .7])
+            values.extend([np.log(9.0), 0.5, np.log(0.1), 0.5, 0.0])
         else:
-            values.extend([*np.log(np.asarray(_SEED_ABSORPTION[symbol]) * factor),
-                           np.log((2. if symbol == "Y" else 1.) * factor), power, forward])
-    return np.asarray(values)
+            values.extend([
+                *np.log(np.asarray(_SEED_ABSORPTION[symbol]) * factor),
+                np.log((6.0 if symbol == "Y" else 3.0) * factor),
+                power,
+                asymmetry,
+                0.0,
+                565.0,
+            ])
+    return np.asarray(values, dtype=np.float64)
 
 
 def _bounds(present: Sequence[str]) -> tuple[np.ndarray, np.ndarray]:
     lower, upper = [], []
     for symbol in present:
-        if symbol == "W":
-            lower.extend([np.log(1e-6), -4., np.log(1e-6), 0., .05])
-            upper.extend([np.log(200.), 4., np.log(200.), 4., .98])
-        elif symbol == "K":
-            lower.extend([np.log(1e-6), np.log(1e-6), 0., .05])
-            upper.extend([np.log(200.), np.log(200.), 4., .98])
+        if symbol in ("W", "K"):
+            lower.extend([np.log(1e-6), -4.0, np.log(1e-6), 0.0, -0.3])
+            upper.extend([np.log(200.0), 4.0, np.log(200.0), 4.0, 0.85])
         else:
-            lower.extend([np.log(1e-6)] * 5 + [0., .05])
-            upper.extend([np.log(200.)] * 5 + [4., .98])
-    return np.asarray(lower), np.asarray(upper)
+            lower.extend([np.log(1e-6)] * 5 + [0.0, -0.3, 0.0, 520.0])
+            upper.extend([np.log(200.0)] * 5 + [4.0, 0.85, 1.2, 620.0])
+    return np.asarray(lower, dtype=np.float64), np.asarray(upper, dtype=np.float64)
 
 
 def _operator(prepared: shared._Prepared, vector: np.ndarray, *, smooth: bool = False) -> BackedGradientTransport:
@@ -95,11 +99,15 @@ def _spectral_residual(vector: np.ndarray, prepared: shared._Prepared, rows: Seq
 
 
 def _model_residual(model: BackedGradientModel, rows: Sequence[dict]) -> np.ndarray:
-    observed = np.asarray([row["reflectance_percent_xyz"] for row in rows])
-    data = ((_predict(model, rows) - observed) / 100.).ravel()
+    observed = np.asarray([row["reflectance_percent_xyz"] for row in rows], dtype=np.float64)
+    predicted = _predict(model, rows)
+    data = ((predicted - observed) / 100.0).ravel()
     if not isinstance(model, BackedGradientSmoothTransport):
         return data
-    return np.concatenate((data, model.curvature_residual()))
+    lab_residual = (
+        0.4 * (km_relative_xyz_to_lab(predicted / 100.0) - km_relative_xyz_to_lab(observed / 100.0)) / 100.0
+    ).ravel()
+    return np.concatenate((data, lab_residual, model.curvature_residual()))
 
 
 def _objective_terms(residual: np.ndarray, data_count: int) -> dict:
@@ -125,8 +133,9 @@ def _optimise_spectral(prepared: shared._Prepared, rows: list[dict], initial: np
         try:
             return _spectral_residual(vector, prepared, rows, smooth=smooth)
         except (CoreValidationError, FloatingPointError, np.linalg.LinAlgError):
-            prior_count = 2 * sum(symbol not in ("W", "K") for symbol in prepared.present) if smooth else 0
-            return np.full(observed.size + prior_count, 10.)
+            prior_count = 3 * sum(symbol not in ("W", "K") for symbol in prepared.present) if smooth else 0
+            data_count = observed.size * (2 if smooth else 1)
+            return np.full(data_count + prior_count, 10.)
 
     solution = least_squares(residual, np.clip(initial[coordinates], low[coordinates], high[coordinates]),
                              bounds=(low[coordinates], high[coordinates]), x_scale="jac",
@@ -160,7 +169,7 @@ def _fit_spectral_operator(prepared: shared._Prepared, rows: list[dict], deadlin
         except (CoreValidationError, FloatingPointError, np.linalg.LinAlgError) as error:
             attempts.append({"seed": seed, "success": False, "error": str(error)})
             continue
-        objective = (_objective_terms(_spectral_residual(vector, prepared, rows, smooth=True), len(rows) * 3)
+        objective = (_objective_terms(_spectral_residual(vector, prepared, rows, smooth=True), len(rows) * 6)
                      if smooth else {})
         attempts.append({"seed": seed, **status, "seconds": time.monotonic() - started,
                          "rmse_pp": metrics["overall_rmse_pp"], **objective})
@@ -359,7 +368,7 @@ def _fit_backed_gradient(snapshot: dict, *, progress: Callable[[str, float], Non
                                         "accepted_parameters": [model.to_parameters() for model in accepted]}}
         if isinstance(operator, BackedGradientSmoothTransport):
             models[family]["objective_id"] = SPECTRAL_SMOOTH_OBJECTIVE_ID
-            models[family]["training_objective"] = _objective_terms(_model_residual(operator, prepared.training), predictions.size)
+            models[family]["training_objective"] = _objective_terms(_model_residual(operator, prepared.training), predictions.size * 2)
             models[family]["stability"].update(
                 scope="multistart_endpoints_and_augmented_objective_weak_directions_not_confidence_bounds",
                 near_equivalent_regularized_rmse_increase_pp=NEAR_EQUIVALENT_INCREASE_PP,

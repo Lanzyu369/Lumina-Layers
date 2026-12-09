@@ -30,7 +30,7 @@ def snapshot(calibration, component):
 
 
 def test_single_material_fit_and_all_seven_paired_holdouts(calibration, monkeypatch):
-    component = BackedGradientComponent("color", (4., 3., 2., 1., 0., 0., .7))
+    component = BackedGradientComponent("color", (4., 3., 2., 1., 0., 0., .7, 0., 565.))
     document = snapshot(calibration, component)
     before = deepcopy(document)
     calls = []
@@ -54,7 +54,7 @@ def test_single_material_fit_and_all_seven_paired_holdouts(calibration, monkeypa
 
 
 def test_actual_single_material_optimizer_recovers_synthetic_readings(calibration):
-    component = BackedGradientComponent("color", (4., 3., 2., 1., 0., 0., .7))
+    component = BackedGradientComponent("color", (4., 3., 2., 1., 0., 0., .7, 0., 565.))
     document = snapshot(calibration, component)
     import time
     fitted, converged, attempts = fitting._fit_component(
@@ -65,12 +65,12 @@ def test_actual_single_material_optimizer_recovers_synthetic_readings(calibratio
 
 
 @pytest.mark.parametrize("coefficients", [
-    (3., 2., .5, -1., 0., .5, .7),  # Orange
-    (-1., 3., 2., -1., 0., .5, .7),  # Purple
-    (3., -1., 1., 3., 0., .5, .7),  # Green
-    (-.5, -.5, -.5, -.5, 0., 0., .7),  # Gray
-    (-4., -4., -4., -4., 1., 0., .7),  # Another white
-    (3., 3., 3., 3., -3., 0., .7),  # Another black
+    (3., 2., .5, -1., 0., .5, .7, 0., 565.),  # Orange
+    (-1., 3., 2., -1., 0., .5, .7, 0., 565.),  # Purple
+    (3., -1., 1., 3., 0., .5, .7, 0., 565.),  # Green
+    (-.5, -.5, -.5, -.5, 0., 0., .7, 0., 565.),  # Gray
+    (-4., -4., -4., -4., 1., 0., .7, 0., 565.),  # Another white
+    (3., 3., 3., 3., -3., 0., .7, 0., 565.),  # Another black
 ])
 def test_unclassified_material_fits_saturated_and_neutral_colors(calibration, coefficients):
     import time
@@ -83,12 +83,12 @@ def test_unclassified_material_fits_saturated_and_neutral_colors(calibration, co
         model, "color", "material", document["samples"], time.monotonic() + 45.)
     predicted = fitting._predict(model, fitted, document["samples"])
     assert converged and all(attempt["converged"] for attempt in attempts)
-    assert fitted.kind == "color" and len(fitted.coefficients) == 7
+    assert fitted.kind == "color" and len(fitted.coefficients) == 9
     assert fitting._summary(document["samples"], predicted)["rmse_pp"] < .05
 
 
 def test_unclassified_material_holdouts_never_use_held_readings(calibration, monkeypatch):
-    component = BackedGradientComponent("color", (-.5, -.5, -.5, -.5, 0., 0., .7))
+    component = BackedGradientComponent("color", (-.5, -.5, -.5, -.5, 0., 0., .7, 0., 565.))
     document = snapshot(calibration, component)
     document["material_symbol"] = "material"
     calls = []
@@ -119,9 +119,9 @@ def test_other_white_does_not_replace_calibrated_backings(calibration, monkeypat
 
 
 def test_single_material_fit_uses_actual_backings_and_preserves_their_identity(calibration, monkeypatch):
-    component = BackedGradientComponent("color", (4., 3., 2., 1., 0., 0., .7))
-    backings = {"W": BackedGradientComponent("color", (-3., -3., -3., -3., .8, 0., .6)),
-                "K": BackedGradientComponent("color", (2., 2., 2., 2., -2., 0., .6))}
+    component = BackedGradientComponent("color", (4., 3., 2., 1., 0., 0., .7, 0., 565.))
+    backings = {"W": BackedGradientComponent("color", (-3., -3., -3., -3., .8, 0., .6, 0., 565.)),
+                "K": BackedGradientComponent("color", (2., 2., 2., 2., -2., 0., .6, 0., 565.))}
     document = snapshot(calibration, component)
     document["backing_components"] = {key: value.to_dict() for key, value in backings.items()}
     document["backing_material_ids"] = {"W": "new-white", "K": "different-black"}
@@ -137,7 +137,7 @@ def test_single_material_fit_uses_actual_backings_and_preserves_their_identity(c
 
 
 def test_incomplete_pairs_fail_before_optimizer(calibration):
-    component = BackedGradientComponent("color", (4., 3., 2., 1., 0., 0., .7))
+    component = BackedGradientComponent("color", (4., 3., 2., 1., 0., 0., .7, 0., 565.))
     document = snapshot(calibration, component)
     document["samples"].pop()
     with pytest.raises(CoreValidationError, match="seven"):
@@ -163,7 +163,7 @@ def test_reference_first_build_needs_only_opposite_backings_and_bare_anchors(cal
     )
     calls = []
 
-    def fit(prepared, rows, deadline):
+    def fit(prepared, rows, deadline, *, bare_white_transmittance=None):
         calls.append(rows)
         return operator, [{"success": True, "rmse_pp": 0.}]
 
@@ -176,7 +176,7 @@ def test_reference_first_build_needs_only_opposite_backings_and_bare_anchors(cal
     assert result["reference"]["source"]["materials"] == {"W": "White backing A", "K": "Black backing B"}
     assert "materials" not in fitting._source(document)
     assert result["reference"]["source"]["calibration_stage"] == "bootstrap"
-    assert result["reference"]["source"]["established"] is False
+    assert result["reference"]["source"]["established"] is True
     assert result["cv"]["converged"]
     replay = fitting.fit_backed_gradient_reference(document)
     updated = fitting.fit_backed_gradient_reference({**document, "input_hash": "new-reference-input"})
@@ -200,10 +200,10 @@ def test_incremental_group_keeps_slot_identity_and_refits_all_pairs(calibration,
         for symbol, backing, component in (("W", "K", calibration.white), ("K", "W", calibration.black))
         for thickness in THICKNESSES_MM
     ]
-    components = [BackedGradientComponent("color", (4., 3., 2., 1., 0., 0., .7)),
-                  BackedGradientComponent("color", (3., 2., 1., 0., 1., 1., .6)),
+    components = [BackedGradientComponent("color", (4., 3., 2., 1., 0., 0., .7, 0., 565.)),
+                  BackedGradientComponent("color", (3., 2., 1., 0., 1., 1., .6, 0., 565.)),
                   BackedGradientComponent("white", (-2., 1., 1., 1., .5)),
-                  BackedGradientComponent("black", (2., -2., 1., .5))]
+                  BackedGradientComponent("black", (2., .5, -2., 1., .5))]
     materials = []
     for index, component in enumerate(components):
         document = snapshot(calibration, component)
@@ -269,7 +269,7 @@ def test_incremental_group_keeps_slot_identity_and_refits_all_pairs(calibration,
 
 
 def test_original_white_black_archives_reuse_backing_parameters_without_duplicate_fit_weight(calibration):
-    red = BackedGradientComponent("color", (4., 3., 2., 1., 0., 0., .7))
+    red = BackedGradientComponent("color", (4., 3., 2., 1., 0., 0., .7, 0., 565.))
     materials = []
     for symbol, component in (("R", red), ("W", calibration.white), ("K", calibration.black)):
         document = snapshot(calibration, component)
@@ -282,7 +282,7 @@ def test_original_white_black_archives_reuse_backing_parameters_without_duplicat
     backing = [row for entry in materials[1:] for row in entry["samples"] if row["material_symbol"] != row["backing"]]
     problem = fitting._GroupProblem({"reference": calibration.to_dict(), "backing_samples": backing, "materials": materials})
     vector = np.r_[calibration.white.coefficients, calibration.black.coefficients, red.coefficients]
-    assert len(problem.bounds[0]) == len(vector) == 16
+    assert len(problem.bounds[0]) == len(vector) == 19
     assert len(problem.training_indices) == 28
     assert len(problem.rows) == 56
     model, components = problem.operator(vector)
@@ -299,7 +299,7 @@ def test_same_color_materials_are_distinct_group_evidence_without_color_labels(c
         for symbol, backing, component in (("W", "K", calibration.white), ("K", "W", calibration.black))
         for thickness in THICKNESSES_MM
     ]
-    components = [BackedGradientComponent("color", (value, value, value, value, 0., 0., .7))
+    components = [BackedGradientComponent("color", (value, value, value, value, 0., 0., .7, 0., 565.))
                   for value in (-1., -.5, 0.)]
     documents = []
     for index, component in enumerate(components):
@@ -314,7 +314,7 @@ def test_same_color_materials_are_distinct_group_evidence_without_color_labels(c
 
     def fit(problem, indices, deadline):
         calls.append([problem.rows[index] for index in indices])
-        assert len(problem.bounds[0]) == 30
+        assert len(problem.bounds[0]) == 37
         return vector, [{"converged": True, "objective": 0.}]
 
     monkeypatch.setattr(fitting._GroupProblem, "fit", fit)
@@ -335,3 +335,68 @@ def test_same_color_materials_are_distinct_group_evidence_without_color_labels(c
 def test_group_fit_rejects_invalid_time_allowance_before_reading_inputs(allowance):
     with pytest.raises(CoreValidationError, match="time allowance"):
         fitting.fit_backed_gradient_material_group({}, time_budget_seconds=allowance)
+
+
+def test_reference_fit_survives_singular_latent_contrast_trial_steps():
+    """High-white/dark-black PLA readings must survive singular trial steps in CV."""
+    w_on_k = {
+        0.08: [13.603258, 14.312707, 19.447493],
+        0.16: [23.764479, 24.863718, 32.147453],
+        0.24: [32.685188, 34.116997, 42.659016],
+        0.32: [39.270638, 40.857159, 49.758713],
+        0.64: [61.858845, 63.780479, 72.305763],
+        1.28: [83.128548, 84.784576, 90.696991],
+        2.00: [95.049217, 96.008011, 99.797821],
+    }
+    k_on_w = {
+        0.08: [8.214266, 7.804938, 5.711971],
+        0.16: [1.583545, 1.465269, 0.859941],
+        0.24: [0.672992, 0.652504, 0.376198],
+        0.32: [0.500540, 0.488305, 0.256627],
+        0.64: [0.460820, 0.459617, 0.239042],
+        1.28: [0.526832, 0.516897, 0.304426],
+        2.00: [0.758967, 0.781214, 0.515475],
+    }
+    samples = [
+        *[
+            {
+                "record_id": f"w-{thickness}",
+                "material_symbol": "W",
+                "backing": "K",
+                "overlay_mm": thickness,
+                "reflectance_percent_xyz": xyz,
+                "sample_role": "coated",
+            }
+            for thickness, xyz in w_on_k.items()
+        ],
+        *[
+            {
+                "record_id": f"k-{thickness}",
+                "material_symbol": "K",
+                "backing": "W",
+                "overlay_mm": thickness,
+                "reflectance_percent_xyz": xyz,
+                "sample_role": "coated",
+            }
+            for thickness, xyz in k_on_w.items()
+        ],
+    ]
+    snapshot = {
+        "dataset_id": "pla-wk-singular-trial-repro",
+        "dataset_revision": 8,
+        "name": "PLA白色",
+        "conditions": {"total_mm": 3.0, "observation_face": "bed_contact", "diffuser_removed": True},
+        "materials": {"W": "PLA白色", "K": "PLA黑色"},
+        "reference_anchors": {
+            "W": [105.641602, 106.294823, 106.472801],
+            "K": [0.604092, 0.588779, 0.478098],
+        },
+        "samples": samples,
+        "selected_record_ids": [row["record_id"] for row in samples],
+    }
+
+    result = fitting.fit_backed_gradient_reference(snapshot, time_budget_seconds=300.0)
+    assert result["status"] == "complete"
+    assert result["converged"] is True
+    assert result["rmse_pp"] < 1.5
+    assert result["cv"]["rmse_pp"] < 1.5

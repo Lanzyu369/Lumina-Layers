@@ -26,11 +26,11 @@ from core.material_optical_runtime import (
 @pytest.fixture
 def backed_palette():
     coefficients = {
-        "R": (0., 0., -2., -3., 0., 1., .7),
-        "Y": (-.5, -2., -3., -3., 0., 1., .7),
-        "B": (-3., -2., 0., 0., 0., 1., .7),
+        "R": (0., 0., -2., -3., 0., 1., .7, 0., 565.),
+        "Y": (-.5, -2., -3., -3., 0., 1., .7, 0., 565.),
+        "B": (-3., -2., 0., 0., 0., 1., .7, 0., 565.),
         "W": (-6., 0., 0., 0., .7),
-        "K": (2., -4., 0., .5),
+        "K": (2., 2., -4., 0., .5),
     }
     original = BackedGradientSmoothTransport(coefficients, {"W": (96., 96., 96.), "K": (.1, .1, .1)})
     parameters = original.to_parameters()
@@ -126,8 +126,8 @@ def test_dynamic_catalog_uses_its_own_version3_cache_namespace(backed_palette):
         materials=materials, backing_material_index=1, layer_height_mm=.08,
         min_layer_count=5, max_layer_count=6, candidate_budget=64, substrate="white",
     )
-    assert key.algorithm_version == "dynamic-box-backed-gradient-ciede2000-v3"
-    assert key.candidate_source_version == "box-backed-gradient-hybrid-v3"
+    assert key.algorithm_version == "dynamic-box-backed-gradient-ciede2000-v4"
+    assert key.candidate_source_version == "box-backed-gradient-hybrid-v4"
 
 
 @pytest.fixture

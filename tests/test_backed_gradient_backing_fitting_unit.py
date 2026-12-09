@@ -21,8 +21,8 @@ def calibration():
 
 
 def snapshot(reference, role):
-    white = BackedGradientComponent("color", (-4., -4., -4., -4., 1., 0., .7))
-    black = BackedGradientComponent("color", (2., 2., 2., 2., -2., 0., .65))
+    white = BackedGradientComponent("color", (-4., -4., -4., -4., 1., 0., .7, 0., 565.))
+    black = BackedGradientComponent("color", (2., 2., 2., 2., -2., 0., .65, 0., 565.))
     components = {"W": white, "K": black}
     component = components[role]
     opposite_role = "K" if role == "W" else "W"
@@ -50,7 +50,7 @@ def test_independent_backing_actual_optimizer_and_holdouts(calibration, role):
     result = fitting.fit_backed_gradient_backing_material(document, time_budget_seconds=90.)
     assert result["converged"] and result["cv"]["converged"]
     assert result["rmse_pp"] < .05 and result["cv"]["rmse_pp"] < .2
-    assert result["component"]["kind"] == "color" and len(result["component"]["coefficients"]) == 7
+    assert result["component"]["kind"] == "color" and len(result["component"]["coefficients"]) == 9
     assert result["reference"] == calibration.to_dict()
     assert result["opposite_component"] == document["opposite_component"]
     assert result["backing_role"] == role and result["material_symbol"] == role

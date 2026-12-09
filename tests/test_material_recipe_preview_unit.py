@@ -66,7 +66,7 @@ def _lumina_box_material() -> MaterialParams:
     reference = BackedGradientReference(
         "recipe-preview-reference",
         BackedGradientComponent("white", (-6.0, 0.0, 0.0, 0.0, 0.7)),
-        BackedGradientComponent("black", (2.0, -4.0, 0.0, 0.5)),
+        BackedGradientComponent("black", (2.0, 2.0, -4.0, 0.0, 0.5)),
         {"W": (96.0, 96.0, 96.0), "K": (0.1, 0.1, 0.1)},
     )
     return MaterialParams(
@@ -80,7 +80,7 @@ def _lumina_box_material() -> MaterialParams:
         measurement_protocol_id=BACKED_GRADIENT_PROTOCOL_ID,
         color_bridge_id=KM_XYZ_COLOR_BRIDGE_ID,
         backed_gradient_component=BackedGradientComponent(
-            "color", (-3.0, -2.0, 0.0, 0.0, 0.0, 1.0, 0.7),
+            "color", (-3.0, -2.0, 0.0, 0.0, 0.0, 1.0, 0.7, 0.0, 565.0),
         ),
         backed_gradient_reference=reference,
     )

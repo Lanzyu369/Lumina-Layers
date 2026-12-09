@@ -88,6 +88,9 @@ def list_backing_references(store: BackedGradientStore) -> list[dict]:
     Returns:
         Complete saved references.（已保存完整标定。）
     """
+    from core.backed_gradient_backing_store import sync_backing_materials_from_archives
+
+    sync_backing_materials_from_archives(store)
     with store._connection() as connection:
         documents = [_reference_document(json.loads(row[0])) for row in connection.execute(
             "SELECT document FROM gradient_references ORDER BY rowid DESC")]
@@ -107,9 +110,19 @@ def get_backing_reference(store: BackedGradientStore, reference_id: str) -> dict
     Returns:
         Saved reference document.（标定文档。）
     """
-    with store._connection() as connection:
-        row = connection.execute("SELECT document FROM gradient_references WHERE reference_id=?",
-                                 (reference_id,)).fetchone()
+    def _lookup() -> Any:
+        with store._connection() as connection:
+            return connection.execute(
+                "SELECT document FROM gradient_references WHERE reference_id=?",
+                (reference_id,),
+            ).fetchone()
+
+    row = _lookup()
+    if row is None:
+        from core.backed_gradient_backing_store import sync_backing_materials_from_archives
+
+        if sync_backing_materials_from_archives(store) > 0:
+            row = _lookup()
     if row is None:
         raise BackedGradientNotFoundError("The saved backing reference was not found.")
     return _reference_document(json.loads(row[0]))

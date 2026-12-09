@@ -311,8 +311,18 @@ class BackedGradientStore:
         Returns:
             Complete experiment.（完整实验。）
         """
+        identity = _uuid(dataset_id)
         with self._connection() as connection:
-            return self._read_dataset(connection, _uuid(dataset_id))
+            try:
+                return self._read_dataset(connection, identity)
+            except BackedGradientNotFoundError:
+                pass
+        from core.backed_gradient_backing_store import hydrate_dataset_from_archives
+
+        if hydrate_dataset_from_archives(self, identity):
+            with self._connection() as connection:
+                return self._read_dataset(connection, identity)
+        raise BackedGradientNotFoundError()
 
     def list(self) -> list[dict[str, Any]]:
         """Read saved experiments, newest first. / 按新到旧读取已存实验。

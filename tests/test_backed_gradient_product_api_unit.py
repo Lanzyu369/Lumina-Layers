@@ -47,7 +47,7 @@ class ProductPool:
         if fit_mode == "material":
             from core.backed_gradient_material import BackedGradientComponent
 
-            result.update(optical_model_id="backed_gradient_spectral_four_flux_smooth/v3",
+            result.update(optical_model_id="backed_gradient_spectral_six_stream/v4",
                           material_symbol=snapshot["material_symbol"],
                           component=BackedGradientComponent("color", tuple(_initial(("R",), 0))).to_dict())
         (Path(directory) / "result.json").write_text(json.dumps(result), encoding="utf-8")

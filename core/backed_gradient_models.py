@@ -36,9 +36,9 @@ def restore_backed_gradient_model(parameters: Mapping) -> BackedGradientModel:
     identity = parameters.get("model_id")
     if identity in MODEL_IDS.values():
         return BackedGradientOptics.from_parameters(parameters)
-    from core.backed_gradient_transport import BackedGradientTransport, SPECTRAL_FOUR_FLUX_MODEL_ID
+    from core.backed_gradient_transport import BackedGradientTransport, SPECTRAL_SIX_STREAM_MODEL_ID
 
-    if identity == SPECTRAL_FOUR_FLUX_MODEL_ID:
+    if identity == SPECTRAL_SIX_STREAM_MODEL_ID:
         return BackedGradientTransport.from_parameters(parameters)
     from core.backed_gradient_smooth import BackedGradientSmoothTransport, SPECTRAL_SMOOTH_MODEL_ID
 
