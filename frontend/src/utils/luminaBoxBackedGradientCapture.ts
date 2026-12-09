@@ -222,6 +222,23 @@ function backendErrorText(error: unknown): string {
   return typeof error.message === "string" ? error.message : "";
 }
 
+export interface CompatMissingReading {
+  backing: "W" | "K";
+  /** Seven-thickness step such as "0.08", or "bare" for the solid backing piece. */
+  thickness: string;
+}
+
+/** Parse the missing white/black readings named by the backend (for example "W/0.08", "K/bare").
+ * 解析后端指名的缺测读数（白底/黑底与档位）。 */
+export function compatMissingReadings(error: unknown): CompatMissingReading[] {
+  const match = backendErrorText(error).match(/missing\s+((?:[WK]\/(?:bare|\d+\.\d+)(?:\s*,\s*)?)+)/i);
+  if (!match) return [];
+  return [...match[1].matchAll(/([WK])\/(bare|\d+\.\d+)/gi)].map(([, backing, thickness]) => ({
+    backing: backing.toUpperCase() as "W" | "K",
+    thickness: thickness.toLowerCase(),
+  }));
+}
+
 /** Choose an actionable translated message without exposing server internals.
  * 选择可操作的本地化提示，避免将服务端内部说明显示给用户。 */
 export function backedGradientErrorKey(error: unknown, fallbackKey: string): string {

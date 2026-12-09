@@ -1398,6 +1398,8 @@ export interface SavedMaterialLibraryItem {
   sync_official?: boolean;
   /** Optical-profile contract returned by the material library. */
   profile_kind?: "stage_a" | "lumina_box";
+  /** Archive provenance kind from material.json source, e.g. a Box-derived compatible profile. */
+  source_kind?: string | null;
   /** How this archive was acquired, for example gradient_card or lumina_box. */
   acquisition_source?: string | null;
   /** Versioned optical model used to predict this material. */

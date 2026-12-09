@@ -13,7 +13,7 @@ import { useLuminaBoxMaterialFit } from "../hooks/useLuminaBoxMaterialFit";
 import { useWorkspaceMode } from "../hooks/useWorkspaceMode";
 import { useI18n } from "../i18n/context";
 import { useLuminaBoxMaterialNavigation } from "../stores/luminaBoxMaterialNavigation";
-import { backedGradientErrorKey, savedBackedGradientMaterialSymbols } from "../utils/luminaBoxBackedGradientCapture";
+import { backedGradientErrorKey, compatMissingReadings, savedBackedGradientMaterialSymbols, type CompatMissingReading } from "../utils/luminaBoxBackedGradientCapture";
 import LuminaBoxMaterialCapture, { boxMaterialInputClass, luminaBoxMaterialProgress, luminaBoxNextUnmeasuredSlot } from "./LuminaBoxMaterialCapture";
 import LuminaBoxBackingSetup from "./LuminaBoxBackingSetup";
 import LuminaBoxConnectionDiagnostics from "./LuminaBoxConnectionDiagnostics";
@@ -77,6 +77,7 @@ export default function LuminaBoxMaterialPanel() {
   const [compatBusy, setCompatBusy] = useState(false);
   const [compatSaved, setCompatSaved] = useState<Awaited<ReturnType<typeof generateLuminaBoxCompatArchive>> | null>(null);
   const [compatError, setCompatError] = useState<string | null>(null);
+  const [compatMissing, setCompatMissing] = useState<CompatMissingReading[]>([]);
   const backingWorkflow = dataset?.workflow?.kind === "backing_material" ? dataset.workflow : undefined;
   const backing = !!backingWorkflow;
   const materialWorkflow = dataset?.workflow?.kind === "material" ? dataset.workflow : undefined;
@@ -211,15 +212,17 @@ export default function LuminaBoxMaterialPanel() {
     : formMode;
   const needsPartner = !!backingWorkflow && oppositeMaterial?.status !== "ready";
 
-  useEffect(() => { setCompatSaved(null); setCompatError(null); }, [dataset?.dataset_id, dataset?.revision, symbol]);
+  useEffect(() => { setCompatSaved(null); setCompatError(null); setCompatMissing([]); }, [dataset?.dataset_id, dataset?.revision, symbol]);
 
   const createCompatArchive = async () => {
     if (!dataset || compatBusy) return;
     setCompatBusy(true);
     setCompatError(null);
+    setCompatMissing([]);
     try {
       setCompatSaved(await generateLuminaBoxCompatArchive(dataset.dataset_id));
     } catch (cause: unknown) {
+      setCompatMissing(compatMissingReadings(cause));
       setCompatError(t(backedGradientErrorKey(cause, "lumina_box_material_compat_failed")));
     } finally {
       setCompatBusy(false);
@@ -390,7 +393,14 @@ export default function LuminaBoxMaterialPanel() {
             <StatusBanner tone="success">{t("lumina_box_material_compat_saved")}</StatusBanner>
             <Button size="sm" label={t("lumina_box_material_use_conversion")} onClick={() => navigation.useForConversion(compatSaved.material.directory_name, symbol)} />
           </div> : null}
-          {compatError ? <div className="mt-3"><StatusBanner tone="error">{compatError}</StatusBanner></div> : null}
+          {compatError ? <div className="mt-3"><StatusBanner tone="error">
+            <span>{compatError}</span>
+            {compatMissing.length ? <span className="mt-1 block" data-testid="box-material-compat-missing">
+              {t("lumina_box_remaining_count").replace("{count}", String(compatMissing.length))} · {compatMissing.map((item) => item.thickness === "bare"
+                ? t(item.backing === "W" ? "lumina_box_material_bare_white" : "lumina_box_material_bare_black")
+                : `${t(item.backing === "W" ? "lumina_box_material_white_backing" : "lumina_box_material_black_backing")} · ${item.thickness} mm`).join(lang === "zh" ? "、" : ", ")}
+            </span> : null}
+          </StatusBanner></div> : null}
         </> : null}
       </section>
       {dataset && !formMode && (fit.run || fit.error) ? <section className={`${cardClass} space-y-4 p-5`} data-testid="box-material-result">

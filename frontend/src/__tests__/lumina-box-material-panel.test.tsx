@@ -835,4 +835,17 @@ describe("Lumina Box material workflow", () => {
     await screen.findByText(translations.lumina_box_bg_error_compat_base_unavailable.zh);
   });
 
+  it("names the missing backing side and thickness step when readings are incomplete", async () => {
+    vi.mocked(materialApi.generateLuminaBoxCompatArchive).mockRejectedValue({
+      response: { status: 422, data: { detail: "Compatibility readings are incomplete; missing W/0.08, K/1.28" } },
+    });
+    render(<LuminaBoxMaterialPanel />);
+    await screen.findByTestId("box-material-measurements");
+    fireEvent.click(screen.getByRole("button", { name: "生成旧版兼容档案" }));
+    const detail = await screen.findByTestId("box-material-compat-missing");
+    expect(detail).toHaveTextContent("还剩 2 个样片未测");
+    expect(detail).toHaveTextContent("白底 · 0.08 mm");
+    expect(detail).toHaveTextContent("黑底 · 1.28 mm");
+  });
+
 });

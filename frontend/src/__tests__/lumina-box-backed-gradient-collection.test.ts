@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
-  BACKED_GRADIENT_MAX_IMPORT_BYTES, backedGradientErrorKey, backedGradientReadiness,
+  BACKED_GRADIENT_MAX_IMPORT_BYTES, backedGradientErrorKey, backedGradientReadiness, compatMissingReadings,
 } from "../utils/luminaBoxBackedGradientCapture";
+import { translations } from "../i18n/translations";
 import { completeGradientDataset, gradientDataset } from "./fixtures/backedGradient";
 
 describe("backed-gradient collection guidance", () => {
@@ -54,5 +55,32 @@ describe("backed-gradient collection guidance", () => {
       .toBe("lumina_box_bg_fit_failed");
     expect(backedGradientErrorKey({ response: { data: { detail: [{ loc: ["body", "overlay_mm"], msg: "Input should be numeric" }] } } }, "lumina_box_bg_save_failed"))
       .toBe("lumina_box_bg_save_failed");
+  });
+
+  it("parses the backend missing-readings detail into backing side and thickness step", () => {
+    const error = { response: { data: { detail: "Compatibility readings are incomplete; missing W/0.08, K/1.28, W/bare" } } };
+    expect(compatMissingReadings(error)).toEqual([
+      { backing: "W", thickness: "0.08" },
+      { backing: "K", thickness: "1.28" },
+      { backing: "W", thickness: "bare" },
+    ]);
+    expect(compatMissingReadings(new Error("something else"))).toEqual([]);
+  });
+
+  it("keeps compatible-profile English copy free of internal codenames", () => {
+    const keys = [
+      "lumina_box_material_compat_generate", "lumina_box_material_compat_generating",
+      "lumina_box_material_compat_saved", "lumina_box_material_compat_failed",
+      "lumina_box_bg_error_compat_missing_readings", "lumina_box_bg_error_compat_base_unavailable",
+      "lumina_box_remaining_count", "lumina_box_material_white_backing",
+      "lumina_box_material_black_backing", "lumina_box_material_bare_white", "lumina_box_material_bare_black",
+    ];
+    const codename = /\bv4\b|stage\s*a|six[- ]stream|\bC0\b|beer[-–—]lambert/i;
+    for (const key of keys) {
+      const entry = translations[key];
+      expect(entry, key).toBeDefined();
+      expect(entry.en, key).not.toMatch(codename);
+      expect(entry.zh, key).not.toMatch(codename);
+    }
   });
 });
