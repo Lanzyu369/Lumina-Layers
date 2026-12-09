@@ -98,8 +98,8 @@ export function useLuminaBoxMaterialFit(
     }
   };
 
-  const save = async (metadata: { name: string; brand: string; material_type: string; notes: string }) => {
-    if (!fitId || !complete || busy) return;
+  const save = async (metadata: { name: string; brand: string; material_type: string; notes: string }): Promise<boolean> => {
+    if (!fitId || !complete || busy) return false;
     const owner = context;
     const revision = operationRevision.current;
     setBusy("save"); setError(null);
@@ -110,13 +110,16 @@ export function useLuminaBoxMaterialFit(
       } catch (cause: unknown) {
         const status = cause && typeof cause === "object" ? (cause as { response?: { status?: number } }).response?.status : undefined;
         if (status !== 409) throw cause;
-        if (!isCurrentOperation(owner, revision)) return;
-        if (!window.confirm(tRef.current("lumina_box_material_update_confirm"))) return;
+        if (!isCurrentOperation(owner, revision)) return false;
+        if (!window.confirm(tRef.current("lumina_box_material_update_confirm"))) return false;
         archive = await saveLuminaBoxMaterialArchive(fitId, { ...metadata, overwrite: true });
       }
-      if (isCurrentOperation(owner, revision)) setSaved(archive);
+      if (!isCurrentOperation(owner, revision)) return false;
+      setSaved(archive);
+      return true;
     } catch (cause: unknown) {
       if (isCurrentOperation(owner, revision)) setError(tRef.current(backedGradientErrorKey(cause, "lumina_box_material_save_failed")));
+      return false;
     } finally {
       if (isCurrentOperation(owner, revision)) setBusy(null);
     }

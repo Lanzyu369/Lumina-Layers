@@ -93,7 +93,7 @@ describe("single-material fit ownership", () => {
     const { result, rerender, unmount } = renderHook(({ datasetId }) => useLuminaBoxMaterialFit(datasetId, "material", "backing-1", false),
       { initialProps: { datasetId: "dataset-1" } });
     await act(async () => { await result.current.start(); });
-    let saving!: Promise<void>;
+    let saving!: Promise<boolean>;
     act(() => { saving = result.current.save({ name: "Original archive", brand: "Brand", material_type: "PETG", notes: "" }); });
     expect(api.saveLuminaBoxMaterialArchive).toHaveBeenCalledTimes(1);
     if (transition === "unmount") unmount();

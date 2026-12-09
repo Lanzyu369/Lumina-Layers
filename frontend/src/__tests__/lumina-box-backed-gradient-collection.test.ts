@@ -98,6 +98,10 @@ describe("backed-gradient collection guidance", () => {
 
   it("keeps compatible-profile English copy free of internal codenames", () => {
     const keys = [
+      "lumina_box_material_generate", "lumina_box_material_regenerate", "lumina_box_material_updated",
+      "lumina_box_material_save_high_precision", "lumina_box_material_save_both",
+      "lumina_box_material_save_universal_done", "lumina_box_material_save_high_failed",
+      "lumina_box_material_save_universal_failed", "lumina_box_material_saved",
       "lumina_box_material_compat_generate", "lumina_box_material_compat_generating",
       "lumina_box_material_compat_saved", "lumina_box_material_compat_failed",
       "lumina_box_bg_error_compat_missing_readings", "lumina_box_bg_error_compat_base_unavailable",

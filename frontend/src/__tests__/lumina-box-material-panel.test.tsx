@@ -162,19 +162,29 @@ describe("Lumina Box material workflow", () => {
   it("allows one material's fourteen readings to generate and save an archive", async () => {
     render(<LuminaBoxMaterialPanel />);
     await screen.findByTestId("box-material-measurements");
-    await waitFor(() => expect(screen.getByRole("button", { name: "生成新版档案" })).not.toBeDisabled());
+    await waitFor(() => expect(screen.getByRole("button", { name: "计算耗材数据" })).not.toBeDisabled());
     expect(screen.getByTestId("lumina-box-progress-bar")).toHaveTextContent("14 / 14");
     expect(within(screen.getByTestId("box-material-measurements")).getAllByRole("button")).toHaveLength(14);
     expect(screen.queryByText("补收未确认数据")).not.toBeInTheDocument();
     expect(screen.queryByTestId("lumina-box-connection-diagnostics")).not.toBeInTheDocument();
     expect(screen.queryByText("内部验证档")).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "生成新版档案" }));
-    await screen.findByRole("button", { name: "保存到耗材库" });
-    expect(screen.getByRole("button", { name: "生成新版档案" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "保存高精度耗材档案" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "保存通用耗材档案" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "同时保存两种档案" })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "计算耗材数据" }));
+    await screen.findByRole("button", { name: "保存高精度耗材档案" });
+    expect(screen.getByRole("button", { name: "保存通用耗材档案" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "同时保存两种档案" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "重新计算耗材数据" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "计算耗材数据" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "生成新版档案" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "保存到耗材库" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "生成旧版兼容档案" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "重新生成" })).not.toBeInTheDocument();
     expect(materialApi.startLuminaBoxMaterialFit).toHaveBeenCalledWith(dataset.dataset_id, false, "R", reference.reference_id);
-    fireEvent.click(screen.getByRole("button", { name: "保存到耗材库" }));
-    await screen.findByText("已保存到耗材库");
+    fireEvent.click(screen.getByRole("button", { name: "保存高精度耗材档案" }));
+    await screen.findByText(translations.lumina_box_material_saved.zh);
+    expect(materialApi.generateLuminaBoxCompatArchive).not.toHaveBeenCalled();
     expect(materialApi.saveLuminaBoxMaterialArchive).toHaveBeenCalledWith(gradientRun.fit_id, expect.objectContaining({ name: "PETG Red", overwrite: false }));
   });
 
@@ -301,8 +311,10 @@ describe("Lumina Box material workflow", () => {
       fit_mode: "material", material_symbol: "R", reference_id: "reference-1", capture_reference_id: "reference-1",
       fitted_reference_id: "reference-2", backing_id: "backing-a" }]);
     render(<LuminaBoxMaterialPanel />);
-    await screen.findByRole("button", { name: "保存到耗材库" });
-    expect(screen.getByRole("button", { name: "生成新版档案" })).toBeInTheDocument();
+    await screen.findByRole("button", { name: "保存高精度耗材档案" });
+    expect(screen.getByRole("button", { name: "重新计算耗材数据" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "保存通用耗材档案" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "同时保存两种档案" })).toBeInTheDocument();
   });
 
   it("keeps the generated material available when completing it publishes a new backing version", async () => {
@@ -315,34 +327,34 @@ describe("Lumina Box material workflow", () => {
       reference_id: "reference-1", capture_reference_id: "reference-1", fitted_reference_id: "reference-2", backing_id: "backing-a",
     });
     render(<LuminaBoxMaterialPanel />);
-    await waitFor(() => expect(screen.getByRole("button", { name: "生成新版档案" })).not.toBeDisabled());
-    fireEvent.click(screen.getByRole("button", { name: "生成新版档案" }));
-    await screen.findByRole("button", { name: "保存到耗材库" });
+    await waitFor(() => expect(screen.getByRole("button", { name: "计算耗材数据" })).not.toBeDisabled());
+    fireEvent.click(screen.getByRole("button", { name: "计算耗材数据" }));
+    await screen.findByRole("button", { name: "保存高精度耗材档案" });
     await waitFor(() => expect(materialApi.listLuminaBoxBackingReferences).toHaveBeenCalledTimes(2));
     expect(materialApi.startLuminaBoxMaterialFit).toHaveBeenCalledWith(dataset.dataset_id, false, "R", "reference-1");
     expect(materialApi.listLuminaBoxMaterialFits).toHaveBeenCalledTimes(1);
-    fireEvent.click(screen.getByRole("button", { name: "保存到耗材库" }));
-    await screen.findByText("已保存到耗材库");
+    fireEvent.click(screen.getByRole("button", { name: "保存高精度耗材档案" }));
+    await screen.findByText(translations.lumina_box_material_saved.zh);
   });
 
   it("does not replace a newly generated result with a late historical-fit response", async () => {
     let finishListing!: (runs: materialApi.LuminaBoxMaterialFitRun[]) => void;
     vi.mocked(materialApi.listLuminaBoxMaterialFits).mockImplementationOnce(() => new Promise((resolve) => { finishListing = resolve; }));
     render(<LuminaBoxMaterialPanel />);
-    await waitFor(() => expect(screen.getByRole("button", { name: "生成新版档案" })).not.toBeDisabled());
-    fireEvent.click(screen.getByRole("button", { name: "生成新版档案" }));
-    await screen.findByRole("button", { name: "保存到耗材库" });
+    await waitFor(() => expect(screen.getByRole("button", { name: "计算耗材数据" })).not.toBeDisabled());
+    fireEvent.click(screen.getByRole("button", { name: "计算耗材数据" }));
+    await screen.findByRole("button", { name: "保存高精度耗材档案" });
     await act(async () => { finishListing([]); });
-    expect(screen.getByRole("button", { name: "保存到耗材库" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "保存高精度耗材档案" })).toBeInTheDocument();
   });
 
   it("preserves the saved archive identity when measuring it again", async () => {
     useLuminaBoxMaterialNavigation.setState({ captureRequest: { datasetId: dataset.dataset_id, materialSymbol: "R",
       archive: { name: "PETG红色", brand: "KYNIX", material_type: "PETG", directoryName: "renamed-existing" } } });
     render(<LuminaBoxMaterialPanel />);
-    await waitFor(() => expect(screen.getByRole("button", { name: "生成新版档案" })).not.toBeDisabled());
-    fireEvent.click(screen.getByRole("button", { name: "生成新版档案" }));
-    fireEvent.click(await screen.findByRole("button", { name: "保存到耗材库" }));
+    await waitFor(() => expect(screen.getByRole("button", { name: "计算耗材数据" })).not.toBeDisabled());
+    fireEvent.click(screen.getByRole("button", { name: "计算耗材数据" }));
+    fireEvent.click(await screen.findByRole("button", { name: "保存高精度耗材档案" }));
     await waitFor(() => expect(materialApi.saveLuminaBoxMaterialArchive).toHaveBeenCalledWith(gradientRun.fit_id,
       expect.objectContaining({ name: "PETG红色", brand: "KYNIX", material_type: "PETG" })));
   });
@@ -513,7 +525,7 @@ describe("Lumina Box material workflow", () => {
       reference_id: reference.reference_id, backing_id: "backing-a" }]);
     vi.mocked(materialApi.createLuminaBoxMaterialDataset).mockResolvedValue(dataset);
     render(<LuminaBoxMaterialPanel />);
-    await screen.findByRole("button", { name: "保存到耗材库" });
+    await screen.findByRole("button", { name: "保存高精度耗材档案" });
     await waitFor(() => expect(materialApi.listLuminaBoxBackingReferences).toHaveBeenCalledTimes(2));
     fireEvent.click(screen.getByRole("button", { name: "放弃本次采集，返回耗材设置" }));
     await act(async () => { finishRefresh([whiteBacking, blackBacking]); });
@@ -695,7 +707,10 @@ describe("Lumina Box material workflow", () => {
     vi.mocked(materialApi.loadLuminaBoxMaterialFitResult).mockResolvedValue({ status: "complete", selected_record_ids: ["older-reading"] });
     render(<LuminaBoxMaterialPanel />);
     await screen.findByText(translations.lumina_box_material_updated.zh);
-    expect(screen.queryByRole("button", { name: "保存到耗材库" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "保存高精度耗材档案" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "保存通用耗材档案" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "同时保存两种档案" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "重新计算耗材数据" })).toBeInTheDocument();
   });
 
   it("keeps a material result usable when only another material's readings changed", async () => {
@@ -705,7 +720,10 @@ describe("Lumina Box material workflow", () => {
       fit_mode: "material", material_symbol: "R", reference_id: reference.reference_id }]);
     vi.mocked(materialApi.loadLuminaBoxMaterialFitResult).mockResolvedValue({ status: "complete", selected_record_ids: ownIds });
     render(<LuminaBoxMaterialPanel />);
-    await screen.findByRole("button", { name: "保存到耗材库" });
+    await screen.findByRole("button", { name: "保存高精度耗材档案" });
+    expect(screen.getByRole("button", { name: "保存通用耗材档案" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "同时保存两种档案" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "重新计算耗材数据" })).toBeInTheDocument();
     expect(screen.queryByText(translations.lumina_box_material_updated.zh)).not.toBeInTheDocument();
   });
 
@@ -716,12 +734,12 @@ describe("Lumina Box material workflow", () => {
       dataset_id: dataset.dataset_id, dataset_revision: dataset.revision, fit_mode: "material",
       material_symbol: "R", reference_id: reference.reference_id }]);
     render(<LuminaBoxMaterialPanel />);
-    await screen.findByRole("button", { name: "保存到耗材库" });
+    await screen.findByRole("button", { name: "保存高精度耗材档案" });
     expect(materialApi.loadLuminaBoxMaterialFitResult).toHaveBeenCalledWith(gradientRun.fit_id);
-    fireEvent.click(within(screen.getByTestId("box-material-result")).getByRole("button", { name: "保存到耗材库" }));
+    fireEvent.click(within(screen.getByTestId("box-material-result")).getByRole("button", { name: "保存高精度耗材档案" }));
     await waitFor(() => expect(window.confirm).toHaveBeenCalledOnce());
     if (confirmed) {
-      await screen.findByText("已保存到耗材库");
+      await screen.findByText(translations.lumina_box_material_saved.zh);
       expect(materialApi.saveLuminaBoxMaterialArchive).toHaveBeenLastCalledWith(gradientRun.fit_id, expect.objectContaining({ overwrite: true }));
     } else expect(materialApi.saveLuminaBoxMaterialArchive).toHaveBeenCalledOnce();
   });
@@ -798,40 +816,49 @@ describe("Lumina Box material workflow", () => {
     expect(screen.getByTestId("box-material-swatch-R:W:0.16")).toHaveStyle({ backgroundColor: "rgb(188, 188, 188)" });
     expect(screen.queryByTestId("box-material-swatch-R:W:0.08")).not.toBeInTheDocument();
     expect(screen.getByTestId("box-material-remaining-hint")).toHaveTextContent("还剩 2 个样片未测 · 下一个：白底 · 0.08 mm");
-    expect(screen.getByRole("button", { name: "生成新版档案" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "计算耗材数据" })).toBeDisabled();
 
     fireEvent.click(screen.getByTestId("box-material-cell-R:W:0.16"));
     expect(screen.getByTestId("box-material-inspected-swatch")).toHaveStyle({ backgroundColor: "rgb(188, 188, 188)" });
   });
 
-  it("creates a legacy-compatible profile from a completed capture without a fit first", async () => {
+  it("saves only the universal profile after calculating, without the high-precision save", async () => {
     render(<LuminaBoxMaterialPanel />);
     await screen.findByTestId("box-material-measurements");
-    const compat = screen.getByRole("button", { name: "生成旧版兼容档案" });
+    expect(screen.queryByRole("button", { name: "保存通用耗材档案" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "保存高精度耗材档案" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "同时保存两种档案" })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "计算耗材数据" }));
+    const compat = await screen.findByRole("button", { name: "保存通用耗材档案" });
     await waitFor(() => expect(compat).not.toBeDisabled());
     fireEvent.click(compat);
     await screen.findByText(translations.lumina_box_material_compat_saved.zh);
     expect(materialApi.generateLuminaBoxCompatArchive).toHaveBeenCalledWith(dataset.dataset_id);
-    expect(materialApi.startLuminaBoxMaterialFit).not.toHaveBeenCalled();
+    expect(materialApi.saveLuminaBoxMaterialArchive).not.toHaveBeenCalled();
+    expect(materialApi.startLuminaBoxMaterialFit).toHaveBeenCalledTimes(1);
   });
 
-  it("keeps the compatible-profile button disabled while readings are missing", async () => {
+  it("keeps the save buttons unavailable while readings are missing", async () => {
     const partial = singleMaterial();
     delete partial.selected_capture_ids["R:K:0.16"];
     dataset = partial;
     render(<LuminaBoxMaterialPanel />);
     await screen.findByTestId("box-material-measurements");
     expect(screen.getByTestId("box-material-remaining-hint")).toHaveTextContent("还剩 1 个样片未测");
-    expect(screen.getByRole("button", { name: "生成旧版兼容档案" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "计算耗材数据" })).toBeDisabled();
+    expect(screen.queryByRole("button", { name: "保存通用耗材档案" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "保存高精度耗材档案" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "同时保存两种档案" })).not.toBeInTheDocument();
   });
 
-  it("shows the backing-readings message when the compatible profile cannot be created", async () => {
+  it("shows the backing-readings message when the universal profile cannot be saved", async () => {
     vi.mocked(materialApi.generateLuminaBoxCompatArchive).mockRejectedValue({
       response: { status: 422, data: { detail: "Compatibility base readings are unavailable" } },
     });
     render(<LuminaBoxMaterialPanel />);
     await screen.findByTestId("box-material-measurements");
-    fireEvent.click(screen.getByRole("button", { name: "生成旧版兼容档案" }));
+    fireEvent.click(screen.getByRole("button", { name: "计算耗材数据" }));
+    fireEvent.click(await screen.findByRole("button", { name: "保存通用耗材档案" }));
     await screen.findByText(translations.lumina_box_bg_error_compat_base_unavailable.zh);
   });
 
@@ -842,7 +869,8 @@ describe("Lumina Box material workflow", () => {
     });
     render(<LuminaBoxMaterialPanel />);
     await screen.findByTestId("box-material-measurements");
-    fireEvent.click(screen.getByRole("button", { name: "生成旧版兼容档案" }));
+    fireEvent.click(screen.getByRole("button", { name: "计算耗材数据" }));
+    fireEvent.click(await screen.findByRole("button", { name: "保存通用耗材档案" }));
     const detail = await screen.findByTestId("box-material-compat-missing");
     expect(detail).toHaveTextContent("还剩 2 个样片未测");
     expect(detail).toHaveTextContent("白底 · 0.08 mm");
@@ -857,11 +885,52 @@ describe("Lumina Box material workflow", () => {
     });
     render(<LuminaBoxMaterialPanel />);
     await screen.findByTestId("box-material-measurements");
-    fireEvent.click(screen.getByRole("button", { name: "生成旧版兼容档案" }));
+    fireEvent.click(screen.getByRole("button", { name: "计算耗材数据" }));
+    fireEvent.click(await screen.findByRole("button", { name: "保存通用耗材档案" }));
     const detail = await screen.findByTestId("box-material-compat-missing");
     expect(detail).toHaveTextContent("还剩 1 个样片未测");
     expect(detail).toHaveTextContent("黑底 · 0.64 mm");
     expect(detail).not.toHaveTextContent("白底");
+  });
+
+  it("saves both profiles in sequence and reports each result", async () => {
+    render(<LuminaBoxMaterialPanel />);
+    await screen.findByTestId("box-material-measurements");
+    fireEvent.click(screen.getByRole("button", { name: "计算耗材数据" }));
+    fireEvent.click(await screen.findByRole("button", { name: "同时保存两种档案" }));
+    const report = within(await screen.findByTestId("box-material-save-report"));
+    expect(report.getByText(translations.lumina_box_material_saved.zh)).toBeInTheDocument();
+    expect(report.getByText(translations.lumina_box_material_save_universal_done.zh)).toBeInTheDocument();
+    expect(materialApi.saveLuminaBoxMaterialArchive).toHaveBeenCalledWith(gradientRun.fit_id, expect.objectContaining({ overwrite: false }));
+    expect(materialApi.generateLuminaBoxCompatArchive).toHaveBeenCalledWith(dataset.dataset_id);
+  });
+
+  it("still saves the universal profile and reports the high-precision failure when that save fails", async () => {
+    vi.mocked(materialApi.saveLuminaBoxMaterialArchive).mockRejectedValueOnce(new Error("offline"));
+    render(<LuminaBoxMaterialPanel />);
+    await screen.findByTestId("box-material-measurements");
+    fireEvent.click(screen.getByRole("button", { name: "计算耗材数据" }));
+    fireEvent.click(await screen.findByRole("button", { name: "同时保存两种档案" }));
+    const report = within(await screen.findByTestId("box-material-save-report"));
+    expect(report.getByText(translations.lumina_box_material_save_high_failed.zh)).toBeInTheDocument();
+    expect(report.getByText(translations.lumina_box_material_save_failed.zh)).toBeInTheDocument();
+    expect(report.getByText(translations.lumina_box_material_save_universal_done.zh)).toBeInTheDocument();
+    expect(materialApi.generateLuminaBoxCompatArchive).toHaveBeenCalledWith(dataset.dataset_id);
+  });
+
+  it("still saves the high-precision profile and reports the universal failure when that save fails", async () => {
+    vi.mocked(materialApi.generateLuminaBoxCompatArchive).mockRejectedValue({
+      response: { status: 422, data: { detail: "Compatibility base readings are unavailable" } },
+    });
+    render(<LuminaBoxMaterialPanel />);
+    await screen.findByTestId("box-material-measurements");
+    fireEvent.click(screen.getByRole("button", { name: "计算耗材数据" }));
+    fireEvent.click(await screen.findByRole("button", { name: "同时保存两种档案" }));
+    const report = within(await screen.findByTestId("box-material-save-report"));
+    expect(report.getByText(translations.lumina_box_material_saved.zh)).toBeInTheDocument();
+    expect(report.getByText(translations.lumina_box_material_save_universal_failed.zh)).toBeInTheDocument();
+    expect(report.getByText(translations.lumina_box_bg_error_compat_base_unavailable.zh)).toBeInTheDocument();
+    expect(materialApi.saveLuminaBoxMaterialArchive).toHaveBeenCalledWith(gradientRun.fit_id, expect.objectContaining({ overwrite: false }));
   });
 
 });

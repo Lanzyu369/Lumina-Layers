@@ -78,6 +78,8 @@ export default function LuminaBoxMaterialPanel() {
   const [compatSaved, setCompatSaved] = useState<Awaited<ReturnType<typeof generateLuminaBoxCompatArchive>> | null>(null);
   const [compatError, setCompatError] = useState<string | null>(null);
   const [compatMissing, setCompatMissing] = useState<CompatMissingReading[]>([]);
+  const [bothSaveBusy, setBothSaveBusy] = useState(false);
+  const [saveReport, setSaveReport] = useState<{ high: boolean; universal: boolean } | null>(null);
   const backingWorkflow = dataset?.workflow?.kind === "backing_material" ? dataset.workflow : undefined;
   const backing = !!backingWorkflow;
   const materialWorkflow = dataset?.workflow?.kind === "material" ? dataset.workflow : undefined;
@@ -212,21 +214,41 @@ export default function LuminaBoxMaterialPanel() {
     : formMode;
   const needsPartner = !!backingWorkflow && oppositeMaterial?.status !== "ready";
 
-  useEffect(() => { setCompatSaved(null); setCompatError(null); setCompatMissing([]); }, [dataset?.dataset_id, dataset?.revision, symbol]);
+  useEffect(() => { setCompatSaved(null); setCompatError(null); setCompatMissing([]); setSaveReport(null); }, [dataset?.dataset_id, dataset?.revision, symbol]);
 
-  const createCompatArchive = async () => {
-    if (!dataset || compatBusy) return;
+  const runCompatSave = async (): Promise<boolean> => {
+    if (!dataset || compatBusy) return false;
     setCompatBusy(true);
     setCompatError(null);
     setCompatMissing([]);
     try {
       setCompatSaved(await generateLuminaBoxCompatArchive(dataset.dataset_id));
+      return true;
     } catch (cause: unknown) {
       setCompatMissing(compatMissingReadings(cause));
       setCompatError(t(backedGradientErrorKey(cause, "lumina_box_material_compat_failed")));
+      return false;
     } finally {
       setCompatBusy(false);
     }
+  };
+
+  const createCompatArchive = () => { setSaveReport(null); void runCompatSave(); };
+
+  const saveMetadata = { name: materialName, brand: archiveIdentity?.brand ?? dataset?.brand ?? "",
+    material_type: archiveIdentity?.material_type ?? dataset?.material_type ?? "", notes: dataset?.notes ?? "" };
+  const saveBusy = !!fit.busy || compatBusy || bothSaveBusy;
+
+  const saveHighPrecision = () => { setSaveReport(null); void fit.save(saveMetadata); };
+
+  const saveBothArchives = async () => {
+    if (!dataset || saveBusy) return;
+    setSaveReport(null);
+    setBothSaveBusy(true);
+    const high = fit.saved ? true : await fit.save(saveMetadata);
+    const universal = compatSaved ? true : await runCompatSave();
+    setSaveReport({ high, universal });
+    setBothSaveBusy(false);
   };
 
   return <motion.section
@@ -377,30 +399,14 @@ export default function LuminaBoxMaterialPanel() {
                     : t("lumina_box_remaining_count").replace("{count}", String(remainingCount))}
                 </span>
               ) : null}
-              <Button variant="secondary" label={t(compatBusy ? "lumina_box_material_compat_generating" : "lumina_box_material_compat_generate")}
-                loading={compatBusy}
-                disabled={!complete || locked || capture.hasUnsavedManual || compatBusy || (!backing && !boundReferenceId)}
-                data-testid="box-material-compat-generate"
-                onClick={() => void createCompatArchive()} />
-              <Button label={t(backingReadyForThisCapture || hasFreshResult && !awaitingOpposite ? "lumina_box_material_regenerate" : needsPartner
-                ? oppositeMaterial?.status === "measured" ? "lumina_box_pair_generate" : "lumina_box_save_bw_readings"
-                : "lumina_box_material_generate")}
+              <Button label={t(backingReadyForThisCapture || (hasFreshResult && !awaitingOpposite)
+                ? "lumina_box_material_regenerate"
+                : needsPartner ? oppositeMaterial?.status === "measured" ? "lumina_box_pair_generate" : "lumina_box_save_bw_readings"
+                : fit.run ? "lumina_box_material_regenerate" : "lumina_box_material_generate")}
                 variant={hasFreshResult ? "secondary" : "primary"} loading={fit.busy === "start" || fit.running}
-                disabled={!complete || locked || capture.hasUnsavedManual || (!backing && !boundReferenceId) || !!fit.busy || fit.running} onClick={() => void fit.start()} />
+                disabled={!complete || locked || capture.hasUnsavedManual || (!backing && !boundReferenceId) || !!fit.busy || fit.running} onClick={() => { setSaveReport(null); void fit.start(); }} />
             </div>
           </div>
-          {compatSaved ? <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
-            <StatusBanner tone="success">{t("lumina_box_material_compat_saved")}</StatusBanner>
-            <Button size="sm" label={t("lumina_box_material_use_conversion")} onClick={() => navigation.useForConversion(compatSaved.material.directory_name, symbol)} />
-          </div> : null}
-          {compatError ? <div className="mt-3"><StatusBanner tone="error">
-            <span>{compatError}</span>
-            {compatMissing.length ? <span className="mt-1 block" data-testid="box-material-compat-missing">
-              {t("lumina_box_remaining_count").replace("{count}", String(compatMissing.length))} · {compatMissing.map((item) => item.thickness === "bare"
-                ? t(item.backing === "W" ? "lumina_box_material_bare_white" : "lumina_box_material_bare_black")
-                : `${t(item.backing === "W" ? "lumina_box_material_white_backing" : "lumina_box_material_black_backing")} · ${item.thickness} mm`).join(lang === "zh" ? "、" : ", ")}
-            </span> : null}
-          </StatusBanner></div> : null}
         </> : null}
       </section>
       {dataset && !formMode && (fit.run || fit.error) ? <section className={`${cardClass} space-y-4 p-5`} data-testid="box-material-result">
@@ -415,17 +421,49 @@ export default function LuminaBoxMaterialPanel() {
             : t("lumina_box_backing_saved")}</p>
           {awaitingOpposite ? <Button label={t(symbol === "W" ? "lumina_box_continue_black" : "lumina_box_continue_white")} disabled={selectionLocked || !oppositeMaterial}
             onClick={() => oppositeMaterial && void openBacking(oppositeMaterial)} /> : null}
+          {!compatSaved ? <Button variant="secondary" label={t(compatBusy ? "lumina_box_material_compat_generating" : "lumina_box_material_compat_generate")}
+            loading={compatBusy} disabled={saveBusy} data-testid="box-material-save-universal"
+            onClick={() => createCompatArchive()} /> : null}
         </div>
-          : <div className="flex flex-wrap items-center gap-4">
-            {previewRgb?.length === 3 ? <div className="h-20 w-20 shrink-0 rounded-[10px]" aria-hidden="true" style={{ backgroundColor: `rgb(${previewRgb.map((value) => Math.max(0, Math.min(255, Math.round(value)))).join(",")})` }} /> : null}
-            <div className="min-w-0 flex-1"><h3 className="text-base font-semibold">{materialName}</h3><p className="mt-1 text-sm text-slate-500 dark:text-slate-400">{t(fit.saved ? "lumina_box_material_saved" : "lumina_box_material_ready")}</p></div>
-            {fit.saved ? <div className="flex flex-wrap gap-2">
-              <Button label={t("lumina_box_material_use_conversion")} onClick={() => navigation.useForConversion(fit.saved!.material.directory_name, symbol)} /></div>
-              : <Button label={t("lumina_box_material_save_archive")} loading={fit.busy === "save"} disabled={!!fit.busy}
-                onClick={() => void fit.save({ name: materialName, brand: archiveIdentity?.brand ?? dataset.brand,
-                  material_type: archiveIdentity?.material_type ?? dataset.material_type, notes: dataset.notes })} />}
+          : <div className="space-y-3">
+            <div className="flex flex-wrap items-center gap-4">
+              {previewRgb?.length === 3 ? <div className="h-20 w-20 shrink-0 rounded-[10px]" aria-hidden="true" style={{ backgroundColor: `rgb(${previewRgb.map((value) => Math.max(0, Math.min(255, Math.round(value)))).join(",")})` }} /> : null}
+              <div className="min-w-0 flex-1"><h3 className="text-base font-semibold">{materialName}</h3><p className="mt-1 text-sm text-slate-500 dark:text-slate-400">{t(fit.saved ? "lumina_box_material_saved" : "lumina_box_material_ready")}</p></div>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {!fit.saved ? <Button label={t("lumina_box_material_save_high_precision")} loading={fit.busy === "save"} disabled={saveBusy}
+                data-testid="box-material-save-high-precision" onClick={() => saveHighPrecision()} /> : null}
+              {!compatSaved ? <Button variant="secondary" label={t(compatBusy ? "lumina_box_material_compat_generating" : "lumina_box_material_compat_generate")}
+                loading={compatBusy} disabled={saveBusy} data-testid="box-material-save-universal"
+                onClick={() => createCompatArchive()} /> : null}
+              {!fit.saved || !compatSaved ? <Button variant="secondary" label={t("lumina_box_material_save_both")}
+                loading={bothSaveBusy} disabled={saveBusy} data-testid="box-material-save-both"
+                onClick={() => void saveBothArchives()} /> : null}
+              {fit.saved ? <Button label={t("lumina_box_material_use_conversion")} onClick={() => navigation.useForConversion(fit.saved!.material.directory_name, symbol)} /> : null}
+            </div>
+            {saveReport ? <div data-testid="box-material-save-report"><StatusBanner tone={saveReport.high && saveReport.universal ? "success" : saveReport.high || saveReport.universal ? "warning" : "error"}>
+              <div className="space-y-1">
+                <p><span>{t(saveReport.high ? "lumina_box_material_saved" : "lumina_box_material_save_high_failed")}</span>{lang === "zh" ? "；" : "; "}<span>{t(saveReport.universal ? "lumina_box_material_save_universal_done" : "lumina_box_material_save_universal_failed")}</span>{lang === "zh" ? "。" : "."}</p>
+                {!saveReport.high && fit.error ? <p>{fit.error}</p> : null}
+                {!saveReport.universal && compatError ? <p>{compatError}</p> : null}
+              </div>
+            </StatusBanner></div> : null}
           </div> : null}
       </section> : null}
+      {dataset && !formMode ? <>
+        {compatSaved ? <div className="flex flex-wrap items-center justify-between gap-3">
+          <StatusBanner tone="success">{t("lumina_box_material_compat_saved")}</StatusBanner>
+          <Button size="sm" label={t("lumina_box_material_use_conversion")} onClick={() => navigation.useForConversion(compatSaved.material.directory_name, symbol)} />
+        </div> : null}
+        {compatError ? <div><StatusBanner tone="error">
+          <span>{compatError}</span>
+          {compatMissing.length ? <span className="mt-1 block" data-testid="box-material-compat-missing">
+            {t("lumina_box_remaining_count").replace("{count}", String(compatMissing.length))} · {compatMissing.map((item) => item.thickness === "bare"
+              ? t(item.backing === "W" ? "lumina_box_material_bare_white" : "lumina_box_material_bare_black")
+              : `${t(item.backing === "W" ? "lumina_box_material_white_backing" : "lumina_box_material_black_backing")} · ${item.thickness} mm`).join(lang === "zh" ? "、" : ", ")}
+          </span> : null}
+        </StatusBanner></div> : null}
+      </> : null}
     </div>
   </motion.section>;
 }
