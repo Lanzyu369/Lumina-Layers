@@ -5,11 +5,11 @@
     "archive_id": "50aa1d03-d8cf-4fa2-9119-404c9f911e19",
     "color_bridge_id": "d65_10_to_d65_2_diagonal/v1",
     "measurement_protocol_id": "lumina_box_backed_gradient/v1",
-    "objective_id": "backed_gradient_xyz_fixed_weak_logk_curvature/v1",
-    "optical_model_id": "backed_gradient_spectral_four_flux_smooth/v3",
+    "objective_id": "backed_gradient_six_stream_xyz_lab_t_smooth/v4",
+    "optical_model_id": "backed_gradient_spectral_six_stream/v4",
     "profile_kind": "lumina_box",
-    "reference_id": "3bd3d992e2fa23e015c0b8da8255c0b82199fc84a5f51ef53f20d28d0d48cfca",
-    "revision_id": "befad408-1a24-43f1-bdba-0106a719f20e",
+    "reference_id": "48d64b65b845bdbe8dc667cf28e5bf6168eb02c95a06a83d3ccd05e8e3149f72",
+    "revision_id": "2f09df21-13b3-4a01-aa36-5c11ab31c8ff",
     "schema_version": "1.0"
   },
   "backing_material_id": "7b33b0fe-8875-4d90-9e5a-3496423ac6bd",
@@ -35,24 +35,24 @@
   "measurement_protocol_id": "lumina_box_backed_gradient/v1",
   "measurements_file": "lumina_box_backed_gradient_measurements.json",
   "notes": null,
-  "objective_id": "backed_gradient_xyz_fixed_weak_logk_curvature/v1",
-  "optical_model": "backed_gradient_spectral_four_flux_smooth/v3",
+  "objective_id": "backed_gradient_six_stream_xyz_lab_t_smooth/v4",
+  "optical_model": "backed_gradient_spectral_six_stream/v4",
   "optical_parameters_file": "lumina_box_backed_gradient_parameters.json",
   "profile_kind": "lumina_box",
-  "reference_id": "3bd3d992e2fa23e015c0b8da8255c0b82199fc84a5f51ef53f20d28d0d48cfca",
-  "rmse_pp": 0.4346468909941138,
+  "reference_id": "48d64b65b845bdbe8dc667cf28e5bf6168eb02c95a06a83d3ccd05e8e3149f72",
+  "rmse_pp": 0.1550526552514582,
   "schema_version": "1.0",
   "sidecar_integrity": {
     "algorithm": "sha256",
     "measurements": {
       "filename": "lumina_box_backed_gradient_measurements.json",
-      "sha256": "d8533055b8c9c03d7711c610454e2adf28cc655f2782611b97cb4fc0a4e2d5d2"
+      "sha256": "c5155f25fae3bd107c3ec475387f117527cc7ef11f42bc11dbf759e325b87131"
     },
     "parameters": {
       "filename": "lumina_box_backed_gradient_parameters.json",
-      "sha256": "4c078f16168bffa781eec3347d5a0f1f08d0e8b63da5b73e087bd7d74267de0c"
+      "sha256": "694ab5bd196146dd41408a56f6b2c3830cfdbb6ba39edcca3822aab3e13f78eb"
     }
   },
   "status": "complete",
-  "updated_at": "2026-10-07T09:50:12.527527+00:00"
+  "updated_at": "2026-12-07T14:21:05.545655+00:00"
 }

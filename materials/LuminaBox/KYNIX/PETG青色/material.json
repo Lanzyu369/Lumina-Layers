@@ -5,11 +5,11 @@
     "archive_id": "21b74bb2-9fe8-4830-a545-70e5788af277",
     "color_bridge_id": "d65_10_to_d65_2_diagonal/v1",
     "measurement_protocol_id": "lumina_box_backed_gradient/v1",
-    "objective_id": "backed_gradient_xyz_fixed_weak_logk_curvature/v1",
-    "optical_model_id": "backed_gradient_spectral_four_flux_smooth/v3",
+    "objective_id": "backed_gradient_six_stream_xyz_lab_t_smooth/v4",
+    "optical_model_id": "backed_gradient_spectral_six_stream/v4",
     "profile_kind": "lumina_box",
-    "reference_id": "3bd3d992e2fa23e015c0b8da8255c0b82199fc84a5f51ef53f20d28d0d48cfca",
-    "revision_id": "177fbe9d-b77e-487b-810d-c8721a0e740f",
+    "reference_id": "48d64b65b845bdbe8dc667cf28e5bf6168eb02c95a06a83d3ccd05e8e3149f72",
+    "revision_id": "bf527867-1a93-4a29-ae77-78b24500eba9",
     "schema_version": "1.0"
   },
   "backing_material_id": null,
@@ -18,14 +18,14 @@
   "color_bridge_id": "d65_10_to_d65_2_diagonal/v1",
   "created_at": "2026-10-04T09:33:03.516554+00:00",
   "estimated_effective_d65_10_xyz_relative": [
-    0.5312680653276596,
-    0.6681916035639063,
-    0.6511179005424903
+    0.5278291815066877,
+    0.6658322079441532,
+    0.6466233574189222
   ],
   "estimated_rgb": [
-    138,
+    137,
     230,
-    210
+    209
   ],
   "kind": "lumina_box_material",
   "material_kind": "color",
@@ -35,24 +35,24 @@
   "measurement_protocol_id": "lumina_box_backed_gradient/v1",
   "measurements_file": "lumina_box_backed_gradient_measurements.json",
   "notes": null,
-  "objective_id": "backed_gradient_xyz_fixed_weak_logk_curvature/v1",
-  "optical_model": "backed_gradient_spectral_four_flux_smooth/v3",
+  "objective_id": "backed_gradient_six_stream_xyz_lab_t_smooth/v4",
+  "optical_model": "backed_gradient_spectral_six_stream/v4",
   "optical_parameters_file": "lumina_box_backed_gradient_parameters.json",
   "profile_kind": "lumina_box",
-  "reference_id": "3bd3d992e2fa23e015c0b8da8255c0b82199fc84a5f51ef53f20d28d0d48cfca",
-  "rmse_pp": 1.1381201411038793,
+  "reference_id": "48d64b65b845bdbe8dc667cf28e5bf6168eb02c95a06a83d3ccd05e8e3149f72",
+  "rmse_pp": 1.115737033480782,
   "schema_version": "1.0",
   "sidecar_integrity": {
     "algorithm": "sha256",
     "measurements": {
       "filename": "lumina_box_backed_gradient_measurements.json",
-      "sha256": "2dff9bb60b215c57cba8a62cadd91d1a2a30eab75b80e6177313d2428ae80bbe"
+      "sha256": "55d571200f6c4533e74438ff9d6953782d5a05bcf30847d5f6bbe0ee9416148f"
     },
     "parameters": {
       "filename": "lumina_box_backed_gradient_parameters.json",
-      "sha256": "ed34fb37f7690f37e4507babc8ae0d4ad0987f21b63ca1bc5d89fe728b09469b"
+      "sha256": "15487408ab366f517a8e91027ef574d8ead5a688a25043cb89c1ebfc077650da"
     }
   },
   "status": "complete",
-  "updated_at": "2026-11-01T10:02:36.551153+00:00"
+  "updated_at": "2026-12-07T14:21:05.772918+00:00"
 }

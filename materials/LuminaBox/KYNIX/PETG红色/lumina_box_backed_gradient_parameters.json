@@ -4,51 +4,390 @@
     "archive_id": "2d995386-61ad-49bf-9c15-cd0658da37c8",
     "color_bridge_id": "d65_10_to_d65_2_diagonal/v1",
     "measurement_protocol_id": "lumina_box_backed_gradient/v1",
-    "objective_id": "backed_gradient_xyz_fixed_weak_logk_curvature/v1",
-    "optical_model_id": "backed_gradient_spectral_four_flux_smooth/v3",
+    "objective_id": "backed_gradient_six_stream_xyz_lab_t_smooth/v4",
+    "optical_model_id": "backed_gradient_spectral_six_stream/v4",
     "profile_kind": "lumina_box",
-    "reference_id": "3bd3d992e2fa23e015c0b8da8255c0b82199fc84a5f51ef53f20d28d0d48cfca",
-    "revision_id": "8487592a-7e63-4042-b4a4-9694c14e5024",
+    "reference_id": "48d64b65b845bdbe8dc667cf28e5bf6168eb02c95a06a83d3ccd05e8e3149f72",
+    "revision_id": "d1bea618-6f68-4aac-bd11-992de8457409",
     "schema_version": "1.0"
   },
   "color_bridge_id": "d65_10_to_d65_2_diagonal/v1",
   "fit": {
-    "algorithm_id": "backed_gradient_smooth_spectral_pair_holdout/v3",
+    "algorithm_id": "backed_gradient_single_material_fixed_reference/v4",
+    "attempts": [
+      {
+        "converged": true,
+        "nfev": 21,
+        "objective": 0.0020015683535926972
+      },
+      {
+        "converged": true,
+        "nfev": 20,
+        "objective": 0.0020015683533948798
+      }
+    ],
+    "brand": "KYNIX",
+    "channel_rmse_pp": [
+      0.5642505770167934,
+      0.3262200073947908,
+      0.33890629189846866
+    ],
     "component": {
       "coefficients": [
-        1.5469011269593356,
-        2.5859493204036084,
-        1.0768665905103485,
-        -3.594405723632949,
-        1.1112187832265448,
-        1.6220510719717762,
-        0.7539362638818439
+        1.5056811264001002,
+        3.1284842709309366,
+        0.703660686768016,
+        -4.630999420183004,
+        1.8834421020234444,
+        1.2114801712974324,
+        0.48418833706293657,
+        0.05055168573647353,
+        520.0000000000001
       ],
       "kind": "color"
     },
     "converged": true,
     "cv": {
-      "rmse_pp": 0.9068032179636518,
-      "source_joint_fit_id": "ff019aaa-22e8-4760-9d7f-8ad845371b55"
+      "channel_rmse_pp": [
+        0.7907767820625062,
+        0.396986370994043,
+        0.45558442714833264
+      ],
+      "converged": true,
+      "folds": [
+        {
+          "channel_rmse_pp": [
+            1.6778651483005187,
+            0.6079444456876033,
+            0.7014912782229863
+          ],
+          "converged": true,
+          "held_overlay_mm": 0.08,
+          "held_record_ids": [
+            "8707159f-fc7f-48c5-b0e2-5e8bb40eadc9",
+            "0b73a598-94a6-4f2b-b730-cd0ce64b2c9c"
+          ],
+          "max_abs_error_pp": 2.351431609669028,
+          "max_delta_e00": 1.3523660296722817,
+          "mean_delta_e00": 1.2001178598009732,
+          "predicted_percent_xyz": [
+            [
+              50.857241609669025,
+              29.683682902663733,
+              16.176760735463976
+            ],
+            [
+              2.530642232442268,
+              1.816491444341812,
+              1.8940569849166267
+            ]
+          ],
+          "rmse_pp": 1.1070859524515773,
+          "training_record_ids": [
+            "879ef77e-49c4-436f-8e17-f4bf9dbb0b8b",
+            "620779ec-49d7-47e6-ab5b-ba56da1be185",
+            "4fa78ceb-9e40-4f94-8d82-dad419b2ac5b",
+            "0a805dce-8545-4ee5-a501-a7908c80235c",
+            "97db2d39-30fc-46cf-88d9-6a9474854cfd",
+            "d5c44fac-1102-47e8-a006-4e365df66003",
+            "b714b885-ecb8-4e73-a61c-d1a8c22d8531",
+            "a9b33156-0644-4a3c-8212-e6520ec415a6",
+            "09da90b5-ccbe-427c-8262-38d7dbb8ab9d",
+            "3a8f1d31-472b-4b97-a84e-5cea4f71977a",
+            "bca50d8f-1883-46d3-9e7c-7cb454aa2b53",
+            "284e3e7a-49d5-44eb-8924-4df2283ef103"
+          ]
+        },
+        {
+          "channel_rmse_pp": [
+            0.43999077990249347,
+            0.1954301848062198,
+            0.2932268005009239
+          ],
+          "converged": true,
+          "held_overlay_mm": 0.16,
+          "held_record_ids": [
+            "879ef77e-49c4-436f-8e17-f4bf9dbb0b8b",
+            "b714b885-ecb8-4e73-a61c-d1a8c22d8531"
+          ],
+          "max_abs_error_pp": 0.5226400592549894,
+          "max_delta_e00": 0.8392444606188446,
+          "mean_delta_e00": 0.7543071573182906,
+          "predicted_percent_xyz": [
+            [
+              38.87561394074501,
+              20.272637222164477,
+              5.513969878977683
+            ],
+            [
+              5.1107769734002835,
+              3.295473860285183,
+              2.672310422192741
+            ]
+          ],
+          "rmse_pp": 0.32545701204337585,
+          "training_record_ids": [
+            "8707159f-fc7f-48c5-b0e2-5e8bb40eadc9",
+            "620779ec-49d7-47e6-ab5b-ba56da1be185",
+            "4fa78ceb-9e40-4f94-8d82-dad419b2ac5b",
+            "0a805dce-8545-4ee5-a501-a7908c80235c",
+            "97db2d39-30fc-46cf-88d9-6a9474854cfd",
+            "d5c44fac-1102-47e8-a006-4e365df66003",
+            "0b73a598-94a6-4f2b-b730-cd0ce64b2c9c",
+            "a9b33156-0644-4a3c-8212-e6520ec415a6",
+            "09da90b5-ccbe-427c-8262-38d7dbb8ab9d",
+            "3a8f1d31-472b-4b97-a84e-5cea4f71977a",
+            "bca50d8f-1883-46d3-9e7c-7cb454aa2b53",
+            "284e3e7a-49d5-44eb-8924-4df2283ef103"
+          ]
+        },
+        {
+          "channel_rmse_pp": [
+            0.6534178321904666,
+            0.3904106290448119,
+            0.3832197952434826
+          ],
+          "converged": true,
+          "held_overlay_mm": 0.24,
+          "held_record_ids": [
+            "620779ec-49d7-47e6-ab5b-ba56da1be185",
+            "a9b33156-0644-4a3c-8212-e6520ec415a6"
+          ],
+          "max_abs_error_pp": 0.7798913740971543,
+          "max_delta_e00": 1.4327935319095209,
+          "mean_delta_e00": 0.9578711823426729,
+          "predicted_percent_xyz": [
+            [
+              33.71945662590284,
+              16.693564661005432,
+              3.512057511313426
+            ],
+            [
+              7.194096338798486,
+              4.347665703128413,
+              2.8698003162589663
+            ]
+          ],
+          "rmse_pp": 0.49201379864190503,
+          "training_record_ids": [
+            "8707159f-fc7f-48c5-b0e2-5e8bb40eadc9",
+            "879ef77e-49c4-436f-8e17-f4bf9dbb0b8b",
+            "4fa78ceb-9e40-4f94-8d82-dad419b2ac5b",
+            "0a805dce-8545-4ee5-a501-a7908c80235c",
+            "97db2d39-30fc-46cf-88d9-6a9474854cfd",
+            "d5c44fac-1102-47e8-a006-4e365df66003",
+            "0b73a598-94a6-4f2b-b730-cd0ce64b2c9c",
+            "b714b885-ecb8-4e73-a61c-d1a8c22d8531",
+            "09da90b5-ccbe-427c-8262-38d7dbb8ab9d",
+            "3a8f1d31-472b-4b97-a84e-5cea4f71977a",
+            "bca50d8f-1883-46d3-9e7c-7cb454aa2b53",
+            "284e3e7a-49d5-44eb-8924-4df2283ef103"
+          ]
+        },
+        {
+          "channel_rmse_pp": [
+            0.6949143846679594,
+            0.3901443488980256,
+            0.16642549414919267
+          ],
+          "converged": true,
+          "held_overlay_mm": 0.32,
+          "held_record_ids": [
+            "4fa78ceb-9e40-4f94-8d82-dad419b2ac5b",
+            "09da90b5-ccbe-427c-8262-38d7dbb8ab9d"
+          ],
+          "max_abs_error_pp": 0.9808602055978533,
+          "max_delta_e00": 0.7223460934299921,
+          "mean_delta_e00": 0.6390323314023311,
+          "predicted_percent_xyz": [
+            [
+              30.682473794402146,
+              14.80660444408018,
+              3.023952881601135
+            ],
+            [
+              8.979665917149402,
+              5.164356432830168,
+              2.877975158856189
+            ]
+          ],
+          "rmse_pp": 0.47004115426145254,
+          "training_record_ids": [
+            "8707159f-fc7f-48c5-b0e2-5e8bb40eadc9",
+            "879ef77e-49c4-436f-8e17-f4bf9dbb0b8b",
+            "620779ec-49d7-47e6-ab5b-ba56da1be185",
+            "0a805dce-8545-4ee5-a501-a7908c80235c",
+            "97db2d39-30fc-46cf-88d9-6a9474854cfd",
+            "d5c44fac-1102-47e8-a006-4e365df66003",
+            "0b73a598-94a6-4f2b-b730-cd0ce64b2c9c",
+            "b714b885-ecb8-4e73-a61c-d1a8c22d8531",
+            "a9b33156-0644-4a3c-8212-e6520ec415a6",
+            "3a8f1d31-472b-4b97-a84e-5cea4f71977a",
+            "bca50d8f-1883-46d3-9e7c-7cb454aa2b53",
+            "284e3e7a-49d5-44eb-8924-4df2283ef103"
+          ]
+        },
+        {
+          "channel_rmse_pp": [
+            0.34021502033477696,
+            0.29889019637679887,
+            0.29656270090505826
+          ],
+          "converged": true,
+          "held_overlay_mm": 0.64,
+          "held_record_ids": [
+            "0a805dce-8545-4ee5-a501-a7908c80235c",
+            "3a8f1d31-472b-4b97-a84e-5cea4f71977a"
+          ],
+          "max_abs_error_pp": 0.47862517812248484,
+          "max_delta_e00": 0.9757965935690601,
+          "mean_delta_e00": 0.7865148549413554,
+          "predicted_percent_xyz": [
+            [
+              25.488547821877514,
+              12.04238069629753,
+              2.8996080382820186
+            ],
+            [
+              13.795402574569986,
+              7.2727334229104805,
+              2.8975258751516697
+            ]
+          ],
+          "rmse_pp": 0.31253322229786346,
+          "training_record_ids": [
+            "8707159f-fc7f-48c5-b0e2-5e8bb40eadc9",
+            "879ef77e-49c4-436f-8e17-f4bf9dbb0b8b",
+            "620779ec-49d7-47e6-ab5b-ba56da1be185",
+            "4fa78ceb-9e40-4f94-8d82-dad419b2ac5b",
+            "97db2d39-30fc-46cf-88d9-6a9474854cfd",
+            "d5c44fac-1102-47e8-a006-4e365df66003",
+            "0b73a598-94a6-4f2b-b730-cd0ce64b2c9c",
+            "b714b885-ecb8-4e73-a61c-d1a8c22d8531",
+            "a9b33156-0644-4a3c-8212-e6520ec415a6",
+            "09da90b5-ccbe-427c-8262-38d7dbb8ab9d",
+            "bca50d8f-1883-46d3-9e7c-7cb454aa2b53",
+            "284e3e7a-49d5-44eb-8924-4df2283ef103"
+          ]
+        },
+        {
+          "channel_rmse_pp": [
+            0.5307112647505091,
+            0.3172446620211814,
+            0.31353513893229645
+          ],
+          "converged": true,
+          "held_overlay_mm": 1.28,
+          "held_record_ids": [
+            "d5c44fac-1102-47e8-a006-4e365df66003",
+            "284e3e7a-49d5-44eb-8924-4df2283ef103"
+          ],
+          "max_abs_error_pp": 0.6744403039078328,
+          "max_delta_e00": 0.9878496778352197,
+          "mean_delta_e00": 0.7647829377271349,
+          "predicted_percent_xyz": [
+            [
+              22.722065303907833,
+              10.80802426201883,
+              2.945484822445526
+            ],
+            [
+              18.223117031779253,
+              9.081696428206534,
+              2.9451469480388894
+            ]
+          ],
+          "rmse_pp": 0.40025113177408717,
+          "training_record_ids": [
+            "8707159f-fc7f-48c5-b0e2-5e8bb40eadc9",
+            "879ef77e-49c4-436f-8e17-f4bf9dbb0b8b",
+            "620779ec-49d7-47e6-ab5b-ba56da1be185",
+            "4fa78ceb-9e40-4f94-8d82-dad419b2ac5b",
+            "0a805dce-8545-4ee5-a501-a7908c80235c",
+            "97db2d39-30fc-46cf-88d9-6a9474854cfd",
+            "0b73a598-94a6-4f2b-b730-cd0ce64b2c9c",
+            "b714b885-ecb8-4e73-a61c-d1a8c22d8531",
+            "a9b33156-0644-4a3c-8212-e6520ec415a6",
+            "09da90b5-ccbe-427c-8262-38d7dbb8ab9d",
+            "3a8f1d31-472b-4b97-a84e-5cea4f71977a",
+            "bca50d8f-1883-46d3-9e7c-7cb454aa2b53"
+          ]
+        },
+        {
+          "channel_rmse_pp": [
+            0.24740759694436665,
+            0.4480906691619612,
+            0.7169516346190556
+          ],
+          "converged": true,
+          "held_overlay_mm": 2.0,
+          "held_record_ids": [
+            "97db2d39-30fc-46cf-88d9-6a9474854cfd",
+            "bca50d8f-1883-46d3-9e7c-7cb454aa2b53"
+          ],
+          "max_abs_error_pp": 0.8497072461648969,
+          "max_delta_e00": 1.8177657766093107,
+          "mean_delta_e00": 1.5212967454939281,
+          "predicted_percent_xyz": [
+            [
+              21.72523194212486,
+              10.325392039163424,
+              2.763377753835103
+            ],
+            [
+              19.921563365937143,
+              9.652216475267299,
+              2.7632919908309574
+            ]
+          ],
+          "rmse_pp": 0.5085978808445615,
+          "training_record_ids": [
+            "8707159f-fc7f-48c5-b0e2-5e8bb40eadc9",
+            "879ef77e-49c4-436f-8e17-f4bf9dbb0b8b",
+            "620779ec-49d7-47e6-ab5b-ba56da1be185",
+            "4fa78ceb-9e40-4f94-8d82-dad419b2ac5b",
+            "0a805dce-8545-4ee5-a501-a7908c80235c",
+            "d5c44fac-1102-47e8-a006-4e365df66003",
+            "0b73a598-94a6-4f2b-b730-cd0ce64b2c9c",
+            "b714b885-ecb8-4e73-a61c-d1a8c22d8531",
+            "a9b33156-0644-4a3c-8212-e6520ec415a6",
+            "09da90b5-ccbe-427c-8262-38d7dbb8ab9d",
+            "3a8f1d31-472b-4b97-a84e-5cea4f71977a",
+            "284e3e7a-49d5-44eb-8924-4df2283ef103"
+          ]
+        }
+      ],
+      "max_abs_error_pp": 2.351431609669028,
+      "max_delta_e00": 1.8177657766093107,
+      "mean_delta_e00": 0.9462747241466695,
+      "reference_fixed": true,
+      "rmse_pp": 0.5745964578334453,
+      "whole_thickness_paired": true
     },
     "dataset_id": "78e5b6bc-232a-465a-bc7d-7cf86e0b2a3f",
     "dataset_revision": 76,
     "estimated_rgb": [
-      186,
+      184,
       0,
       43
     ],
     "estimated_xyz": [
-      0.21429064779292145,
-      0.10071847879427112,
-      0.02875006938874384
+      0.21077118300450523,
+      0.10140698033551951,
+      0.028908572311697647
     ],
-    "fit_mode": "material",
     "input_hash": "521dfbfa07118c57cac8110287096133a7c45dc7d27d9f928603a649f2aeb256",
     "kind": "lumina_box_backed_gradient_material_fit",
     "material_kind": "color",
     "material_symbol": "R",
-    "optical_model_id": "backed_gradient_spectral_four_flux_smooth/v3",
+    "material_type": "PETG",
+    "max_abs_error_pp": 1.4530600982564366,
+    "max_delta_e00": 1.5093766830219963,
+    "mean_delta_e00": 0.8056963941144456,
+    "name": "PETG红色",
+    "notes": "",
+    "objective_id": "backed_gradient_six_stream_xyz_lab_t_smooth/v4",
+    "optical_model_id": "backed_gradient_spectral_six_stream/v4",
     "reference": {
       "anchors": {
         "K": [
@@ -64,17 +403,1871 @@
       },
       "black": {
         "coefficients": [
-          1.838264269605024,
-          2.5988429096976846,
-          3.9999999999999996,
-          0.9799999999185977
+          2.126790626564402,
+          0.9109039786288688,
+          -1.1762082507971172e-07,
+          1.4751886226696582,
+          0.24871627182949033
         ],
         "kind": "black"
       },
-      "model_id": "backed_gradient_spectral_four_flux_smooth/v3",
-      "reference_id": "3bd3d992e2fa23e015c0b8da8255c0b82199fc84a5f51ef53f20d28d0d48cfca",
+      "model_id": "backed_gradient_spectral_six_stream/v4",
+      "reference_id": "48d64b65b845bdbe8dc667cf28e5bf6168eb02c95a06a83d3ccd05e8e3149f72",
       "schema_version": "1.0",
       "source": {
+        "backing_id": "78e5b6bc-232a-465a-bc7d-7cf86e0b2a3f",
+        "backing_samples": [
+          {
+            "backing": "K",
+            "backing_mm": 2.92,
+            "capture_context": {
+              "batch": "",
+              "brand": "KYNIX",
+              "calibration_context": {
+                "black_reference_material": "K",
+                "black_reference_mm": 3.0,
+                "diffuser_removed": true,
+                "white_reference_mm": 3.0
+              },
+              "dataset_revision": 46,
+              "material_type": "PETG",
+              "materials": {
+                "B": "B",
+                "C": "C",
+                "G": "G",
+                "K": "K",
+                "M": "M",
+                "R": "R",
+                "W": "W",
+                "Y": "Y"
+              },
+              "observation_face": "bed_contact",
+              "original_received_at": "2026-10-07T05:03:55.358Z"
+            },
+            "capture_id": "3d28290a-3cc5-4544-aae6-5f18e1b250ed",
+            "created_at": "2026-10-07T05:03:55.366631+00:00",
+            "dataset_id": "78e5b6bc-232a-465a-bc7d-7cf86e0b2a3f",
+            "device_measurement": {
+              "measurement_id": "1cdbd42d2a58-92375535-14",
+              "mode": "auto",
+              "protocol": "lumina-box",
+              "reflectance_xyz": [
+                9.014724,
+                9.316272,
+                11.94831
+              ],
+              "thickness_mm": 0.08,
+              "thickness_schedule_id": "backed_gradient_7/v1",
+              "transmittance_xyz": [
+                0.00069,
+                0.000797,
+                0.000678
+              ],
+              "type": "measurement",
+              "version": 2
+            },
+            "material_symbol": "W",
+            "measurement_id": "1cdbd42d2a58-92375535-14",
+            "notes": "",
+            "overlay_mm": 0.08,
+            "received_at": "2026-10-07T05:03:55.358Z",
+            "record_id": "9611c19d-f46c-457c-9f28-2ac96bfb6016",
+            "reflectance_percent_xyz": [
+              9.014724,
+              9.316272,
+              11.94831
+            ],
+            "sample_name": "",
+            "sample_role": "coated",
+            "selected": true,
+            "source": "device",
+            "total_mm": 3.0
+          },
+          {
+            "backing": "K",
+            "backing_mm": 2.84,
+            "capture_context": {
+              "batch": "",
+              "brand": "KYNIX",
+              "calibration_context": {
+                "black_reference_material": "K",
+                "black_reference_mm": 3.0,
+                "diffuser_removed": true,
+                "white_reference_mm": 3.0
+              },
+              "dataset_revision": 47,
+              "material_type": "PETG",
+              "materials": {
+                "B": "B",
+                "C": "C",
+                "G": "G",
+                "K": "K",
+                "M": "M",
+                "R": "R",
+                "W": "W",
+                "Y": "Y"
+              },
+              "observation_face": "bed_contact",
+              "original_received_at": "2026-10-07T05:04:55.860Z"
+            },
+            "capture_id": "3d28290a-3cc5-4544-aae6-5f18e1b250ed",
+            "created_at": "2026-10-07T05:04:55.867563+00:00",
+            "dataset_id": "78e5b6bc-232a-465a-bc7d-7cf86e0b2a3f",
+            "device_measurement": {
+              "measurement_id": "1cdbd42d2a58-92375535-15",
+              "mode": "auto",
+              "protocol": "lumina-box",
+              "reflectance_xyz": [
+                20.272497,
+                20.941214,
+                25.83935
+              ],
+              "thickness_mm": 0.16,
+              "thickness_schedule_id": "backed_gradient_7/v1",
+              "transmittance_xyz": [
+                0.001281,
+                0.001377,
+                0.001252
+              ],
+              "type": "measurement",
+              "version": 2
+            },
+            "material_symbol": "W",
+            "measurement_id": "1cdbd42d2a58-92375535-15",
+            "notes": "",
+            "overlay_mm": 0.16,
+            "received_at": "2026-10-07T05:04:55.860Z",
+            "record_id": "8fe76fa9-0695-4773-a3b5-3be8b703ea23",
+            "reflectance_percent_xyz": [
+              20.272497,
+              20.941214,
+              25.83935
+            ],
+            "sample_name": "",
+            "sample_role": "coated",
+            "selected": true,
+            "source": "device",
+            "total_mm": 3.0
+          },
+          {
+            "backing": "K",
+            "backing_mm": 2.76,
+            "capture_context": {
+              "batch": "",
+              "brand": "KYNIX",
+              "calibration_context": {
+                "black_reference_material": "K",
+                "black_reference_mm": 3.0,
+                "diffuser_removed": true,
+                "white_reference_mm": 3.0
+              },
+              "dataset_revision": 48,
+              "material_type": "PETG",
+              "materials": {
+                "B": "B",
+                "C": "C",
+                "G": "G",
+                "K": "K",
+                "M": "M",
+                "R": "R",
+                "W": "W",
+                "Y": "Y"
+              },
+              "observation_face": "bed_contact",
+              "original_received_at": "2026-10-07T05:05:24.478Z"
+            },
+            "capture_id": "3d28290a-3cc5-4544-aae6-5f18e1b250ed",
+            "created_at": "2026-10-07T05:05:24.488812+00:00",
+            "dataset_id": "78e5b6bc-232a-465a-bc7d-7cf86e0b2a3f",
+            "device_measurement": {
+              "measurement_id": "1cdbd42d2a58-92375535-16",
+              "mode": "auto",
+              "protocol": "lumina-box",
+              "reflectance_xyz": [
+                30.774372,
+                31.828447,
+                37.714931
+              ],
+              "thickness_mm": 0.24,
+              "thickness_schedule_id": "backed_gradient_7/v1",
+              "transmittance_xyz": [
+                0.00182,
+                0.001996,
+                0.001742
+              ],
+              "type": "measurement",
+              "version": 2
+            },
+            "material_symbol": "W",
+            "measurement_id": "1cdbd42d2a58-92375535-16",
+            "notes": "",
+            "overlay_mm": 0.24,
+            "received_at": "2026-10-07T05:05:24.478Z",
+            "record_id": "575800bc-8106-4dd2-b0c5-d9781b2357e1",
+            "reflectance_percent_xyz": [
+              30.774372,
+              31.828447,
+              37.714931
+            ],
+            "sample_name": "",
+            "sample_role": "coated",
+            "selected": true,
+            "source": "device",
+            "total_mm": 3.0
+          },
+          {
+            "backing": "K",
+            "backing_mm": 2.68,
+            "capture_context": {
+              "batch": "",
+              "brand": "KYNIX",
+              "calibration_context": {
+                "black_reference_material": "K",
+                "black_reference_mm": 3.0,
+                "diffuser_removed": true,
+                "white_reference_mm": 3.0
+              },
+              "dataset_revision": 49,
+              "material_type": "PETG",
+              "materials": {
+                "B": "B",
+                "C": "C",
+                "G": "G",
+                "K": "K",
+                "M": "M",
+                "R": "R",
+                "W": "W",
+                "Y": "Y"
+              },
+              "observation_face": "bed_contact",
+              "original_received_at": "2026-10-07T05:05:59.739Z"
+            },
+            "capture_id": "3d28290a-3cc5-4544-aae6-5f18e1b250ed",
+            "created_at": "2026-10-07T05:05:59.749358+00:00",
+            "dataset_id": "78e5b6bc-232a-465a-bc7d-7cf86e0b2a3f",
+            "device_measurement": {
+              "measurement_id": "1cdbd42d2a58-92375535-17",
+              "mode": "auto",
+              "protocol": "lumina-box",
+              "reflectance_xyz": [
+                38.259335,
+                39.221447,
+                45.789677
+              ],
+              "thickness_mm": 0.32,
+              "thickness_schedule_id": "backed_gradient_7/v1",
+              "transmittance_xyz": [
+                0.002172,
+                0.002397,
+                0.002045
+              ],
+              "type": "measurement",
+              "version": 2
+            },
+            "material_symbol": "W",
+            "measurement_id": "1cdbd42d2a58-92375535-17",
+            "notes": "",
+            "overlay_mm": 0.32,
+            "received_at": "2026-10-07T05:05:59.739Z",
+            "record_id": "a54d4edd-35e0-43c3-ae7d-626232fcdcf0",
+            "reflectance_percent_xyz": [
+              38.259335,
+              39.221447,
+              45.789677
+            ],
+            "sample_name": "",
+            "sample_role": "coated",
+            "selected": true,
+            "source": "device",
+            "total_mm": 3.0
+          },
+          {
+            "backing": "K",
+            "backing_mm": 2.36,
+            "capture_context": {
+              "batch": "",
+              "brand": "KYNIX",
+              "calibration_context": {
+                "black_reference_material": "K",
+                "black_reference_mm": 3.0,
+                "diffuser_removed": true,
+                "white_reference_mm": 3.0
+              },
+              "dataset_revision": 50,
+              "material_type": "PETG",
+              "materials": {
+                "B": "B",
+                "C": "C",
+                "G": "G",
+                "K": "K",
+                "M": "M",
+                "R": "R",
+                "W": "W",
+                "Y": "Y"
+              },
+              "observation_face": "bed_contact",
+              "original_received_at": "2026-10-07T05:06:55.740Z"
+            },
+            "capture_id": "3d28290a-3cc5-4544-aae6-5f18e1b250ed",
+            "created_at": "2026-10-07T05:06:55.748791+00:00",
+            "dataset_id": "78e5b6bc-232a-465a-bc7d-7cf86e0b2a3f",
+            "device_measurement": {
+              "measurement_id": "1cdbd42d2a58-92375535-18",
+              "mode": "auto",
+              "protocol": "lumina-box",
+              "reflectance_xyz": [
+                62.362999,
+                63.443668,
+                69.685402
+              ],
+              "thickness_mm": 0.64,
+              "thickness_schedule_id": "backed_gradient_7/v1",
+              "transmittance_xyz": [
+                0.003411,
+                0.003651,
+                0.003185
+              ],
+              "type": "measurement",
+              "version": 2
+            },
+            "material_symbol": "W",
+            "measurement_id": "1cdbd42d2a58-92375535-18",
+            "notes": "",
+            "overlay_mm": 0.64,
+            "received_at": "2026-10-07T05:06:55.740Z",
+            "record_id": "a2dc6728-4329-45ea-9951-c5ce5a9a28bb",
+            "reflectance_percent_xyz": [
+              62.362999,
+              63.443668,
+              69.685402
+            ],
+            "sample_name": "",
+            "sample_role": "coated",
+            "selected": true,
+            "source": "device",
+            "total_mm": 3.0
+          },
+          {
+            "backing": "K",
+            "backing_mm": 1.72,
+            "capture_context": {
+              "batch": "",
+              "brand": "KYNIX",
+              "calibration_context": {
+                "black_reference_material": "K",
+                "black_reference_mm": 3.0,
+                "diffuser_removed": true,
+                "white_reference_mm": 3.0
+              },
+              "dataset_revision": 51,
+              "material_type": "PETG",
+              "materials": {
+                "B": "B",
+                "C": "C",
+                "G": "G",
+                "K": "K",
+                "M": "M",
+                "R": "R",
+                "W": "W",
+                "Y": "Y"
+              },
+              "observation_face": "bed_contact",
+              "original_received_at": "2026-10-07T05:07:26.487Z"
+            },
+            "capture_id": "3d28290a-3cc5-4544-aae6-5f18e1b250ed",
+            "created_at": "2026-10-07T05:07:26.495020+00:00",
+            "dataset_id": "78e5b6bc-232a-465a-bc7d-7cf86e0b2a3f",
+            "device_measurement": {
+              "measurement_id": "1cdbd42d2a58-92375535-19",
+              "mode": "auto",
+              "protocol": "lumina-box",
+              "reflectance_xyz": [
+                80.700623,
+                81.396301,
+                85.336586
+              ],
+              "thickness_mm": 1.28,
+              "thickness_schedule_id": "backed_gradient_7/v1",
+              "transmittance_xyz": [
+                0.004458,
+                0.004653,
+                0.003932
+              ],
+              "type": "measurement",
+              "version": 2
+            },
+            "material_symbol": "W",
+            "measurement_id": "1cdbd42d2a58-92375535-19",
+            "notes": "",
+            "overlay_mm": 1.28,
+            "received_at": "2026-10-07T05:07:26.487Z",
+            "record_id": "26ec9368-0b43-45f2-acda-67ab3d0436ba",
+            "reflectance_percent_xyz": [
+              80.700623,
+              81.396301,
+              85.336586
+            ],
+            "sample_name": "",
+            "sample_role": "coated",
+            "selected": true,
+            "source": "device",
+            "total_mm": 3.0
+          },
+          {
+            "backing": "K",
+            "backing_mm": 1.0,
+            "capture_context": {
+              "batch": "",
+              "brand": "KYNIX",
+              "calibration_context": {
+                "black_reference_material": "K",
+                "black_reference_mm": 3.0,
+                "diffuser_removed": true,
+                "white_reference_mm": 3.0
+              },
+              "dataset_revision": 52,
+              "material_type": "PETG",
+              "materials": {
+                "B": "B",
+                "C": "C",
+                "G": "G",
+                "K": "K",
+                "M": "M",
+                "R": "R",
+                "W": "W",
+                "Y": "Y"
+              },
+              "observation_face": "bed_contact",
+              "original_received_at": "2026-10-07T05:07:59.674Z"
+            },
+            "capture_id": "3d28290a-3cc5-4544-aae6-5f18e1b250ed",
+            "created_at": "2026-10-07T05:07:59.683371+00:00",
+            "dataset_id": "78e5b6bc-232a-465a-bc7d-7cf86e0b2a3f",
+            "device_measurement": {
+              "measurement_id": "1cdbd42d2a58-92375535-20",
+              "mode": "auto",
+              "protocol": "lumina-box",
+              "reflectance_xyz": [
+                89.594795,
+                89.752739,
+                92.391243
+              ],
+              "thickness_mm": 2,
+              "thickness_schedule_id": "backed_gradient_7/v1",
+              "transmittance_xyz": [
+                0.006616,
+                0.006299,
+                0.004371
+              ],
+              "type": "measurement",
+              "version": 2
+            },
+            "material_symbol": "W",
+            "measurement_id": "1cdbd42d2a58-92375535-20",
+            "notes": "",
+            "overlay_mm": 2.0,
+            "received_at": "2026-10-07T05:07:59.674Z",
+            "record_id": "ee5918ce-4f74-4cd6-8cc5-9553a25e03e0",
+            "reflectance_percent_xyz": [
+              89.594795,
+              89.752739,
+              92.391243
+            ],
+            "sample_name": "",
+            "sample_role": "coated",
+            "selected": true,
+            "source": "device",
+            "total_mm": 3.0
+          },
+          {
+            "backing": "W",
+            "backing_mm": 2.92,
+            "capture_context": {
+              "batch": "",
+              "brand": "KYNIX",
+              "calibration_context": {
+                "black_reference_material": "K",
+                "black_reference_mm": 3.0,
+                "diffuser_removed": true,
+                "white_reference_mm": 3.0
+              },
+              "dataset_revision": 53,
+              "material_type": "PETG",
+              "materials": {
+                "B": "B",
+                "C": "C",
+                "G": "G",
+                "K": "K",
+                "M": "M",
+                "R": "R",
+                "W": "W",
+                "Y": "Y"
+              },
+              "observation_face": "bed_contact",
+              "original_received_at": "2026-10-07T05:09:17.898Z"
+            },
+            "capture_id": "d2f88f15-8eee-4a0e-8ac7-9fc67515dee5",
+            "created_at": "2026-10-07T05:09:17.906755+00:00",
+            "dataset_id": "78e5b6bc-232a-465a-bc7d-7cf86e0b2a3f",
+            "device_measurement": {
+              "measurement_id": "1cdbd42d2a58-92375535-21",
+              "mode": "auto",
+              "protocol": "lumina-box",
+              "reflectance_xyz": [
+                96.485611,
+                96.166199,
+                96.911392
+              ],
+              "thickness_mm": 0.08,
+              "thickness_schedule_id": "backed_gradient_7/v1",
+              "transmittance_xyz": [
+                10.24461,
+                9.618114,
+                5.702766
+              ],
+              "type": "measurement",
+              "version": 2
+            },
+            "material_symbol": "W",
+            "measurement_id": "1cdbd42d2a58-92375535-21",
+            "notes": "",
+            "overlay_mm": 0.08,
+            "received_at": "2026-10-07T05:09:17.898Z",
+            "record_id": "8dc1967f-179d-4f11-b76e-5e85d2808c49",
+            "reflectance_percent_xyz": [
+              96.485611,
+              96.166199,
+              96.911392
+            ],
+            "sample_name": "",
+            "sample_role": "coated",
+            "selected": true,
+            "source": "device",
+            "total_mm": 3.0
+          },
+          {
+            "backing": "W",
+            "backing_mm": 2.84,
+            "capture_context": {
+              "batch": "",
+              "brand": "KYNIX",
+              "calibration_context": {
+                "black_reference_material": "K",
+                "black_reference_mm": 3.0,
+                "diffuser_removed": true,
+                "white_reference_mm": 3.0
+              },
+              "dataset_revision": 54,
+              "material_type": "PETG",
+              "materials": {
+                "B": "B",
+                "C": "C",
+                "G": "G",
+                "K": "K",
+                "M": "M",
+                "R": "R",
+                "W": "W",
+                "Y": "Y"
+              },
+              "observation_face": "bed_contact",
+              "original_received_at": "2026-10-07T05:09:57.724Z"
+            },
+            "capture_id": "d2f88f15-8eee-4a0e-8ac7-9fc67515dee5",
+            "created_at": "2026-10-07T05:09:57.732979+00:00",
+            "dataset_id": "78e5b6bc-232a-465a-bc7d-7cf86e0b2a3f",
+            "device_measurement": {
+              "measurement_id": "1cdbd42d2a58-92375535-22",
+              "mode": "auto",
+              "protocol": "lumina-box",
+              "reflectance_xyz": [
+                96.468681,
+                96.180466,
+                96.865768
+              ],
+              "thickness_mm": 0.16,
+              "thickness_schedule_id": "backed_gradient_7/v1",
+              "transmittance_xyz": [
+                10.224912,
+                9.590693,
+                5.680923
+              ],
+              "type": "measurement",
+              "version": 2
+            },
+            "material_symbol": "W",
+            "measurement_id": "1cdbd42d2a58-92375535-22",
+            "notes": "",
+            "overlay_mm": 0.16,
+            "received_at": "2026-10-07T05:09:57.724Z",
+            "record_id": "119caddf-655c-4548-83c0-57bffd4982bd",
+            "reflectance_percent_xyz": [
+              96.468681,
+              96.180466,
+              96.865768
+            ],
+            "sample_name": "",
+            "sample_role": "coated",
+            "selected": true,
+            "source": "device",
+            "total_mm": 3.0
+          },
+          {
+            "backing": "W",
+            "backing_mm": 2.76,
+            "capture_context": {
+              "batch": "",
+              "brand": "KYNIX",
+              "calibration_context": {
+                "black_reference_material": "K",
+                "black_reference_mm": 3.0,
+                "diffuser_removed": true,
+                "white_reference_mm": 3.0
+              },
+              "dataset_revision": 55,
+              "material_type": "PETG",
+              "materials": {
+                "B": "B",
+                "C": "C",
+                "G": "G",
+                "K": "K",
+                "M": "M",
+                "R": "R",
+                "W": "W",
+                "Y": "Y"
+              },
+              "observation_face": "bed_contact",
+              "original_received_at": "2026-10-07T05:10:29.713Z"
+            },
+            "capture_id": "d2f88f15-8eee-4a0e-8ac7-9fc67515dee5",
+            "created_at": "2026-10-07T05:10:29.721664+00:00",
+            "dataset_id": "78e5b6bc-232a-465a-bc7d-7cf86e0b2a3f",
+            "device_measurement": {
+              "measurement_id": "1cdbd42d2a58-92375535-23",
+              "mode": "auto",
+              "protocol": "lumina-box",
+              "reflectance_xyz": [
+                97.08036,
+                96.789528,
+                97.370407
+              ],
+              "thickness_mm": 0.24,
+              "thickness_schedule_id": "backed_gradient_7/v1",
+              "transmittance_xyz": [
+                10.217643,
+                9.585829,
+                5.667408
+              ],
+              "type": "measurement",
+              "version": 2
+            },
+            "material_symbol": "W",
+            "measurement_id": "1cdbd42d2a58-92375535-23",
+            "notes": "",
+            "overlay_mm": 0.24,
+            "received_at": "2026-10-07T05:10:29.713Z",
+            "record_id": "3128825a-5a6b-4ee5-b94c-4344856d3162",
+            "reflectance_percent_xyz": [
+              97.08036,
+              96.789528,
+              97.370407
+            ],
+            "sample_name": "",
+            "sample_role": "coated",
+            "selected": true,
+            "source": "device",
+            "total_mm": 3.0
+          },
+          {
+            "backing": "W",
+            "backing_mm": 2.68,
+            "capture_context": {
+              "batch": "",
+              "brand": "KYNIX",
+              "calibration_context": {
+                "black_reference_material": "K",
+                "black_reference_mm": 3.0,
+                "diffuser_removed": true,
+                "white_reference_mm": 3.0
+              },
+              "dataset_revision": 56,
+              "material_type": "PETG",
+              "materials": {
+                "B": "B",
+                "C": "C",
+                "G": "G",
+                "K": "K",
+                "M": "M",
+                "R": "R",
+                "W": "W",
+                "Y": "Y"
+              },
+              "observation_face": "bed_contact",
+              "original_received_at": "2026-10-07T05:10:49.217Z"
+            },
+            "capture_id": "d2f88f15-8eee-4a0e-8ac7-9fc67515dee5",
+            "created_at": "2026-10-07T05:10:49.225982+00:00",
+            "dataset_id": "78e5b6bc-232a-465a-bc7d-7cf86e0b2a3f",
+            "device_measurement": {
+              "measurement_id": "1cdbd42d2a58-92375535-24",
+              "mode": "auto",
+              "protocol": "lumina-box",
+              "reflectance_xyz": [
+                97.035774,
+                96.724144,
+                97.33403
+              ],
+              "thickness_mm": 0.32,
+              "thickness_schedule_id": "backed_gradient_7/v1",
+              "transmittance_xyz": [
+                10.195391,
+                9.55653,
+                5.64865
+              ],
+              "type": "measurement",
+              "version": 2
+            },
+            "material_symbol": "W",
+            "measurement_id": "1cdbd42d2a58-92375535-24",
+            "notes": "",
+            "overlay_mm": 0.32,
+            "received_at": "2026-10-07T05:10:49.217Z",
+            "record_id": "4ef16663-99c6-49ac-9f0d-632aff517ab9",
+            "reflectance_percent_xyz": [
+              97.035774,
+              96.724144,
+              97.33403
+            ],
+            "sample_name": "",
+            "sample_role": "coated",
+            "selected": true,
+            "source": "device",
+            "total_mm": 3.0
+          },
+          {
+            "backing": "W",
+            "backing_mm": 2.36,
+            "capture_context": {
+              "batch": "",
+              "brand": "KYNIX",
+              "calibration_context": {
+                "black_reference_material": "K",
+                "black_reference_mm": 3.0,
+                "diffuser_removed": true,
+                "white_reference_mm": 3.0
+              },
+              "dataset_revision": 57,
+              "material_type": "PETG",
+              "materials": {
+                "B": "B",
+                "C": "C",
+                "G": "G",
+                "K": "K",
+                "M": "M",
+                "R": "R",
+                "W": "W",
+                "Y": "Y"
+              },
+              "observation_face": "bed_contact",
+              "original_received_at": "2026-10-07T05:11:01.739Z"
+            },
+            "capture_id": "d2f88f15-8eee-4a0e-8ac7-9fc67515dee5",
+            "created_at": "2026-10-07T05:11:01.748191+00:00",
+            "dataset_id": "78e5b6bc-232a-465a-bc7d-7cf86e0b2a3f",
+            "device_measurement": {
+              "measurement_id": "1cdbd42d2a58-92375535-25",
+              "mode": "auto",
+              "protocol": "lumina-box",
+              "reflectance_xyz": [
+                96.948402,
+                96.631088,
+                97.240189
+              ],
+              "thickness_mm": 0.64,
+              "thickness_schedule_id": "backed_gradient_7/v1",
+              "transmittance_xyz": [
+                10.172621,
+                9.531871,
+                5.634829
+              ],
+              "type": "measurement",
+              "version": 2
+            },
+            "material_symbol": "W",
+            "measurement_id": "1cdbd42d2a58-92375535-25",
+            "notes": "",
+            "overlay_mm": 0.64,
+            "received_at": "2026-10-07T05:11:01.739Z",
+            "record_id": "cddbb3e4-bc32-4a36-adba-fecbe1727cdf",
+            "reflectance_percent_xyz": [
+              96.948402,
+              96.631088,
+              97.240189
+            ],
+            "sample_name": "",
+            "sample_role": "coated",
+            "selected": true,
+            "source": "device",
+            "total_mm": 3.0
+          },
+          {
+            "backing": "W",
+            "backing_mm": 1.72,
+            "capture_context": {
+              "batch": "",
+              "brand": "KYNIX",
+              "calibration_context": {
+                "black_reference_material": "K",
+                "black_reference_mm": 3.0,
+                "diffuser_removed": true,
+                "white_reference_mm": 3.0
+              },
+              "dataset_revision": 58,
+              "material_type": "PETG",
+              "materials": {
+                "B": "B",
+                "C": "C",
+                "G": "G",
+                "K": "K",
+                "M": "M",
+                "R": "R",
+                "W": "W",
+                "Y": "Y"
+              },
+              "observation_face": "bed_contact",
+              "original_received_at": "2026-10-07T05:11:15.872Z"
+            },
+            "capture_id": "d2f88f15-8eee-4a0e-8ac7-9fc67515dee5",
+            "created_at": "2026-10-07T05:11:15.881108+00:00",
+            "dataset_id": "78e5b6bc-232a-465a-bc7d-7cf86e0b2a3f",
+            "device_measurement": {
+              "measurement_id": "1cdbd42d2a58-92375535-26",
+              "mode": "auto",
+              "protocol": "lumina-box",
+              "reflectance_xyz": [
+                96.865097,
+                96.513901,
+                97.16433
+              ],
+              "thickness_mm": 1.28,
+              "thickness_schedule_id": "backed_gradient_7/v1",
+              "transmittance_xyz": [
+                10.158752,
+                9.51619,
+                5.622627
+              ],
+              "type": "measurement",
+              "version": 2
+            },
+            "material_symbol": "W",
+            "measurement_id": "1cdbd42d2a58-92375535-26",
+            "notes": "",
+            "overlay_mm": 1.28,
+            "received_at": "2026-10-07T05:11:15.872Z",
+            "record_id": "b9b061fc-970c-42e3-9089-54add3a2e639",
+            "reflectance_percent_xyz": [
+              96.865097,
+              96.513901,
+              97.16433
+            ],
+            "sample_name": "",
+            "sample_role": "coated",
+            "selected": true,
+            "source": "device",
+            "total_mm": 3.0
+          },
+          {
+            "backing": "W",
+            "backing_mm": 1.0,
+            "capture_context": {
+              "batch": "",
+              "brand": "KYNIX",
+              "calibration_context": {
+                "black_reference_material": "K",
+                "black_reference_mm": 3.0,
+                "diffuser_removed": true,
+                "white_reference_mm": 3.0
+              },
+              "dataset_revision": 59,
+              "material_type": "PETG",
+              "materials": {
+                "B": "B",
+                "C": "C",
+                "G": "G",
+                "K": "K",
+                "M": "M",
+                "R": "R",
+                "W": "W",
+                "Y": "Y"
+              },
+              "observation_face": "bed_contact",
+              "original_received_at": "2026-10-07T05:11:27.911Z"
+            },
+            "capture_id": "d2f88f15-8eee-4a0e-8ac7-9fc67515dee5",
+            "created_at": "2026-10-07T05:11:27.920139+00:00",
+            "dataset_id": "78e5b6bc-232a-465a-bc7d-7cf86e0b2a3f",
+            "device_measurement": {
+              "measurement_id": "1cdbd42d2a58-92375535-27",
+              "mode": "auto",
+              "protocol": "lumina-box",
+              "reflectance_xyz": [
+                96.52108,
+                96.179825,
+                97.017029
+              ],
+              "thickness_mm": 2,
+              "thickness_schedule_id": "backed_gradient_7/v1",
+              "transmittance_xyz": [
+                10.142234,
+                9.493185,
+                5.61416
+              ],
+              "type": "measurement",
+              "version": 2
+            },
+            "material_symbol": "W",
+            "measurement_id": "1cdbd42d2a58-92375535-27",
+            "notes": "",
+            "overlay_mm": 2.0,
+            "received_at": "2026-10-07T05:11:27.911Z",
+            "record_id": "87b6a86e-373a-46c2-98e1-346aa95ec9d8",
+            "reflectance_percent_xyz": [
+              96.52108,
+              96.179825,
+              97.017029
+            ],
+            "sample_name": "",
+            "sample_role": "coated",
+            "selected": true,
+            "source": "device",
+            "total_mm": 3.0
+          },
+          {
+            "backing": "K",
+            "backing_mm": 2.92,
+            "capture_context": {
+              "batch": "",
+              "brand": "KYNIX",
+              "calibration_context": {
+                "black_reference_material": "K",
+                "black_reference_mm": 3.0,
+                "diffuser_removed": true,
+                "white_reference_mm": 3.0
+              },
+              "dataset_revision": 60,
+              "material_type": "PETG",
+              "materials": {
+                "B": "B",
+                "C": "C",
+                "G": "G",
+                "K": "K",
+                "M": "M",
+                "R": "R",
+                "W": "W",
+                "Y": "Y"
+              },
+              "observation_face": "bed_contact",
+              "original_received_at": "2026-10-07T05:12:40.368Z"
+            },
+            "capture_id": "091c281b-18c8-4d05-adb3-40b14f183ee4",
+            "created_at": "2026-10-07T05:12:40.377942+00:00",
+            "dataset_id": "78e5b6bc-232a-465a-bc7d-7cf86e0b2a3f",
+            "device_measurement": {
+              "measurement_id": "1cdbd42d2a58-92375535-28",
+              "mode": "auto",
+              "protocol": "lumina-box",
+              "reflectance_xyz": [
+                0,
+                0,
+                0
+              ],
+              "thickness_mm": 0.08,
+              "thickness_schedule_id": "backed_gradient_7/v1",
+              "transmittance_xyz": [
+                0.000252,
+                0.000308,
+                0.000131
+              ],
+              "type": "measurement",
+              "version": 2
+            },
+            "material_symbol": "K",
+            "measurement_id": "1cdbd42d2a58-92375535-28",
+            "notes": "",
+            "overlay_mm": 0.08,
+            "received_at": "2026-10-07T05:12:40.368Z",
+            "record_id": "00d4a426-1a11-4ebc-8d9f-6c1073b929a3",
+            "reflectance_percent_xyz": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "sample_name": "",
+            "sample_role": "coated",
+            "selected": true,
+            "source": "device",
+            "total_mm": 3.0
+          },
+          {
+            "backing": "K",
+            "backing_mm": 2.84,
+            "capture_context": {
+              "batch": "",
+              "brand": "KYNIX",
+              "calibration_context": {
+                "black_reference_material": "K",
+                "black_reference_mm": 3.0,
+                "diffuser_removed": true,
+                "white_reference_mm": 3.0
+              },
+              "dataset_revision": 61,
+              "material_type": "PETG",
+              "materials": {
+                "B": "B",
+                "C": "C",
+                "G": "G",
+                "K": "K",
+                "M": "M",
+                "R": "R",
+                "W": "W",
+                "Y": "Y"
+              },
+              "observation_face": "bed_contact",
+              "original_received_at": "2026-10-07T05:12:53.190Z"
+            },
+            "capture_id": "091c281b-18c8-4d05-adb3-40b14f183ee4",
+            "created_at": "2026-10-07T05:12:53.198455+00:00",
+            "dataset_id": "78e5b6bc-232a-465a-bc7d-7cf86e0b2a3f",
+            "device_measurement": {
+              "measurement_id": "1cdbd42d2a58-92375535-29",
+              "mode": "auto",
+              "protocol": "lumina-box",
+              "reflectance_xyz": [
+                0,
+                0,
+                0
+              ],
+              "thickness_mm": 0.16,
+              "thickness_schedule_id": "backed_gradient_7/v1",
+              "transmittance_xyz": [
+                0.000228,
+                0.000322,
+                7.8e-05
+              ],
+              "type": "measurement",
+              "version": 2
+            },
+            "material_symbol": "K",
+            "measurement_id": "1cdbd42d2a58-92375535-29",
+            "notes": "",
+            "overlay_mm": 0.16,
+            "received_at": "2026-10-07T05:12:53.190Z",
+            "record_id": "7ed57128-4abf-448c-8a4e-1edfe9ee7574",
+            "reflectance_percent_xyz": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "sample_name": "",
+            "sample_role": "coated",
+            "selected": true,
+            "source": "device",
+            "total_mm": 3.0
+          },
+          {
+            "backing": "K",
+            "backing_mm": 2.76,
+            "capture_context": {
+              "batch": "",
+              "brand": "KYNIX",
+              "calibration_context": {
+                "black_reference_material": "K",
+                "black_reference_mm": 3.0,
+                "diffuser_removed": true,
+                "white_reference_mm": 3.0
+              },
+              "dataset_revision": 62,
+              "material_type": "PETG",
+              "materials": {
+                "B": "B",
+                "C": "C",
+                "G": "G",
+                "K": "K",
+                "M": "M",
+                "R": "R",
+                "W": "W",
+                "Y": "Y"
+              },
+              "observation_face": "bed_contact",
+              "original_received_at": "2026-10-07T05:13:04.842Z"
+            },
+            "capture_id": "091c281b-18c8-4d05-adb3-40b14f183ee4",
+            "created_at": "2026-10-07T05:13:04.850205+00:00",
+            "dataset_id": "78e5b6bc-232a-465a-bc7d-7cf86e0b2a3f",
+            "device_measurement": {
+              "measurement_id": "1cdbd42d2a58-92375535-30",
+              "mode": "auto",
+              "protocol": "lumina-box",
+              "reflectance_xyz": [
+                0.013953,
+                0,
+                0
+              ],
+              "thickness_mm": 0.24,
+              "thickness_schedule_id": "backed_gradient_7/v1",
+              "transmittance_xyz": [
+                0.000273,
+                0.000318,
+                5.4e-05
+              ],
+              "type": "measurement",
+              "version": 2
+            },
+            "material_symbol": "K",
+            "measurement_id": "1cdbd42d2a58-92375535-30",
+            "notes": "",
+            "overlay_mm": 0.24,
+            "received_at": "2026-10-07T05:13:04.842Z",
+            "record_id": "0bec4614-2544-42a3-b1c3-19e724dbbcac",
+            "reflectance_percent_xyz": [
+              0.013953,
+              0.0,
+              0.0
+            ],
+            "sample_name": "",
+            "sample_role": "coated",
+            "selected": true,
+            "source": "device",
+            "total_mm": 3.0
+          },
+          {
+            "backing": "K",
+            "backing_mm": 2.68,
+            "capture_context": {
+              "batch": "",
+              "brand": "KYNIX",
+              "calibration_context": {
+                "black_reference_material": "K",
+                "black_reference_mm": 3.0,
+                "diffuser_removed": true,
+                "white_reference_mm": 3.0
+              },
+              "dataset_revision": 63,
+              "material_type": "PETG",
+              "materials": {
+                "B": "B",
+                "C": "C",
+                "G": "G",
+                "K": "K",
+                "M": "M",
+                "R": "R",
+                "W": "W",
+                "Y": "Y"
+              },
+              "observation_face": "bed_contact",
+              "original_received_at": "2026-10-07T05:13:24.418Z"
+            },
+            "capture_id": "091c281b-18c8-4d05-adb3-40b14f183ee4",
+            "created_at": "2026-10-07T05:13:24.440431+00:00",
+            "dataset_id": "78e5b6bc-232a-465a-bc7d-7cf86e0b2a3f",
+            "device_measurement": {
+              "measurement_id": "1cdbd42d2a58-92375535-31",
+              "mode": "auto",
+              "protocol": "lumina-box",
+              "reflectance_xyz": [
+                0.043185,
+                0.023034,
+                0.011932
+              ],
+              "thickness_mm": 0.32,
+              "thickness_schedule_id": "backed_gradient_7/v1",
+              "transmittance_xyz": [
+                0.000222,
+                0.000297,
+                0.000105
+              ],
+              "type": "measurement",
+              "version": 2
+            },
+            "material_symbol": "K",
+            "measurement_id": "1cdbd42d2a58-92375535-31",
+            "notes": "",
+            "overlay_mm": 0.32,
+            "received_at": "2026-10-07T05:13:24.418Z",
+            "record_id": "64fa7359-8d01-4374-a067-93d841a30f23",
+            "reflectance_percent_xyz": [
+              0.043185,
+              0.023034,
+              0.011932
+            ],
+            "sample_name": "",
+            "sample_role": "coated",
+            "selected": true,
+            "source": "device",
+            "total_mm": 3.0
+          },
+          {
+            "backing": "K",
+            "backing_mm": 2.36,
+            "capture_context": {
+              "batch": "",
+              "brand": "KYNIX",
+              "calibration_context": {
+                "black_reference_material": "K",
+                "black_reference_mm": 3.0,
+                "diffuser_removed": true,
+                "white_reference_mm": 3.0
+              },
+              "dataset_revision": 64,
+              "material_type": "PETG",
+              "materials": {
+                "B": "B",
+                "C": "C",
+                "G": "G",
+                "K": "K",
+                "M": "M",
+                "R": "R",
+                "W": "W",
+                "Y": "Y"
+              },
+              "observation_face": "bed_contact",
+              "original_received_at": "2026-10-07T05:13:36.016Z"
+            },
+            "capture_id": "091c281b-18c8-4d05-adb3-40b14f183ee4",
+            "created_at": "2026-10-07T05:13:36.024567+00:00",
+            "dataset_id": "78e5b6bc-232a-465a-bc7d-7cf86e0b2a3f",
+            "device_measurement": {
+              "measurement_id": "1cdbd42d2a58-92375535-32",
+              "mode": "auto",
+              "protocol": "lumina-box",
+              "reflectance_xyz": [
+                0.050247,
+                0.028791,
+                0.022116
+              ],
+              "thickness_mm": 0.64,
+              "thickness_schedule_id": "backed_gradient_7/v1",
+              "transmittance_xyz": [
+                0.000273,
+                0.000331,
+                0.000207
+              ],
+              "type": "measurement",
+              "version": 2
+            },
+            "material_symbol": "K",
+            "measurement_id": "1cdbd42d2a58-92375535-32",
+            "notes": "",
+            "overlay_mm": 0.64,
+            "received_at": "2026-10-07T05:13:36.016Z",
+            "record_id": "49217307-ccf1-4750-b074-e9412357fa2f",
+            "reflectance_percent_xyz": [
+              0.050247,
+              0.028791,
+              0.022116
+            ],
+            "sample_name": "",
+            "sample_role": "coated",
+            "selected": true,
+            "source": "device",
+            "total_mm": 3.0
+          },
+          {
+            "backing": "K",
+            "backing_mm": 1.72,
+            "capture_context": {
+              "batch": "",
+              "brand": "KYNIX",
+              "calibration_context": {
+                "black_reference_material": "K",
+                "black_reference_mm": 3.0,
+                "diffuser_removed": true,
+                "white_reference_mm": 3.0
+              },
+              "dataset_revision": 65,
+              "material_type": "PETG",
+              "materials": {
+                "B": "B",
+                "C": "C",
+                "G": "G",
+                "K": "K",
+                "M": "M",
+                "R": "R",
+                "W": "W",
+                "Y": "Y"
+              },
+              "observation_face": "bed_contact",
+              "original_received_at": "2026-10-07T05:14:03.476Z"
+            },
+            "capture_id": "091c281b-18c8-4d05-adb3-40b14f183ee4",
+            "created_at": "2026-10-07T05:14:03.487736+00:00",
+            "dataset_id": "78e5b6bc-232a-465a-bc7d-7cf86e0b2a3f",
+            "device_measurement": {
+              "measurement_id": "1cdbd42d2a58-92375535-33",
+              "mode": "auto",
+              "protocol": "lumina-box",
+              "reflectance_xyz": [
+                0.07272,
+                0.051923,
+                0.041094
+              ],
+              "thickness_mm": 1.28,
+              "thickness_schedule_id": "backed_gradient_7/v1",
+              "transmittance_xyz": [
+                0.000256,
+                0.000313,
+                0.000131
+              ],
+              "type": "measurement",
+              "version": 2
+            },
+            "material_symbol": "K",
+            "measurement_id": "1cdbd42d2a58-92375535-33",
+            "notes": "",
+            "overlay_mm": 1.28,
+            "received_at": "2026-10-07T05:14:03.476Z",
+            "record_id": "1ceac340-3f21-48bd-82c1-f559e95c4264",
+            "reflectance_percent_xyz": [
+              0.07272,
+              0.051923,
+              0.041094
+            ],
+            "sample_name": "",
+            "sample_role": "coated",
+            "selected": true,
+            "source": "device",
+            "total_mm": 3.0
+          },
+          {
+            "backing": "K",
+            "backing_mm": 1.0,
+            "capture_context": {
+              "batch": "",
+              "brand": "KYNIX",
+              "calibration_context": {
+                "black_reference_material": "K",
+                "black_reference_mm": 3.0,
+                "diffuser_removed": true,
+                "white_reference_mm": 3.0
+              },
+              "dataset_revision": 66,
+              "material_type": "PETG",
+              "materials": {
+                "B": "B",
+                "C": "C",
+                "G": "G",
+                "K": "K",
+                "M": "M",
+                "R": "R",
+                "W": "W",
+                "Y": "Y"
+              },
+              "observation_face": "bed_contact",
+              "original_received_at": "2026-10-07T05:14:16.791Z"
+            },
+            "capture_id": "091c281b-18c8-4d05-adb3-40b14f183ee4",
+            "created_at": "2026-10-07T05:14:16.799437+00:00",
+            "dataset_id": "78e5b6bc-232a-465a-bc7d-7cf86e0b2a3f",
+            "device_measurement": {
+              "measurement_id": "1cdbd42d2a58-92375535-34",
+              "mode": "auto",
+              "protocol": "lumina-box",
+              "reflectance_xyz": [
+                0.077364,
+                0.055272,
+                0.044417
+              ],
+              "thickness_mm": 2,
+              "thickness_schedule_id": "backed_gradient_7/v1",
+              "transmittance_xyz": [
+                0.000253,
+                0.000321,
+                0.000128
+              ],
+              "type": "measurement",
+              "version": 2
+            },
+            "material_symbol": "K",
+            "measurement_id": "1cdbd42d2a58-92375535-34",
+            "notes": "",
+            "overlay_mm": 2.0,
+            "received_at": "2026-10-07T05:14:16.791Z",
+            "record_id": "2ce2cc02-14f5-424c-b15d-2dd635cd18be",
+            "reflectance_percent_xyz": [
+              0.077364,
+              0.055272,
+              0.044417
+            ],
+            "sample_name": "",
+            "sample_role": "coated",
+            "selected": true,
+            "source": "device",
+            "total_mm": 3.0
+          },
+          {
+            "backing": "W",
+            "backing_mm": 2.92,
+            "capture_context": {
+              "batch": "",
+              "brand": "KYNIX",
+              "calibration_context": {
+                "black_reference_material": "K",
+                "black_reference_mm": 3.0,
+                "diffuser_removed": true,
+                "white_reference_mm": 3.0
+              },
+              "dataset_revision": 69,
+              "material_type": "PETG",
+              "materials": {
+                "B": "B",
+                "C": "C",
+                "G": "G",
+                "K": "K",
+                "M": "M",
+                "R": "R",
+                "W": "W",
+                "Y": "Y"
+              },
+              "observation_face": "bed_contact",
+              "original_received_at": "2026-10-07T05:17:10.800Z"
+            },
+            "capture_id": "e31760b9-289f-4d43-b3bb-3f08e2490e05",
+            "created_at": "2026-10-07T05:17:10.810165+00:00",
+            "dataset_id": "78e5b6bc-232a-465a-bc7d-7cf86e0b2a3f",
+            "device_measurement": {
+              "measurement_id": "1cdbd42d2a58-92375535-37",
+              "mode": "auto",
+              "protocol": "lumina-box",
+              "reflectance_xyz": [
+                11.69446,
+                11.105945,
+                8.313191
+              ],
+              "thickness_mm": 0.08,
+              "thickness_schedule_id": "backed_gradient_7/v1",
+              "transmittance_xyz": [
+                3.088536,
+                2.808199,
+                1.394674
+              ],
+              "type": "measurement",
+              "version": 2
+            },
+            "material_symbol": "K",
+            "measurement_id": "1cdbd42d2a58-92375535-37",
+            "notes": "",
+            "overlay_mm": 0.08,
+            "received_at": "2026-10-07T05:17:10.800Z",
+            "record_id": "c312a488-bcf2-471f-b4bd-2619ebf7d37b",
+            "reflectance_percent_xyz": [
+              11.69446,
+              11.105945,
+              8.313191
+            ],
+            "sample_name": "",
+            "sample_role": "coated",
+            "selected": true,
+            "source": "device",
+            "total_mm": 3.0
+          },
+          {
+            "backing": "W",
+            "backing_mm": 2.84,
+            "capture_context": {
+              "batch": "",
+              "brand": "KYNIX",
+              "calibration_context": {
+                "black_reference_material": "K",
+                "black_reference_mm": 3.0,
+                "diffuser_removed": true,
+                "white_reference_mm": 3.0
+              },
+              "dataset_revision": 70,
+              "material_type": "PETG",
+              "materials": {
+                "B": "B",
+                "C": "C",
+                "G": "G",
+                "K": "K",
+                "M": "M",
+                "R": "R",
+                "W": "W",
+                "Y": "Y"
+              },
+              "observation_face": "bed_contact",
+              "original_received_at": "2026-10-07T05:17:46.457Z"
+            },
+            "capture_id": "e31760b9-289f-4d43-b3bb-3f08e2490e05",
+            "created_at": "2026-10-07T05:17:46.465489+00:00",
+            "dataset_id": "78e5b6bc-232a-465a-bc7d-7cf86e0b2a3f",
+            "device_measurement": {
+              "measurement_id": "1cdbd42d2a58-92375535-38",
+              "mode": "auto",
+              "protocol": "lumina-box",
+              "reflectance_xyz": [
+                2.539391,
+                2.29311,
+                1.241572
+              ],
+              "thickness_mm": 0.16,
+              "thickness_schedule_id": "backed_gradient_7/v1",
+              "transmittance_xyz": [
+                1.529218,
+                1.355064,
+                0.589176
+              ],
+              "type": "measurement",
+              "version": 2
+            },
+            "material_symbol": "K",
+            "measurement_id": "1cdbd42d2a58-92375535-38",
+            "notes": "",
+            "overlay_mm": 0.16,
+            "received_at": "2026-10-07T05:17:46.457Z",
+            "record_id": "7f1ce54f-26a2-4c6b-a1cc-bb55113551f7",
+            "reflectance_percent_xyz": [
+              2.539391,
+              2.29311,
+              1.241572
+            ],
+            "sample_name": "",
+            "sample_role": "coated",
+            "selected": true,
+            "source": "device",
+            "total_mm": 3.0
+          },
+          {
+            "backing": "W",
+            "backing_mm": 2.76,
+            "capture_context": {
+              "batch": "",
+              "brand": "KYNIX",
+              "calibration_context": {
+                "black_reference_material": "K",
+                "black_reference_mm": 3.0,
+                "diffuser_removed": true,
+                "white_reference_mm": 3.0
+              },
+              "dataset_revision": 71,
+              "material_type": "PETG",
+              "materials": {
+                "B": "B",
+                "C": "C",
+                "G": "G",
+                "K": "K",
+                "M": "M",
+                "R": "R",
+                "W": "W",
+                "Y": "Y"
+              },
+              "observation_face": "bed_contact",
+              "original_received_at": "2026-10-07T05:18:15.463Z"
+            },
+            "capture_id": "e31760b9-289f-4d43-b3bb-3f08e2490e05",
+            "created_at": "2026-10-07T05:18:15.470578+00:00",
+            "dataset_id": "78e5b6bc-232a-465a-bc7d-7cf86e0b2a3f",
+            "device_measurement": {
+              "measurement_id": "1cdbd42d2a58-92375535-39",
+              "mode": "auto",
+              "protocol": "lumina-box",
+              "reflectance_xyz": [
+                0.862902,
+                0.767933,
+                0.506342
+              ],
+              "thickness_mm": 0.24,
+              "thickness_schedule_id": "backed_gradient_7/v1",
+              "transmittance_xyz": [
+                0.747392,
+                0.647986,
+                0.244159
+              ],
+              "type": "measurement",
+              "version": 2
+            },
+            "material_symbol": "K",
+            "measurement_id": "1cdbd42d2a58-92375535-39",
+            "notes": "",
+            "overlay_mm": 0.24,
+            "received_at": "2026-10-07T05:18:15.463Z",
+            "record_id": "6b19c72a-10f4-4229-b261-480645c22538",
+            "reflectance_percent_xyz": [
+              0.862902,
+              0.767933,
+              0.506342
+            ],
+            "sample_name": "",
+            "sample_role": "coated",
+            "selected": true,
+            "source": "device",
+            "total_mm": 3.0
+          },
+          {
+            "backing": "W",
+            "backing_mm": 2.68,
+            "capture_context": {
+              "batch": "",
+              "brand": "KYNIX",
+              "calibration_context": {
+                "black_reference_material": "K",
+                "black_reference_mm": 3.0,
+                "diffuser_removed": true,
+                "white_reference_mm": 3.0
+              },
+              "dataset_revision": 72,
+              "material_type": "PETG",
+              "materials": {
+                "B": "B",
+                "C": "C",
+                "G": "G",
+                "K": "K",
+                "M": "M",
+                "R": "R",
+                "W": "W",
+                "Y": "Y"
+              },
+              "observation_face": "bed_contact",
+              "original_received_at": "2026-10-07T05:18:37.005Z"
+            },
+            "capture_id": "e31760b9-289f-4d43-b3bb-3f08e2490e05",
+            "created_at": "2026-10-07T05:18:37.013979+00:00",
+            "dataset_id": "78e5b6bc-232a-465a-bc7d-7cf86e0b2a3f",
+            "device_measurement": {
+              "measurement_id": "1cdbd42d2a58-92375535-40",
+              "mode": "auto",
+              "protocol": "lumina-box",
+              "reflectance_xyz": [
+                0,
+                0,
+                0
+              ],
+              "thickness_mm": 0.32,
+              "thickness_schedule_id": "backed_gradient_7/v1",
+              "transmittance_xyz": [
+                0.401843,
+                0.341499,
+                0.114041
+              ],
+              "type": "measurement",
+              "version": 2
+            },
+            "material_symbol": "K",
+            "measurement_id": "1cdbd42d2a58-92375535-40",
+            "notes": "",
+            "overlay_mm": 0.32,
+            "received_at": "2026-10-07T05:18:37.005Z",
+            "record_id": "2db37f16-bbea-4625-ab3f-57380611f113",
+            "reflectance_percent_xyz": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "sample_name": "",
+            "sample_role": "coated",
+            "selected": true,
+            "source": "device",
+            "total_mm": 3.0
+          },
+          {
+            "backing": "W",
+            "backing_mm": 2.36,
+            "capture_context": {
+              "batch": "",
+              "brand": "KYNIX",
+              "calibration_context": {
+                "black_reference_material": "K",
+                "black_reference_mm": 3.0,
+                "diffuser_removed": true,
+                "white_reference_mm": 3.0
+              },
+              "dataset_revision": 73,
+              "material_type": "PETG",
+              "materials": {
+                "B": "B",
+                "C": "C",
+                "G": "G",
+                "K": "K",
+                "M": "M",
+                "R": "R",
+                "W": "W",
+                "Y": "Y"
+              },
+              "observation_face": "bed_contact",
+              "original_received_at": "2026-10-07T05:18:59.041Z"
+            },
+            "capture_id": "e31760b9-289f-4d43-b3bb-3f08e2490e05",
+            "created_at": "2026-10-07T05:18:59.050503+00:00",
+            "dataset_id": "78e5b6bc-232a-465a-bc7d-7cf86e0b2a3f",
+            "device_measurement": {
+              "measurement_id": "1cdbd42d2a58-92375535-41",
+              "mode": "auto",
+              "protocol": "lumina-box",
+              "reflectance_xyz": [
+                0,
+                0,
+                0
+              ],
+              "thickness_mm": 0.64,
+              "thickness_schedule_id": "backed_gradient_7/v1",
+              "transmittance_xyz": [
+                0.042938,
+                0.034914,
+                0.009282
+              ],
+              "type": "measurement",
+              "version": 2
+            },
+            "material_symbol": "K",
+            "measurement_id": "1cdbd42d2a58-92375535-41",
+            "notes": "",
+            "overlay_mm": 0.64,
+            "received_at": "2026-10-07T05:18:59.041Z",
+            "record_id": "a65a24b3-f855-4f61-8880-6465df313191",
+            "reflectance_percent_xyz": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "sample_name": "",
+            "sample_role": "coated",
+            "selected": true,
+            "source": "device",
+            "total_mm": 3.0
+          },
+          {
+            "backing": "W",
+            "backing_mm": 1.72,
+            "capture_context": {
+              "batch": "",
+              "brand": "KYNIX",
+              "calibration_context": {
+                "black_reference_material": "K",
+                "black_reference_mm": 3.0,
+                "diffuser_removed": true,
+                "white_reference_mm": 3.0
+              },
+              "dataset_revision": 74,
+              "material_type": "PETG",
+              "materials": {
+                "B": "B",
+                "C": "C",
+                "G": "G",
+                "K": "K",
+                "M": "M",
+                "R": "R",
+                "W": "W",
+                "Y": "Y"
+              },
+              "observation_face": "bed_contact",
+              "original_received_at": "2026-10-07T05:19:53.287Z"
+            },
+            "capture_id": "e31760b9-289f-4d43-b3bb-3f08e2490e05",
+            "created_at": "2026-10-07T05:19:53.296782+00:00",
+            "dataset_id": "78e5b6bc-232a-465a-bc7d-7cf86e0b2a3f",
+            "device_measurement": {
+              "measurement_id": "1cdbd42d2a58-92375535-42",
+              "mode": "auto",
+              "protocol": "lumina-box",
+              "reflectance_xyz": [
+                0.135745,
+                0.135624,
+                0.065703
+              ],
+              "thickness_mm": 1.28,
+              "thickness_schedule_id": "backed_gradient_7/v1",
+              "transmittance_xyz": [
+                0.005515,
+                0.005142,
+                0.00197
+              ],
+              "type": "measurement",
+              "version": 2
+            },
+            "material_symbol": "K",
+            "measurement_id": "1cdbd42d2a58-92375535-42",
+            "notes": "",
+            "overlay_mm": 1.28,
+            "received_at": "2026-10-07T05:19:53.287Z",
+            "record_id": "1d45109d-4adf-4f10-801a-30f53434a766",
+            "reflectance_percent_xyz": [
+              0.135745,
+              0.135624,
+              0.065703
+            ],
+            "sample_name": "",
+            "sample_role": "coated",
+            "selected": true,
+            "source": "device",
+            "total_mm": 3.0
+          },
+          {
+            "backing": "W",
+            "backing_mm": 1.0,
+            "capture_context": {
+              "batch": "",
+              "brand": "KYNIX",
+              "calibration_context": {
+                "black_reference_material": "K",
+                "black_reference_mm": 3.0,
+                "diffuser_removed": true,
+                "white_reference_mm": 3.0
+              },
+              "dataset_revision": 75,
+              "material_type": "PETG",
+              "materials": {
+                "B": "B",
+                "C": "C",
+                "G": "G",
+                "K": "K",
+                "M": "M",
+                "R": "R",
+                "W": "W",
+                "Y": "Y"
+              },
+              "observation_face": "bed_contact",
+              "original_received_at": "2026-10-07T05:20:21.979Z"
+            },
+            "capture_id": "e31760b9-289f-4d43-b3bb-3f08e2490e05",
+            "created_at": "2026-10-07T05:20:21.987854+00:00",
+            "dataset_id": "78e5b6bc-232a-465a-bc7d-7cf86e0b2a3f",
+            "device_measurement": {
+              "measurement_id": "1cdbd42d2a58-92375535-43",
+              "mode": "auto",
+              "protocol": "lumina-box",
+              "reflectance_xyz": [
+                0.409549,
+                0.42329,
+                0.26902
+              ],
+              "thickness_mm": 2,
+              "thickness_schedule_id": "backed_gradient_7/v1",
+              "transmittance_xyz": [
+                0.004794,
+                0.004838,
+                0.001857
+              ],
+              "type": "measurement",
+              "version": 2
+            },
+            "material_symbol": "K",
+            "measurement_id": "1cdbd42d2a58-92375535-43",
+            "notes": "",
+            "overlay_mm": 2.0,
+            "received_at": "2026-10-07T05:20:21.979Z",
+            "record_id": "4bab4064-86a7-4dc3-bf29-6bcdffb79e45",
+            "reflectance_percent_xyz": [
+              0.409549,
+              0.42329,
+              0.26902
+            ],
+            "sample_name": "",
+            "sample_role": "coated",
+            "selected": true,
+            "source": "device",
+            "total_mm": 3.0
+          }
+        ],
+        "brand": "KYNIX",
+        "calibration_stage": "bootstrap",
         "capture_history": [
           {
             "backing": "K",
@@ -1463,8 +3656,8 @@
             "total_mm": 3.0
           },
           {
-            "backing": "K",
-            "backing_mm": 3.0,
+            "backing": "W",
+            "backing_mm": 2.92,
             "capture_context": {
               "batch": "",
               "brand": "KYNIX",
@@ -1474,7 +3667,7 @@
                 "diffuser_removed": true,
                 "white_reference_mm": 3.0
               },
-              "dataset_revision": 67,
+              "dataset_revision": 69,
               "material_type": "PETG",
               "materials": {
                 "B": "B",
@@ -1487,50 +3680,50 @@
                 "Y": "Y"
               },
               "observation_face": "bed_contact",
-              "original_received_at": "2026-10-07T05:15:09.420Z"
+              "original_received_at": "2026-10-07T05:17:10.800Z"
             },
-            "capture_id": "798cefb5-e25d-41f3-b78d-5e003a8739db",
-            "created_at": "2026-10-07T05:15:09.448262+00:00",
+            "capture_id": "e31760b9-289f-4d43-b3bb-3f08e2490e05",
+            "created_at": "2026-10-07T05:17:10.810165+00:00",
             "dataset_id": "78e5b6bc-232a-465a-bc7d-7cf86e0b2a3f",
             "device_measurement": {
-              "measurement_id": "1cdbd42d2a58-92375535-35",
+              "measurement_id": "1cdbd42d2a58-92375535-37",
               "mode": "auto",
               "protocol": "lumina-box",
               "reflectance_xyz": [
-                0.102621,
-                0.080472,
-                0.065969
+                11.69446,
+                11.105945,
+                8.313191
               ],
-              "thickness_mm": 2,
+              "thickness_mm": 0.08,
               "thickness_schedule_id": "backed_gradient_7/v1",
               "transmittance_xyz": [
-                0.000249,
-                0.000339,
-                0.0001
+                3.088536,
+                2.808199,
+                1.394674
               ],
               "type": "measurement",
               "version": 2
             },
             "material_symbol": "K",
-            "measurement_id": "1cdbd42d2a58-92375535-35",
+            "measurement_id": "1cdbd42d2a58-92375535-37",
             "notes": "",
-            "overlay_mm": 0.0,
-            "received_at": "2026-10-07T05:15:09.420Z",
-            "record_id": "48570136-5cc6-4273-bd54-4d9a7a596b81",
+            "overlay_mm": 0.08,
+            "received_at": "2026-10-07T05:17:10.800Z",
+            "record_id": "c312a488-bcf2-471f-b4bd-2619ebf7d37b",
             "reflectance_percent_xyz": [
-              0.102621,
-              0.080472,
-              0.065969
+              11.69446,
+              11.105945,
+              8.313191
             ],
             "sample_name": "",
-            "sample_role": "bare_backing",
+            "sample_role": "coated",
             "selected": true,
             "source": "device",
             "total_mm": 3.0
           },
           {
             "backing": "W",
-            "backing_mm": 3.0,
+            "backing_mm": 2.84,
             "capture_context": {
               "batch": "",
               "brand": "KYNIX",
@@ -1540,7 +3733,7 @@
                 "diffuser_removed": true,
                 "white_reference_mm": 3.0
               },
-              "dataset_revision": 68,
+              "dataset_revision": 70,
               "material_type": "PETG",
               "materials": {
                 "B": "B",
@@ -1553,43 +3746,1771 @@
                 "Y": "Y"
               },
               "observation_face": "bed_contact",
-              "original_received_at": "2026-10-07T05:15:58.283Z"
+              "original_received_at": "2026-10-07T05:17:46.457Z"
             },
-            "capture_id": "ec65f9e8-aae0-46a6-a5b1-9b0320ef2221",
-            "created_at": "2026-10-07T05:15:58.291313+00:00",
+            "capture_id": "e31760b9-289f-4d43-b3bb-3f08e2490e05",
+            "created_at": "2026-10-07T05:17:46.465489+00:00",
             "dataset_id": "78e5b6bc-232a-465a-bc7d-7cf86e0b2a3f",
             "device_measurement": {
-              "measurement_id": "1cdbd42d2a58-92375535-36",
+              "measurement_id": "1cdbd42d2a58-92375535-38",
               "mode": "auto",
               "protocol": "lumina-box",
               "reflectance_xyz": [
-                96.649864,
-                96.524185,
-                97.161522
+                2.539391,
+                2.29311,
+                1.241572
+              ],
+              "thickness_mm": 0.16,
+              "thickness_schedule_id": "backed_gradient_7/v1",
+              "transmittance_xyz": [
+                1.529218,
+                1.355064,
+                0.589176
+              ],
+              "type": "measurement",
+              "version": 2
+            },
+            "material_symbol": "K",
+            "measurement_id": "1cdbd42d2a58-92375535-38",
+            "notes": "",
+            "overlay_mm": 0.16,
+            "received_at": "2026-10-07T05:17:46.457Z",
+            "record_id": "7f1ce54f-26a2-4c6b-a1cc-bb55113551f7",
+            "reflectance_percent_xyz": [
+              2.539391,
+              2.29311,
+              1.241572
+            ],
+            "sample_name": "",
+            "sample_role": "coated",
+            "selected": true,
+            "source": "device",
+            "total_mm": 3.0
+          },
+          {
+            "backing": "W",
+            "backing_mm": 2.76,
+            "capture_context": {
+              "batch": "",
+              "brand": "KYNIX",
+              "calibration_context": {
+                "black_reference_material": "K",
+                "black_reference_mm": 3.0,
+                "diffuser_removed": true,
+                "white_reference_mm": 3.0
+              },
+              "dataset_revision": 71,
+              "material_type": "PETG",
+              "materials": {
+                "B": "B",
+                "C": "C",
+                "G": "G",
+                "K": "K",
+                "M": "M",
+                "R": "R",
+                "W": "W",
+                "Y": "Y"
+              },
+              "observation_face": "bed_contact",
+              "original_received_at": "2026-10-07T05:18:15.463Z"
+            },
+            "capture_id": "e31760b9-289f-4d43-b3bb-3f08e2490e05",
+            "created_at": "2026-10-07T05:18:15.470578+00:00",
+            "dataset_id": "78e5b6bc-232a-465a-bc7d-7cf86e0b2a3f",
+            "device_measurement": {
+              "measurement_id": "1cdbd42d2a58-92375535-39",
+              "mode": "auto",
+              "protocol": "lumina-box",
+              "reflectance_xyz": [
+                0.862902,
+                0.767933,
+                0.506342
+              ],
+              "thickness_mm": 0.24,
+              "thickness_schedule_id": "backed_gradient_7/v1",
+              "transmittance_xyz": [
+                0.747392,
+                0.647986,
+                0.244159
+              ],
+              "type": "measurement",
+              "version": 2
+            },
+            "material_symbol": "K",
+            "measurement_id": "1cdbd42d2a58-92375535-39",
+            "notes": "",
+            "overlay_mm": 0.24,
+            "received_at": "2026-10-07T05:18:15.463Z",
+            "record_id": "6b19c72a-10f4-4229-b261-480645c22538",
+            "reflectance_percent_xyz": [
+              0.862902,
+              0.767933,
+              0.506342
+            ],
+            "sample_name": "",
+            "sample_role": "coated",
+            "selected": true,
+            "source": "device",
+            "total_mm": 3.0
+          },
+          {
+            "backing": "W",
+            "backing_mm": 2.68,
+            "capture_context": {
+              "batch": "",
+              "brand": "KYNIX",
+              "calibration_context": {
+                "black_reference_material": "K",
+                "black_reference_mm": 3.0,
+                "diffuser_removed": true,
+                "white_reference_mm": 3.0
+              },
+              "dataset_revision": 72,
+              "material_type": "PETG",
+              "materials": {
+                "B": "B",
+                "C": "C",
+                "G": "G",
+                "K": "K",
+                "M": "M",
+                "R": "R",
+                "W": "W",
+                "Y": "Y"
+              },
+              "observation_face": "bed_contact",
+              "original_received_at": "2026-10-07T05:18:37.005Z"
+            },
+            "capture_id": "e31760b9-289f-4d43-b3bb-3f08e2490e05",
+            "created_at": "2026-10-07T05:18:37.013979+00:00",
+            "dataset_id": "78e5b6bc-232a-465a-bc7d-7cf86e0b2a3f",
+            "device_measurement": {
+              "measurement_id": "1cdbd42d2a58-92375535-40",
+              "mode": "auto",
+              "protocol": "lumina-box",
+              "reflectance_xyz": [
+                0,
+                0,
+                0
+              ],
+              "thickness_mm": 0.32,
+              "thickness_schedule_id": "backed_gradient_7/v1",
+              "transmittance_xyz": [
+                0.401843,
+                0.341499,
+                0.114041
+              ],
+              "type": "measurement",
+              "version": 2
+            },
+            "material_symbol": "K",
+            "measurement_id": "1cdbd42d2a58-92375535-40",
+            "notes": "",
+            "overlay_mm": 0.32,
+            "received_at": "2026-10-07T05:18:37.005Z",
+            "record_id": "2db37f16-bbea-4625-ab3f-57380611f113",
+            "reflectance_percent_xyz": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "sample_name": "",
+            "sample_role": "coated",
+            "selected": true,
+            "source": "device",
+            "total_mm": 3.0
+          },
+          {
+            "backing": "W",
+            "backing_mm": 2.36,
+            "capture_context": {
+              "batch": "",
+              "brand": "KYNIX",
+              "calibration_context": {
+                "black_reference_material": "K",
+                "black_reference_mm": 3.0,
+                "diffuser_removed": true,
+                "white_reference_mm": 3.0
+              },
+              "dataset_revision": 73,
+              "material_type": "PETG",
+              "materials": {
+                "B": "B",
+                "C": "C",
+                "G": "G",
+                "K": "K",
+                "M": "M",
+                "R": "R",
+                "W": "W",
+                "Y": "Y"
+              },
+              "observation_face": "bed_contact",
+              "original_received_at": "2026-10-07T05:18:59.041Z"
+            },
+            "capture_id": "e31760b9-289f-4d43-b3bb-3f08e2490e05",
+            "created_at": "2026-10-07T05:18:59.050503+00:00",
+            "dataset_id": "78e5b6bc-232a-465a-bc7d-7cf86e0b2a3f",
+            "device_measurement": {
+              "measurement_id": "1cdbd42d2a58-92375535-41",
+              "mode": "auto",
+              "protocol": "lumina-box",
+              "reflectance_xyz": [
+                0,
+                0,
+                0
+              ],
+              "thickness_mm": 0.64,
+              "thickness_schedule_id": "backed_gradient_7/v1",
+              "transmittance_xyz": [
+                0.042938,
+                0.034914,
+                0.009282
+              ],
+              "type": "measurement",
+              "version": 2
+            },
+            "material_symbol": "K",
+            "measurement_id": "1cdbd42d2a58-92375535-41",
+            "notes": "",
+            "overlay_mm": 0.64,
+            "received_at": "2026-10-07T05:18:59.041Z",
+            "record_id": "a65a24b3-f855-4f61-8880-6465df313191",
+            "reflectance_percent_xyz": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "sample_name": "",
+            "sample_role": "coated",
+            "selected": true,
+            "source": "device",
+            "total_mm": 3.0
+          },
+          {
+            "backing": "W",
+            "backing_mm": 1.72,
+            "capture_context": {
+              "batch": "",
+              "brand": "KYNIX",
+              "calibration_context": {
+                "black_reference_material": "K",
+                "black_reference_mm": 3.0,
+                "diffuser_removed": true,
+                "white_reference_mm": 3.0
+              },
+              "dataset_revision": 74,
+              "material_type": "PETG",
+              "materials": {
+                "B": "B",
+                "C": "C",
+                "G": "G",
+                "K": "K",
+                "M": "M",
+                "R": "R",
+                "W": "W",
+                "Y": "Y"
+              },
+              "observation_face": "bed_contact",
+              "original_received_at": "2026-10-07T05:19:53.287Z"
+            },
+            "capture_id": "e31760b9-289f-4d43-b3bb-3f08e2490e05",
+            "created_at": "2026-10-07T05:19:53.296782+00:00",
+            "dataset_id": "78e5b6bc-232a-465a-bc7d-7cf86e0b2a3f",
+            "device_measurement": {
+              "measurement_id": "1cdbd42d2a58-92375535-42",
+              "mode": "auto",
+              "protocol": "lumina-box",
+              "reflectance_xyz": [
+                0.135745,
+                0.135624,
+                0.065703
+              ],
+              "thickness_mm": 1.28,
+              "thickness_schedule_id": "backed_gradient_7/v1",
+              "transmittance_xyz": [
+                0.005515,
+                0.005142,
+                0.00197
+              ],
+              "type": "measurement",
+              "version": 2
+            },
+            "material_symbol": "K",
+            "measurement_id": "1cdbd42d2a58-92375535-42",
+            "notes": "",
+            "overlay_mm": 1.28,
+            "received_at": "2026-10-07T05:19:53.287Z",
+            "record_id": "1d45109d-4adf-4f10-801a-30f53434a766",
+            "reflectance_percent_xyz": [
+              0.135745,
+              0.135624,
+              0.065703
+            ],
+            "sample_name": "",
+            "sample_role": "coated",
+            "selected": true,
+            "source": "device",
+            "total_mm": 3.0
+          },
+          {
+            "backing": "W",
+            "backing_mm": 1.0,
+            "capture_context": {
+              "batch": "",
+              "brand": "KYNIX",
+              "calibration_context": {
+                "black_reference_material": "K",
+                "black_reference_mm": 3.0,
+                "diffuser_removed": true,
+                "white_reference_mm": 3.0
+              },
+              "dataset_revision": 75,
+              "material_type": "PETG",
+              "materials": {
+                "B": "B",
+                "C": "C",
+                "G": "G",
+                "K": "K",
+                "M": "M",
+                "R": "R",
+                "W": "W",
+                "Y": "Y"
+              },
+              "observation_face": "bed_contact",
+              "original_received_at": "2026-10-07T05:20:21.979Z"
+            },
+            "capture_id": "e31760b9-289f-4d43-b3bb-3f08e2490e05",
+            "created_at": "2026-10-07T05:20:21.987854+00:00",
+            "dataset_id": "78e5b6bc-232a-465a-bc7d-7cf86e0b2a3f",
+            "device_measurement": {
+              "measurement_id": "1cdbd42d2a58-92375535-43",
+              "mode": "auto",
+              "protocol": "lumina-box",
+              "reflectance_xyz": [
+                0.409549,
+                0.42329,
+                0.26902
               ],
               "thickness_mm": 2,
               "thickness_schedule_id": "backed_gradient_7/v1",
               "transmittance_xyz": [
-                10.152287,
-                9.51286,
-                5.62203
+                0.004794,
+                0.004838,
+                0.001857
+              ],
+              "type": "measurement",
+              "version": 2
+            },
+            "material_symbol": "K",
+            "measurement_id": "1cdbd42d2a58-92375535-43",
+            "notes": "",
+            "overlay_mm": 2.0,
+            "received_at": "2026-10-07T05:20:21.979Z",
+            "record_id": "4bab4064-86a7-4dc3-bf29-6bcdffb79e45",
+            "reflectance_percent_xyz": [
+              0.409549,
+              0.42329,
+              0.26902
+            ],
+            "sample_name": "",
+            "sample_role": "coated",
+            "selected": true,
+            "source": "device",
+            "total_mm": 3.0
+          }
+        ],
+        "dataset_id": "78e5b6bc-232a-465a-bc7d-7cf86e0b2a3f",
+        "dataset_revision": 76,
+        "established": true,
+        "input_hash": "6330b00ac7029c137cbe5aa0de20d03b5ca2357f122e40386b5df67c52b335a7",
+        "material_type": "PETG",
+        "materials": {
+          "K": "PETG黑色",
+          "W": "PETG白色"
+        },
+        "name": "KYNIX PETG W/K Reference",
+        "samples": [
+          {
+            "backing": "K",
+            "backing_mm": 2.92,
+            "capture_context": {
+              "batch": "",
+              "brand": "KYNIX",
+              "calibration_context": {
+                "black_reference_material": "K",
+                "black_reference_mm": 3.0,
+                "diffuser_removed": true,
+                "white_reference_mm": 3.0
+              },
+              "dataset_revision": 46,
+              "material_type": "PETG",
+              "materials": {
+                "B": "B",
+                "C": "C",
+                "G": "G",
+                "K": "K",
+                "M": "M",
+                "R": "R",
+                "W": "W",
+                "Y": "Y"
+              },
+              "observation_face": "bed_contact",
+              "original_received_at": "2026-10-07T05:03:55.358Z"
+            },
+            "capture_id": "3d28290a-3cc5-4544-aae6-5f18e1b250ed",
+            "created_at": "2026-10-07T05:03:55.366631+00:00",
+            "dataset_id": "78e5b6bc-232a-465a-bc7d-7cf86e0b2a3f",
+            "device_measurement": {
+              "measurement_id": "1cdbd42d2a58-92375535-14",
+              "mode": "auto",
+              "protocol": "lumina-box",
+              "reflectance_xyz": [
+                9.014724,
+                9.316272,
+                11.94831
+              ],
+              "thickness_mm": 0.08,
+              "thickness_schedule_id": "backed_gradient_7/v1",
+              "transmittance_xyz": [
+                0.00069,
+                0.000797,
+                0.000678
               ],
               "type": "measurement",
               "version": 2
             },
             "material_symbol": "W",
-            "measurement_id": "1cdbd42d2a58-92375535-36",
+            "measurement_id": "1cdbd42d2a58-92375535-14",
             "notes": "",
-            "overlay_mm": 0.0,
-            "received_at": "2026-10-07T05:15:58.283Z",
-            "record_id": "19f00e80-a9b5-4f8d-95e9-97687f13cb6d",
+            "overlay_mm": 0.08,
+            "received_at": "2026-10-07T05:03:55.358Z",
+            "record_id": "9611c19d-f46c-457c-9f28-2ac96bfb6016",
             "reflectance_percent_xyz": [
-              96.649864,
-              96.524185,
-              97.161522
+              9.014724,
+              9.316272,
+              11.94831
             ],
             "sample_name": "",
-            "sample_role": "bare_backing",
+            "sample_role": "coated",
+            "selected": true,
+            "source": "device",
+            "total_mm": 3.0
+          },
+          {
+            "backing": "K",
+            "backing_mm": 2.84,
+            "capture_context": {
+              "batch": "",
+              "brand": "KYNIX",
+              "calibration_context": {
+                "black_reference_material": "K",
+                "black_reference_mm": 3.0,
+                "diffuser_removed": true,
+                "white_reference_mm": 3.0
+              },
+              "dataset_revision": 47,
+              "material_type": "PETG",
+              "materials": {
+                "B": "B",
+                "C": "C",
+                "G": "G",
+                "K": "K",
+                "M": "M",
+                "R": "R",
+                "W": "W",
+                "Y": "Y"
+              },
+              "observation_face": "bed_contact",
+              "original_received_at": "2026-10-07T05:04:55.860Z"
+            },
+            "capture_id": "3d28290a-3cc5-4544-aae6-5f18e1b250ed",
+            "created_at": "2026-10-07T05:04:55.867563+00:00",
+            "dataset_id": "78e5b6bc-232a-465a-bc7d-7cf86e0b2a3f",
+            "device_measurement": {
+              "measurement_id": "1cdbd42d2a58-92375535-15",
+              "mode": "auto",
+              "protocol": "lumina-box",
+              "reflectance_xyz": [
+                20.272497,
+                20.941214,
+                25.83935
+              ],
+              "thickness_mm": 0.16,
+              "thickness_schedule_id": "backed_gradient_7/v1",
+              "transmittance_xyz": [
+                0.001281,
+                0.001377,
+                0.001252
+              ],
+              "type": "measurement",
+              "version": 2
+            },
+            "material_symbol": "W",
+            "measurement_id": "1cdbd42d2a58-92375535-15",
+            "notes": "",
+            "overlay_mm": 0.16,
+            "received_at": "2026-10-07T05:04:55.860Z",
+            "record_id": "8fe76fa9-0695-4773-a3b5-3be8b703ea23",
+            "reflectance_percent_xyz": [
+              20.272497,
+              20.941214,
+              25.83935
+            ],
+            "sample_name": "",
+            "sample_role": "coated",
+            "selected": true,
+            "source": "device",
+            "total_mm": 3.0
+          },
+          {
+            "backing": "K",
+            "backing_mm": 2.76,
+            "capture_context": {
+              "batch": "",
+              "brand": "KYNIX",
+              "calibration_context": {
+                "black_reference_material": "K",
+                "black_reference_mm": 3.0,
+                "diffuser_removed": true,
+                "white_reference_mm": 3.0
+              },
+              "dataset_revision": 48,
+              "material_type": "PETG",
+              "materials": {
+                "B": "B",
+                "C": "C",
+                "G": "G",
+                "K": "K",
+                "M": "M",
+                "R": "R",
+                "W": "W",
+                "Y": "Y"
+              },
+              "observation_face": "bed_contact",
+              "original_received_at": "2026-10-07T05:05:24.478Z"
+            },
+            "capture_id": "3d28290a-3cc5-4544-aae6-5f18e1b250ed",
+            "created_at": "2026-10-07T05:05:24.488812+00:00",
+            "dataset_id": "78e5b6bc-232a-465a-bc7d-7cf86e0b2a3f",
+            "device_measurement": {
+              "measurement_id": "1cdbd42d2a58-92375535-16",
+              "mode": "auto",
+              "protocol": "lumina-box",
+              "reflectance_xyz": [
+                30.774372,
+                31.828447,
+                37.714931
+              ],
+              "thickness_mm": 0.24,
+              "thickness_schedule_id": "backed_gradient_7/v1",
+              "transmittance_xyz": [
+                0.00182,
+                0.001996,
+                0.001742
+              ],
+              "type": "measurement",
+              "version": 2
+            },
+            "material_symbol": "W",
+            "measurement_id": "1cdbd42d2a58-92375535-16",
+            "notes": "",
+            "overlay_mm": 0.24,
+            "received_at": "2026-10-07T05:05:24.478Z",
+            "record_id": "575800bc-8106-4dd2-b0c5-d9781b2357e1",
+            "reflectance_percent_xyz": [
+              30.774372,
+              31.828447,
+              37.714931
+            ],
+            "sample_name": "",
+            "sample_role": "coated",
+            "selected": true,
+            "source": "device",
+            "total_mm": 3.0
+          },
+          {
+            "backing": "K",
+            "backing_mm": 2.68,
+            "capture_context": {
+              "batch": "",
+              "brand": "KYNIX",
+              "calibration_context": {
+                "black_reference_material": "K",
+                "black_reference_mm": 3.0,
+                "diffuser_removed": true,
+                "white_reference_mm": 3.0
+              },
+              "dataset_revision": 49,
+              "material_type": "PETG",
+              "materials": {
+                "B": "B",
+                "C": "C",
+                "G": "G",
+                "K": "K",
+                "M": "M",
+                "R": "R",
+                "W": "W",
+                "Y": "Y"
+              },
+              "observation_face": "bed_contact",
+              "original_received_at": "2026-10-07T05:05:59.739Z"
+            },
+            "capture_id": "3d28290a-3cc5-4544-aae6-5f18e1b250ed",
+            "created_at": "2026-10-07T05:05:59.749358+00:00",
+            "dataset_id": "78e5b6bc-232a-465a-bc7d-7cf86e0b2a3f",
+            "device_measurement": {
+              "measurement_id": "1cdbd42d2a58-92375535-17",
+              "mode": "auto",
+              "protocol": "lumina-box",
+              "reflectance_xyz": [
+                38.259335,
+                39.221447,
+                45.789677
+              ],
+              "thickness_mm": 0.32,
+              "thickness_schedule_id": "backed_gradient_7/v1",
+              "transmittance_xyz": [
+                0.002172,
+                0.002397,
+                0.002045
+              ],
+              "type": "measurement",
+              "version": 2
+            },
+            "material_symbol": "W",
+            "measurement_id": "1cdbd42d2a58-92375535-17",
+            "notes": "",
+            "overlay_mm": 0.32,
+            "received_at": "2026-10-07T05:05:59.739Z",
+            "record_id": "a54d4edd-35e0-43c3-ae7d-626232fcdcf0",
+            "reflectance_percent_xyz": [
+              38.259335,
+              39.221447,
+              45.789677
+            ],
+            "sample_name": "",
+            "sample_role": "coated",
+            "selected": true,
+            "source": "device",
+            "total_mm": 3.0
+          },
+          {
+            "backing": "K",
+            "backing_mm": 2.36,
+            "capture_context": {
+              "batch": "",
+              "brand": "KYNIX",
+              "calibration_context": {
+                "black_reference_material": "K",
+                "black_reference_mm": 3.0,
+                "diffuser_removed": true,
+                "white_reference_mm": 3.0
+              },
+              "dataset_revision": 50,
+              "material_type": "PETG",
+              "materials": {
+                "B": "B",
+                "C": "C",
+                "G": "G",
+                "K": "K",
+                "M": "M",
+                "R": "R",
+                "W": "W",
+                "Y": "Y"
+              },
+              "observation_face": "bed_contact",
+              "original_received_at": "2026-10-07T05:06:55.740Z"
+            },
+            "capture_id": "3d28290a-3cc5-4544-aae6-5f18e1b250ed",
+            "created_at": "2026-10-07T05:06:55.748791+00:00",
+            "dataset_id": "78e5b6bc-232a-465a-bc7d-7cf86e0b2a3f",
+            "device_measurement": {
+              "measurement_id": "1cdbd42d2a58-92375535-18",
+              "mode": "auto",
+              "protocol": "lumina-box",
+              "reflectance_xyz": [
+                62.362999,
+                63.443668,
+                69.685402
+              ],
+              "thickness_mm": 0.64,
+              "thickness_schedule_id": "backed_gradient_7/v1",
+              "transmittance_xyz": [
+                0.003411,
+                0.003651,
+                0.003185
+              ],
+              "type": "measurement",
+              "version": 2
+            },
+            "material_symbol": "W",
+            "measurement_id": "1cdbd42d2a58-92375535-18",
+            "notes": "",
+            "overlay_mm": 0.64,
+            "received_at": "2026-10-07T05:06:55.740Z",
+            "record_id": "a2dc6728-4329-45ea-9951-c5ce5a9a28bb",
+            "reflectance_percent_xyz": [
+              62.362999,
+              63.443668,
+              69.685402
+            ],
+            "sample_name": "",
+            "sample_role": "coated",
+            "selected": true,
+            "source": "device",
+            "total_mm": 3.0
+          },
+          {
+            "backing": "K",
+            "backing_mm": 1.72,
+            "capture_context": {
+              "batch": "",
+              "brand": "KYNIX",
+              "calibration_context": {
+                "black_reference_material": "K",
+                "black_reference_mm": 3.0,
+                "diffuser_removed": true,
+                "white_reference_mm": 3.0
+              },
+              "dataset_revision": 51,
+              "material_type": "PETG",
+              "materials": {
+                "B": "B",
+                "C": "C",
+                "G": "G",
+                "K": "K",
+                "M": "M",
+                "R": "R",
+                "W": "W",
+                "Y": "Y"
+              },
+              "observation_face": "bed_contact",
+              "original_received_at": "2026-10-07T05:07:26.487Z"
+            },
+            "capture_id": "3d28290a-3cc5-4544-aae6-5f18e1b250ed",
+            "created_at": "2026-10-07T05:07:26.495020+00:00",
+            "dataset_id": "78e5b6bc-232a-465a-bc7d-7cf86e0b2a3f",
+            "device_measurement": {
+              "measurement_id": "1cdbd42d2a58-92375535-19",
+              "mode": "auto",
+              "protocol": "lumina-box",
+              "reflectance_xyz": [
+                80.700623,
+                81.396301,
+                85.336586
+              ],
+              "thickness_mm": 1.28,
+              "thickness_schedule_id": "backed_gradient_7/v1",
+              "transmittance_xyz": [
+                0.004458,
+                0.004653,
+                0.003932
+              ],
+              "type": "measurement",
+              "version": 2
+            },
+            "material_symbol": "W",
+            "measurement_id": "1cdbd42d2a58-92375535-19",
+            "notes": "",
+            "overlay_mm": 1.28,
+            "received_at": "2026-10-07T05:07:26.487Z",
+            "record_id": "26ec9368-0b43-45f2-acda-67ab3d0436ba",
+            "reflectance_percent_xyz": [
+              80.700623,
+              81.396301,
+              85.336586
+            ],
+            "sample_name": "",
+            "sample_role": "coated",
+            "selected": true,
+            "source": "device",
+            "total_mm": 3.0
+          },
+          {
+            "backing": "K",
+            "backing_mm": 1.0,
+            "capture_context": {
+              "batch": "",
+              "brand": "KYNIX",
+              "calibration_context": {
+                "black_reference_material": "K",
+                "black_reference_mm": 3.0,
+                "diffuser_removed": true,
+                "white_reference_mm": 3.0
+              },
+              "dataset_revision": 52,
+              "material_type": "PETG",
+              "materials": {
+                "B": "B",
+                "C": "C",
+                "G": "G",
+                "K": "K",
+                "M": "M",
+                "R": "R",
+                "W": "W",
+                "Y": "Y"
+              },
+              "observation_face": "bed_contact",
+              "original_received_at": "2026-10-07T05:07:59.674Z"
+            },
+            "capture_id": "3d28290a-3cc5-4544-aae6-5f18e1b250ed",
+            "created_at": "2026-10-07T05:07:59.683371+00:00",
+            "dataset_id": "78e5b6bc-232a-465a-bc7d-7cf86e0b2a3f",
+            "device_measurement": {
+              "measurement_id": "1cdbd42d2a58-92375535-20",
+              "mode": "auto",
+              "protocol": "lumina-box",
+              "reflectance_xyz": [
+                89.594795,
+                89.752739,
+                92.391243
+              ],
+              "thickness_mm": 2,
+              "thickness_schedule_id": "backed_gradient_7/v1",
+              "transmittance_xyz": [
+                0.006616,
+                0.006299,
+                0.004371
+              ],
+              "type": "measurement",
+              "version": 2
+            },
+            "material_symbol": "W",
+            "measurement_id": "1cdbd42d2a58-92375535-20",
+            "notes": "",
+            "overlay_mm": 2.0,
+            "received_at": "2026-10-07T05:07:59.674Z",
+            "record_id": "ee5918ce-4f74-4cd6-8cc5-9553a25e03e0",
+            "reflectance_percent_xyz": [
+              89.594795,
+              89.752739,
+              92.391243
+            ],
+            "sample_name": "",
+            "sample_role": "coated",
+            "selected": true,
+            "source": "device",
+            "total_mm": 3.0
+          },
+          {
+            "backing": "W",
+            "backing_mm": 2.92,
+            "capture_context": {
+              "batch": "",
+              "brand": "KYNIX",
+              "calibration_context": {
+                "black_reference_material": "K",
+                "black_reference_mm": 3.0,
+                "diffuser_removed": true,
+                "white_reference_mm": 3.0
+              },
+              "dataset_revision": 53,
+              "material_type": "PETG",
+              "materials": {
+                "B": "B",
+                "C": "C",
+                "G": "G",
+                "K": "K",
+                "M": "M",
+                "R": "R",
+                "W": "W",
+                "Y": "Y"
+              },
+              "observation_face": "bed_contact",
+              "original_received_at": "2026-10-07T05:09:17.898Z"
+            },
+            "capture_id": "d2f88f15-8eee-4a0e-8ac7-9fc67515dee5",
+            "created_at": "2026-10-07T05:09:17.906755+00:00",
+            "dataset_id": "78e5b6bc-232a-465a-bc7d-7cf86e0b2a3f",
+            "device_measurement": {
+              "measurement_id": "1cdbd42d2a58-92375535-21",
+              "mode": "auto",
+              "protocol": "lumina-box",
+              "reflectance_xyz": [
+                96.485611,
+                96.166199,
+                96.911392
+              ],
+              "thickness_mm": 0.08,
+              "thickness_schedule_id": "backed_gradient_7/v1",
+              "transmittance_xyz": [
+                10.24461,
+                9.618114,
+                5.702766
+              ],
+              "type": "measurement",
+              "version": 2
+            },
+            "material_symbol": "W",
+            "measurement_id": "1cdbd42d2a58-92375535-21",
+            "notes": "",
+            "overlay_mm": 0.08,
+            "received_at": "2026-10-07T05:09:17.898Z",
+            "record_id": "8dc1967f-179d-4f11-b76e-5e85d2808c49",
+            "reflectance_percent_xyz": [
+              96.485611,
+              96.166199,
+              96.911392
+            ],
+            "sample_name": "",
+            "sample_role": "coated",
+            "selected": true,
+            "source": "device",
+            "total_mm": 3.0
+          },
+          {
+            "backing": "W",
+            "backing_mm": 2.84,
+            "capture_context": {
+              "batch": "",
+              "brand": "KYNIX",
+              "calibration_context": {
+                "black_reference_material": "K",
+                "black_reference_mm": 3.0,
+                "diffuser_removed": true,
+                "white_reference_mm": 3.0
+              },
+              "dataset_revision": 54,
+              "material_type": "PETG",
+              "materials": {
+                "B": "B",
+                "C": "C",
+                "G": "G",
+                "K": "K",
+                "M": "M",
+                "R": "R",
+                "W": "W",
+                "Y": "Y"
+              },
+              "observation_face": "bed_contact",
+              "original_received_at": "2026-10-07T05:09:57.724Z"
+            },
+            "capture_id": "d2f88f15-8eee-4a0e-8ac7-9fc67515dee5",
+            "created_at": "2026-10-07T05:09:57.732979+00:00",
+            "dataset_id": "78e5b6bc-232a-465a-bc7d-7cf86e0b2a3f",
+            "device_measurement": {
+              "measurement_id": "1cdbd42d2a58-92375535-22",
+              "mode": "auto",
+              "protocol": "lumina-box",
+              "reflectance_xyz": [
+                96.468681,
+                96.180466,
+                96.865768
+              ],
+              "thickness_mm": 0.16,
+              "thickness_schedule_id": "backed_gradient_7/v1",
+              "transmittance_xyz": [
+                10.224912,
+                9.590693,
+                5.680923
+              ],
+              "type": "measurement",
+              "version": 2
+            },
+            "material_symbol": "W",
+            "measurement_id": "1cdbd42d2a58-92375535-22",
+            "notes": "",
+            "overlay_mm": 0.16,
+            "received_at": "2026-10-07T05:09:57.724Z",
+            "record_id": "119caddf-655c-4548-83c0-57bffd4982bd",
+            "reflectance_percent_xyz": [
+              96.468681,
+              96.180466,
+              96.865768
+            ],
+            "sample_name": "",
+            "sample_role": "coated",
+            "selected": true,
+            "source": "device",
+            "total_mm": 3.0
+          },
+          {
+            "backing": "W",
+            "backing_mm": 2.76,
+            "capture_context": {
+              "batch": "",
+              "brand": "KYNIX",
+              "calibration_context": {
+                "black_reference_material": "K",
+                "black_reference_mm": 3.0,
+                "diffuser_removed": true,
+                "white_reference_mm": 3.0
+              },
+              "dataset_revision": 55,
+              "material_type": "PETG",
+              "materials": {
+                "B": "B",
+                "C": "C",
+                "G": "G",
+                "K": "K",
+                "M": "M",
+                "R": "R",
+                "W": "W",
+                "Y": "Y"
+              },
+              "observation_face": "bed_contact",
+              "original_received_at": "2026-10-07T05:10:29.713Z"
+            },
+            "capture_id": "d2f88f15-8eee-4a0e-8ac7-9fc67515dee5",
+            "created_at": "2026-10-07T05:10:29.721664+00:00",
+            "dataset_id": "78e5b6bc-232a-465a-bc7d-7cf86e0b2a3f",
+            "device_measurement": {
+              "measurement_id": "1cdbd42d2a58-92375535-23",
+              "mode": "auto",
+              "protocol": "lumina-box",
+              "reflectance_xyz": [
+                97.08036,
+                96.789528,
+                97.370407
+              ],
+              "thickness_mm": 0.24,
+              "thickness_schedule_id": "backed_gradient_7/v1",
+              "transmittance_xyz": [
+                10.217643,
+                9.585829,
+                5.667408
+              ],
+              "type": "measurement",
+              "version": 2
+            },
+            "material_symbol": "W",
+            "measurement_id": "1cdbd42d2a58-92375535-23",
+            "notes": "",
+            "overlay_mm": 0.24,
+            "received_at": "2026-10-07T05:10:29.713Z",
+            "record_id": "3128825a-5a6b-4ee5-b94c-4344856d3162",
+            "reflectance_percent_xyz": [
+              97.08036,
+              96.789528,
+              97.370407
+            ],
+            "sample_name": "",
+            "sample_role": "coated",
+            "selected": true,
+            "source": "device",
+            "total_mm": 3.0
+          },
+          {
+            "backing": "W",
+            "backing_mm": 2.68,
+            "capture_context": {
+              "batch": "",
+              "brand": "KYNIX",
+              "calibration_context": {
+                "black_reference_material": "K",
+                "black_reference_mm": 3.0,
+                "diffuser_removed": true,
+                "white_reference_mm": 3.0
+              },
+              "dataset_revision": 56,
+              "material_type": "PETG",
+              "materials": {
+                "B": "B",
+                "C": "C",
+                "G": "G",
+                "K": "K",
+                "M": "M",
+                "R": "R",
+                "W": "W",
+                "Y": "Y"
+              },
+              "observation_face": "bed_contact",
+              "original_received_at": "2026-10-07T05:10:49.217Z"
+            },
+            "capture_id": "d2f88f15-8eee-4a0e-8ac7-9fc67515dee5",
+            "created_at": "2026-10-07T05:10:49.225982+00:00",
+            "dataset_id": "78e5b6bc-232a-465a-bc7d-7cf86e0b2a3f",
+            "device_measurement": {
+              "measurement_id": "1cdbd42d2a58-92375535-24",
+              "mode": "auto",
+              "protocol": "lumina-box",
+              "reflectance_xyz": [
+                97.035774,
+                96.724144,
+                97.33403
+              ],
+              "thickness_mm": 0.32,
+              "thickness_schedule_id": "backed_gradient_7/v1",
+              "transmittance_xyz": [
+                10.195391,
+                9.55653,
+                5.64865
+              ],
+              "type": "measurement",
+              "version": 2
+            },
+            "material_symbol": "W",
+            "measurement_id": "1cdbd42d2a58-92375535-24",
+            "notes": "",
+            "overlay_mm": 0.32,
+            "received_at": "2026-10-07T05:10:49.217Z",
+            "record_id": "4ef16663-99c6-49ac-9f0d-632aff517ab9",
+            "reflectance_percent_xyz": [
+              97.035774,
+              96.724144,
+              97.33403
+            ],
+            "sample_name": "",
+            "sample_role": "coated",
+            "selected": true,
+            "source": "device",
+            "total_mm": 3.0
+          },
+          {
+            "backing": "W",
+            "backing_mm": 2.36,
+            "capture_context": {
+              "batch": "",
+              "brand": "KYNIX",
+              "calibration_context": {
+                "black_reference_material": "K",
+                "black_reference_mm": 3.0,
+                "diffuser_removed": true,
+                "white_reference_mm": 3.0
+              },
+              "dataset_revision": 57,
+              "material_type": "PETG",
+              "materials": {
+                "B": "B",
+                "C": "C",
+                "G": "G",
+                "K": "K",
+                "M": "M",
+                "R": "R",
+                "W": "W",
+                "Y": "Y"
+              },
+              "observation_face": "bed_contact",
+              "original_received_at": "2026-10-07T05:11:01.739Z"
+            },
+            "capture_id": "d2f88f15-8eee-4a0e-8ac7-9fc67515dee5",
+            "created_at": "2026-10-07T05:11:01.748191+00:00",
+            "dataset_id": "78e5b6bc-232a-465a-bc7d-7cf86e0b2a3f",
+            "device_measurement": {
+              "measurement_id": "1cdbd42d2a58-92375535-25",
+              "mode": "auto",
+              "protocol": "lumina-box",
+              "reflectance_xyz": [
+                96.948402,
+                96.631088,
+                97.240189
+              ],
+              "thickness_mm": 0.64,
+              "thickness_schedule_id": "backed_gradient_7/v1",
+              "transmittance_xyz": [
+                10.172621,
+                9.531871,
+                5.634829
+              ],
+              "type": "measurement",
+              "version": 2
+            },
+            "material_symbol": "W",
+            "measurement_id": "1cdbd42d2a58-92375535-25",
+            "notes": "",
+            "overlay_mm": 0.64,
+            "received_at": "2026-10-07T05:11:01.739Z",
+            "record_id": "cddbb3e4-bc32-4a36-adba-fecbe1727cdf",
+            "reflectance_percent_xyz": [
+              96.948402,
+              96.631088,
+              97.240189
+            ],
+            "sample_name": "",
+            "sample_role": "coated",
+            "selected": true,
+            "source": "device",
+            "total_mm": 3.0
+          },
+          {
+            "backing": "W",
+            "backing_mm": 1.72,
+            "capture_context": {
+              "batch": "",
+              "brand": "KYNIX",
+              "calibration_context": {
+                "black_reference_material": "K",
+                "black_reference_mm": 3.0,
+                "diffuser_removed": true,
+                "white_reference_mm": 3.0
+              },
+              "dataset_revision": 58,
+              "material_type": "PETG",
+              "materials": {
+                "B": "B",
+                "C": "C",
+                "G": "G",
+                "K": "K",
+                "M": "M",
+                "R": "R",
+                "W": "W",
+                "Y": "Y"
+              },
+              "observation_face": "bed_contact",
+              "original_received_at": "2026-10-07T05:11:15.872Z"
+            },
+            "capture_id": "d2f88f15-8eee-4a0e-8ac7-9fc67515dee5",
+            "created_at": "2026-10-07T05:11:15.881108+00:00",
+            "dataset_id": "78e5b6bc-232a-465a-bc7d-7cf86e0b2a3f",
+            "device_measurement": {
+              "measurement_id": "1cdbd42d2a58-92375535-26",
+              "mode": "auto",
+              "protocol": "lumina-box",
+              "reflectance_xyz": [
+                96.865097,
+                96.513901,
+                97.16433
+              ],
+              "thickness_mm": 1.28,
+              "thickness_schedule_id": "backed_gradient_7/v1",
+              "transmittance_xyz": [
+                10.158752,
+                9.51619,
+                5.622627
+              ],
+              "type": "measurement",
+              "version": 2
+            },
+            "material_symbol": "W",
+            "measurement_id": "1cdbd42d2a58-92375535-26",
+            "notes": "",
+            "overlay_mm": 1.28,
+            "received_at": "2026-10-07T05:11:15.872Z",
+            "record_id": "b9b061fc-970c-42e3-9089-54add3a2e639",
+            "reflectance_percent_xyz": [
+              96.865097,
+              96.513901,
+              97.16433
+            ],
+            "sample_name": "",
+            "sample_role": "coated",
+            "selected": true,
+            "source": "device",
+            "total_mm": 3.0
+          },
+          {
+            "backing": "W",
+            "backing_mm": 1.0,
+            "capture_context": {
+              "batch": "",
+              "brand": "KYNIX",
+              "calibration_context": {
+                "black_reference_material": "K",
+                "black_reference_mm": 3.0,
+                "diffuser_removed": true,
+                "white_reference_mm": 3.0
+              },
+              "dataset_revision": 59,
+              "material_type": "PETG",
+              "materials": {
+                "B": "B",
+                "C": "C",
+                "G": "G",
+                "K": "K",
+                "M": "M",
+                "R": "R",
+                "W": "W",
+                "Y": "Y"
+              },
+              "observation_face": "bed_contact",
+              "original_received_at": "2026-10-07T05:11:27.911Z"
+            },
+            "capture_id": "d2f88f15-8eee-4a0e-8ac7-9fc67515dee5",
+            "created_at": "2026-10-07T05:11:27.920139+00:00",
+            "dataset_id": "78e5b6bc-232a-465a-bc7d-7cf86e0b2a3f",
+            "device_measurement": {
+              "measurement_id": "1cdbd42d2a58-92375535-27",
+              "mode": "auto",
+              "protocol": "lumina-box",
+              "reflectance_xyz": [
+                96.52108,
+                96.179825,
+                97.017029
+              ],
+              "thickness_mm": 2,
+              "thickness_schedule_id": "backed_gradient_7/v1",
+              "transmittance_xyz": [
+                10.142234,
+                9.493185,
+                5.61416
+              ],
+              "type": "measurement",
+              "version": 2
+            },
+            "material_symbol": "W",
+            "measurement_id": "1cdbd42d2a58-92375535-27",
+            "notes": "",
+            "overlay_mm": 2.0,
+            "received_at": "2026-10-07T05:11:27.911Z",
+            "record_id": "87b6a86e-373a-46c2-98e1-346aa95ec9d8",
+            "reflectance_percent_xyz": [
+              96.52108,
+              96.179825,
+              97.017029
+            ],
+            "sample_name": "",
+            "sample_role": "coated",
+            "selected": true,
+            "source": "device",
+            "total_mm": 3.0
+          },
+          {
+            "backing": "K",
+            "backing_mm": 2.92,
+            "capture_context": {
+              "batch": "",
+              "brand": "KYNIX",
+              "calibration_context": {
+                "black_reference_material": "K",
+                "black_reference_mm": 3.0,
+                "diffuser_removed": true,
+                "white_reference_mm": 3.0
+              },
+              "dataset_revision": 60,
+              "material_type": "PETG",
+              "materials": {
+                "B": "B",
+                "C": "C",
+                "G": "G",
+                "K": "K",
+                "M": "M",
+                "R": "R",
+                "W": "W",
+                "Y": "Y"
+              },
+              "observation_face": "bed_contact",
+              "original_received_at": "2026-10-07T05:12:40.368Z"
+            },
+            "capture_id": "091c281b-18c8-4d05-adb3-40b14f183ee4",
+            "created_at": "2026-10-07T05:12:40.377942+00:00",
+            "dataset_id": "78e5b6bc-232a-465a-bc7d-7cf86e0b2a3f",
+            "device_measurement": {
+              "measurement_id": "1cdbd42d2a58-92375535-28",
+              "mode": "auto",
+              "protocol": "lumina-box",
+              "reflectance_xyz": [
+                0,
+                0,
+                0
+              ],
+              "thickness_mm": 0.08,
+              "thickness_schedule_id": "backed_gradient_7/v1",
+              "transmittance_xyz": [
+                0.000252,
+                0.000308,
+                0.000131
+              ],
+              "type": "measurement",
+              "version": 2
+            },
+            "material_symbol": "K",
+            "measurement_id": "1cdbd42d2a58-92375535-28",
+            "notes": "",
+            "overlay_mm": 0.08,
+            "received_at": "2026-10-07T05:12:40.368Z",
+            "record_id": "00d4a426-1a11-4ebc-8d9f-6c1073b929a3",
+            "reflectance_percent_xyz": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "sample_name": "",
+            "sample_role": "coated",
+            "selected": true,
+            "source": "device",
+            "total_mm": 3.0
+          },
+          {
+            "backing": "K",
+            "backing_mm": 2.84,
+            "capture_context": {
+              "batch": "",
+              "brand": "KYNIX",
+              "calibration_context": {
+                "black_reference_material": "K",
+                "black_reference_mm": 3.0,
+                "diffuser_removed": true,
+                "white_reference_mm": 3.0
+              },
+              "dataset_revision": 61,
+              "material_type": "PETG",
+              "materials": {
+                "B": "B",
+                "C": "C",
+                "G": "G",
+                "K": "K",
+                "M": "M",
+                "R": "R",
+                "W": "W",
+                "Y": "Y"
+              },
+              "observation_face": "bed_contact",
+              "original_received_at": "2026-10-07T05:12:53.190Z"
+            },
+            "capture_id": "091c281b-18c8-4d05-adb3-40b14f183ee4",
+            "created_at": "2026-10-07T05:12:53.198455+00:00",
+            "dataset_id": "78e5b6bc-232a-465a-bc7d-7cf86e0b2a3f",
+            "device_measurement": {
+              "measurement_id": "1cdbd42d2a58-92375535-29",
+              "mode": "auto",
+              "protocol": "lumina-box",
+              "reflectance_xyz": [
+                0,
+                0,
+                0
+              ],
+              "thickness_mm": 0.16,
+              "thickness_schedule_id": "backed_gradient_7/v1",
+              "transmittance_xyz": [
+                0.000228,
+                0.000322,
+                7.8e-05
+              ],
+              "type": "measurement",
+              "version": 2
+            },
+            "material_symbol": "K",
+            "measurement_id": "1cdbd42d2a58-92375535-29",
+            "notes": "",
+            "overlay_mm": 0.16,
+            "received_at": "2026-10-07T05:12:53.190Z",
+            "record_id": "7ed57128-4abf-448c-8a4e-1edfe9ee7574",
+            "reflectance_percent_xyz": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "sample_name": "",
+            "sample_role": "coated",
+            "selected": true,
+            "source": "device",
+            "total_mm": 3.0
+          },
+          {
+            "backing": "K",
+            "backing_mm": 2.76,
+            "capture_context": {
+              "batch": "",
+              "brand": "KYNIX",
+              "calibration_context": {
+                "black_reference_material": "K",
+                "black_reference_mm": 3.0,
+                "diffuser_removed": true,
+                "white_reference_mm": 3.0
+              },
+              "dataset_revision": 62,
+              "material_type": "PETG",
+              "materials": {
+                "B": "B",
+                "C": "C",
+                "G": "G",
+                "K": "K",
+                "M": "M",
+                "R": "R",
+                "W": "W",
+                "Y": "Y"
+              },
+              "observation_face": "bed_contact",
+              "original_received_at": "2026-10-07T05:13:04.842Z"
+            },
+            "capture_id": "091c281b-18c8-4d05-adb3-40b14f183ee4",
+            "created_at": "2026-10-07T05:13:04.850205+00:00",
+            "dataset_id": "78e5b6bc-232a-465a-bc7d-7cf86e0b2a3f",
+            "device_measurement": {
+              "measurement_id": "1cdbd42d2a58-92375535-30",
+              "mode": "auto",
+              "protocol": "lumina-box",
+              "reflectance_xyz": [
+                0.013953,
+                0,
+                0
+              ],
+              "thickness_mm": 0.24,
+              "thickness_schedule_id": "backed_gradient_7/v1",
+              "transmittance_xyz": [
+                0.000273,
+                0.000318,
+                5.4e-05
+              ],
+              "type": "measurement",
+              "version": 2
+            },
+            "material_symbol": "K",
+            "measurement_id": "1cdbd42d2a58-92375535-30",
+            "notes": "",
+            "overlay_mm": 0.24,
+            "received_at": "2026-10-07T05:13:04.842Z",
+            "record_id": "0bec4614-2544-42a3-b1c3-19e724dbbcac",
+            "reflectance_percent_xyz": [
+              0.013953,
+              0.0,
+              0.0
+            ],
+            "sample_name": "",
+            "sample_role": "coated",
+            "selected": true,
+            "source": "device",
+            "total_mm": 3.0
+          },
+          {
+            "backing": "K",
+            "backing_mm": 2.68,
+            "capture_context": {
+              "batch": "",
+              "brand": "KYNIX",
+              "calibration_context": {
+                "black_reference_material": "K",
+                "black_reference_mm": 3.0,
+                "diffuser_removed": true,
+                "white_reference_mm": 3.0
+              },
+              "dataset_revision": 63,
+              "material_type": "PETG",
+              "materials": {
+                "B": "B",
+                "C": "C",
+                "G": "G",
+                "K": "K",
+                "M": "M",
+                "R": "R",
+                "W": "W",
+                "Y": "Y"
+              },
+              "observation_face": "bed_contact",
+              "original_received_at": "2026-10-07T05:13:24.418Z"
+            },
+            "capture_id": "091c281b-18c8-4d05-adb3-40b14f183ee4",
+            "created_at": "2026-10-07T05:13:24.440431+00:00",
+            "dataset_id": "78e5b6bc-232a-465a-bc7d-7cf86e0b2a3f",
+            "device_measurement": {
+              "measurement_id": "1cdbd42d2a58-92375535-31",
+              "mode": "auto",
+              "protocol": "lumina-box",
+              "reflectance_xyz": [
+                0.043185,
+                0.023034,
+                0.011932
+              ],
+              "thickness_mm": 0.32,
+              "thickness_schedule_id": "backed_gradient_7/v1",
+              "transmittance_xyz": [
+                0.000222,
+                0.000297,
+                0.000105
+              ],
+              "type": "measurement",
+              "version": 2
+            },
+            "material_symbol": "K",
+            "measurement_id": "1cdbd42d2a58-92375535-31",
+            "notes": "",
+            "overlay_mm": 0.32,
+            "received_at": "2026-10-07T05:13:24.418Z",
+            "record_id": "64fa7359-8d01-4374-a067-93d841a30f23",
+            "reflectance_percent_xyz": [
+              0.043185,
+              0.023034,
+              0.011932
+            ],
+            "sample_name": "",
+            "sample_role": "coated",
+            "selected": true,
+            "source": "device",
+            "total_mm": 3.0
+          },
+          {
+            "backing": "K",
+            "backing_mm": 2.36,
+            "capture_context": {
+              "batch": "",
+              "brand": "KYNIX",
+              "calibration_context": {
+                "black_reference_material": "K",
+                "black_reference_mm": 3.0,
+                "diffuser_removed": true,
+                "white_reference_mm": 3.0
+              },
+              "dataset_revision": 64,
+              "material_type": "PETG",
+              "materials": {
+                "B": "B",
+                "C": "C",
+                "G": "G",
+                "K": "K",
+                "M": "M",
+                "R": "R",
+                "W": "W",
+                "Y": "Y"
+              },
+              "observation_face": "bed_contact",
+              "original_received_at": "2026-10-07T05:13:36.016Z"
+            },
+            "capture_id": "091c281b-18c8-4d05-adb3-40b14f183ee4",
+            "created_at": "2026-10-07T05:13:36.024567+00:00",
+            "dataset_id": "78e5b6bc-232a-465a-bc7d-7cf86e0b2a3f",
+            "device_measurement": {
+              "measurement_id": "1cdbd42d2a58-92375535-32",
+              "mode": "auto",
+              "protocol": "lumina-box",
+              "reflectance_xyz": [
+                0.050247,
+                0.028791,
+                0.022116
+              ],
+              "thickness_mm": 0.64,
+              "thickness_schedule_id": "backed_gradient_7/v1",
+              "transmittance_xyz": [
+                0.000273,
+                0.000331,
+                0.000207
+              ],
+              "type": "measurement",
+              "version": 2
+            },
+            "material_symbol": "K",
+            "measurement_id": "1cdbd42d2a58-92375535-32",
+            "notes": "",
+            "overlay_mm": 0.64,
+            "received_at": "2026-10-07T05:13:36.016Z",
+            "record_id": "49217307-ccf1-4750-b074-e9412357fa2f",
+            "reflectance_percent_xyz": [
+              0.050247,
+              0.028791,
+              0.022116
+            ],
+            "sample_name": "",
+            "sample_role": "coated",
+            "selected": true,
+            "source": "device",
+            "total_mm": 3.0
+          },
+          {
+            "backing": "K",
+            "backing_mm": 1.72,
+            "capture_context": {
+              "batch": "",
+              "brand": "KYNIX",
+              "calibration_context": {
+                "black_reference_material": "K",
+                "black_reference_mm": 3.0,
+                "diffuser_removed": true,
+                "white_reference_mm": 3.0
+              },
+              "dataset_revision": 65,
+              "material_type": "PETG",
+              "materials": {
+                "B": "B",
+                "C": "C",
+                "G": "G",
+                "K": "K",
+                "M": "M",
+                "R": "R",
+                "W": "W",
+                "Y": "Y"
+              },
+              "observation_face": "bed_contact",
+              "original_received_at": "2026-10-07T05:14:03.476Z"
+            },
+            "capture_id": "091c281b-18c8-4d05-adb3-40b14f183ee4",
+            "created_at": "2026-10-07T05:14:03.487736+00:00",
+            "dataset_id": "78e5b6bc-232a-465a-bc7d-7cf86e0b2a3f",
+            "device_measurement": {
+              "measurement_id": "1cdbd42d2a58-92375535-33",
+              "mode": "auto",
+              "protocol": "lumina-box",
+              "reflectance_xyz": [
+                0.07272,
+                0.051923,
+                0.041094
+              ],
+              "thickness_mm": 1.28,
+              "thickness_schedule_id": "backed_gradient_7/v1",
+              "transmittance_xyz": [
+                0.000256,
+                0.000313,
+                0.000131
+              ],
+              "type": "measurement",
+              "version": 2
+            },
+            "material_symbol": "K",
+            "measurement_id": "1cdbd42d2a58-92375535-33",
+            "notes": "",
+            "overlay_mm": 1.28,
+            "received_at": "2026-10-07T05:14:03.476Z",
+            "record_id": "1ceac340-3f21-48bd-82c1-f559e95c4264",
+            "reflectance_percent_xyz": [
+              0.07272,
+              0.051923,
+              0.041094
+            ],
+            "sample_name": "",
+            "sample_role": "coated",
+            "selected": true,
+            "source": "device",
+            "total_mm": 3.0
+          },
+          {
+            "backing": "K",
+            "backing_mm": 1.0,
+            "capture_context": {
+              "batch": "",
+              "brand": "KYNIX",
+              "calibration_context": {
+                "black_reference_material": "K",
+                "black_reference_mm": 3.0,
+                "diffuser_removed": true,
+                "white_reference_mm": 3.0
+              },
+              "dataset_revision": 66,
+              "material_type": "PETG",
+              "materials": {
+                "B": "B",
+                "C": "C",
+                "G": "G",
+                "K": "K",
+                "M": "M",
+                "R": "R",
+                "W": "W",
+                "Y": "Y"
+              },
+              "observation_face": "bed_contact",
+              "original_received_at": "2026-10-07T05:14:16.791Z"
+            },
+            "capture_id": "091c281b-18c8-4d05-adb3-40b14f183ee4",
+            "created_at": "2026-10-07T05:14:16.799437+00:00",
+            "dataset_id": "78e5b6bc-232a-465a-bc7d-7cf86e0b2a3f",
+            "device_measurement": {
+              "measurement_id": "1cdbd42d2a58-92375535-34",
+              "mode": "auto",
+              "protocol": "lumina-box",
+              "reflectance_xyz": [
+                0.077364,
+                0.055272,
+                0.044417
+              ],
+              "thickness_mm": 2,
+              "thickness_schedule_id": "backed_gradient_7/v1",
+              "transmittance_xyz": [
+                0.000253,
+                0.000321,
+                0.000128
+              ],
+              "type": "measurement",
+              "version": 2
+            },
+            "material_symbol": "K",
+            "measurement_id": "1cdbd42d2a58-92375535-34",
+            "notes": "",
+            "overlay_mm": 2.0,
+            "received_at": "2026-10-07T05:14:16.791Z",
+            "record_id": "2ce2cc02-14f5-424c-b15d-2dd635cd18be",
+            "reflectance_percent_xyz": [
+              0.077364,
+              0.055272,
+              0.044417
+            ],
+            "sample_name": "",
+            "sample_role": "coated",
             "selected": true,
             "source": "device",
             "total_mm": 3.0
@@ -2056,27 +5977,20 @@
             "source": "device",
             "total_mm": 3.0
           }
-        ],
-        "dataset_id": "78e5b6bc-232a-465a-bc7d-7cf86e0b2a3f",
-        "fit_id": "ff019aaa-22e8-4760-9d7f-8ad845371b55",
-        "input_hash": "828995604c3e824415d5309b68d078d5a856de6fadd86c99067fb75f9c7e65c9",
-        "materials": {
-          "K": "PETG黑色",
-          "W": "PETG白色"
-        }
+        ]
       },
       "white": {
         "coefficients": [
-          -2.6312918467992445,
-          2.97747720142352,
-          0.43790639847090973,
-          2.043942594101791e-27,
-          0.05000000000000001
+          -4.967288156116384,
+          2.435860362378766,
+          2.5163535344321666,
+          0.9997015800322631,
+          0.4798575114873928
         ],
         "kind": "white"
       }
     },
-    "rmse_pp": 0.5586539191514468,
+    "rmse_pp": 0.42412878609246807,
     "sample_predictions": [
       {
         "backing": "W",
@@ -2087,9 +6001,9 @@
         ],
         "overlay_mm": 0.08,
         "predicted_percent_xyz": [
-          50.10005845734341,
-          28.904210092868716,
-          15.337664443932825
+          49.95887009825643,
+          29.346869087704974,
+          15.404372260349842
         ],
         "record_id": "8707159f-fc7f-48c5-b0e2-5e8bb40eadc9"
       },
@@ -2102,9 +6016,9 @@
         ],
         "overlay_mm": 0.16,
         "predicted_percent_xyz": [
-          39.123267432638094,
-          19.630272059877434,
-          5.16920100876595
+          39.00391266728055,
+          20.330014769980135,
+          5.6006465170887
         ],
         "record_id": "879ef77e-49c4-436f-8e17-f4bf9dbb0b8b"
       },
@@ -2117,9 +6031,9 @@
         ],
         "overlay_mm": 0.24,
         "predicted_percent_xyz": [
-          34.2511057768683,
-          16.374859495270858,
-          3.3122228362906405
+          33.86499260533624,
+          16.77278654000496,
+          3.49839189241728
         ],
         "record_id": "620779ec-49d7-47e6-ab5b-ba56da1be185"
       },
@@ -2132,9 +6046,9 @@
         ],
         "overlay_mm": 0.32,
         "predicted_percent_xyz": [
-          31.418049047267807,
-          14.72262140786801,
-          2.9600250183588264
+          30.856045093157526,
+          14.907094154381197,
+          3.029134692524969
         ],
         "record_id": "4fa78ceb-9e40-4f94-8d82-dad419b2ac5b"
       },
@@ -2147,9 +6061,9 @@
         ],
         "overlay_mm": 0.64,
         "predicted_percent_xyz": [
-          26.201210909666045,
-          12.086839770954494,
-          2.876115209090064
+          25.515247595895506,
+          12.054124465532293,
+          2.892133303693548
         ],
         "record_id": "0a805dce-8545-4ee5-a501-a7908c80235c"
       },
@@ -2162,9 +6076,9 @@
         ],
         "overlay_mm": 2.0,
         "predicted_percent_xyz": [
-          22.03661599909849,
-          10.30078019817908,
-          2.8750410904351806
+          21.59445062512182,
+          10.33585424801857,
+          2.8908870000342604
         ],
         "record_id": "97db2d39-30fc-46cf-88d9-6a9474854cfd"
       },
@@ -2177,9 +6091,9 @@
         ],
         "overlay_mm": 1.28,
         "predicted_percent_xyz": [
-          23.077562225900298,
-          10.71746815915947,
-          2.8751763648372872
+          22.544745783025313,
+          10.71933969785467,
+          2.8910083172621848
         ],
         "record_id": "d5c44fac-1102-47e8-a006-4e365df66003"
       },
@@ -2192,9 +6106,9 @@
         ],
         "overlay_mm": 0.08,
         "predicted_percent_xyz": [
-          3.370945627032466,
-          2.2956842627882996,
-          2.218929415248431
+          2.6487119158486605,
+          1.91850296329085,
+          1.9959271281303903
         ],
         "record_id": "0b73a598-94a6-4f2b-b730-cd0ce64b2c9c"
       },
@@ -2207,9 +6121,9 @@
         ],
         "overlay_mm": 0.16,
         "predicted_percent_xyz": [
-          5.642190607199875,
-          3.525872877401457,
-          2.7349593571225177
+          5.05354982344786,
+          3.2583733944124305,
+          2.6599575139635214
         ],
         "record_id": "b714b885-ecb8-4e73-a61c-d1a8c22d8531"
       },
@@ -2222,9 +6136,9 @@
         ],
         "overlay_mm": 0.24,
         "predicted_percent_xyz": [
-          7.442349310857233,
-          4.396150016691462,
-          2.845250091285743
+          7.154342845273419,
+          4.309763196339062,
+          2.833782213340236
         ],
         "record_id": "a9b33156-0644-4a3c-8212-e6520ec415a6"
       },
@@ -2237,9 +6151,9 @@
         ],
         "overlay_mm": 0.32,
         "predicted_percent_xyz": [
-          8.957942140698806,
-          5.085014116758107,
-          2.8679114280482203
+          8.964273866960419,
+          5.160982990406469,
+          2.876246502179266
         ],
         "record_id": "09da90b5-ccbe-427c-8262-38d7dbb8ab9d"
       },
@@ -2252,9 +6166,9 @@
         ],
         "overlay_mm": 0.64,
         "predicted_percent_xyz": [
-          13.2889639223796,
-          6.926081380599183,
-          2.874276239135678
+          13.90509263520386,
+          7.3196012764495215,
+          2.8900851128117324
         ],
         "record_id": "3a8f1d31-472b-4b97-a84e-5cea4f71977a"
       },
@@ -2267,9 +6181,9 @@
         ],
         "overlay_mm": 2.0,
         "predicted_percent_xyz": [
-          19.669334104813295,
-          9.422906715979556,
-          2.8749489848030203
+          19.885975494439407,
+          9.69924370918394,
+          2.8908081244176724
         ],
         "record_id": "bca50d8f-1883-46d3-9e7c-7cb454aa2b53"
       },
@@ -2282,19 +6196,34 @@
         ],
         "overlay_mm": 1.28,
         "predicted_percent_xyz": [
-          17.61948519575066,
-          8.644694245431436,
-          2.874815967664495
+          18.13729233262911,
+          9.029029315115583,
+          2.8906794564208877
         ],
         "record_id": "284e3e7a-49d5-44eb-8924-4df2283ef103"
       }
     ],
     "schema_version": "1.0",
-    "source_joint_fit_id": "ff019aaa-22e8-4760-9d7f-8ad845371b55",
+    "selected_record_ids": [
+      "09da90b5-ccbe-427c-8262-38d7dbb8ab9d",
+      "0a805dce-8545-4ee5-a501-a7908c80235c",
+      "0b73a598-94a6-4f2b-b730-cd0ce64b2c9c",
+      "284e3e7a-49d5-44eb-8924-4df2283ef103",
+      "3a8f1d31-472b-4b97-a84e-5cea4f71977a",
+      "4fa78ceb-9e40-4f94-8d82-dad419b2ac5b",
+      "620779ec-49d7-47e6-ab5b-ba56da1be185",
+      "8707159f-fc7f-48c5-b0e2-5e8bb40eadc9",
+      "879ef77e-49c4-436f-8e17-f4bf9dbb0b8b",
+      "97db2d39-30fc-46cf-88d9-6a9474854cfd",
+      "a9b33156-0644-4a3c-8212-e6520ec415a6",
+      "b714b885-ecb8-4e73-a61c-d1a8c22d8531",
+      "bca50d8f-1883-46d3-9e7c-7cb454aa2b53",
+      "d5c44fac-1102-47e8-a006-4e365df66003"
+    ],
     "status": "complete"
   },
   "measurement_protocol_id": "lumina_box_backed_gradient/v1",
-  "objective_id": "backed_gradient_xyz_fixed_weak_logk_curvature/v1",
-  "optical_model": "backed_gradient_spectral_four_flux_smooth/v3",
+  "objective_id": "backed_gradient_six_stream_xyz_lab_t_smooth/v4",
+  "optical_model": "backed_gradient_spectral_six_stream/v4",
   "schema_version": "1.0"
 }
