@@ -157,13 +157,51 @@ describe("Lumina Box workspace with the real material panel", () => {
     expect(screen.getByRole("heading", { name: "采集背板" })).toBeInTheDocument();
   });
 
-  it("reaches a blank new-material form from a loaded capture through the task toolbar button", async () => {
-    useLuminaBoxMaterialNavigation.setState({ captureRequest: { datasetId: dataset.dataset_id, materialSymbol: "R" } });
+  it("reaches a blank new-material form from a loaded capture through the task toolbar button", async () => {    useLuminaBoxMaterialNavigation.setState({ captureRequest: { datasetId: dataset.dataset_id, materialSymbol: "R" } });
     render(<LuminaBoxWorkspace />);
     await screen.findByRole("heading", { name: "PETG Red" });
     fireEvent.click(within(screen.getByTestId("box-material-toolbar")).getByRole("button", { name: "新建耗材档案" }));
     const form = await screen.findByTestId("box-material-create-form");
     expect(form).toBeVisible();
     expect(within(form).getByLabelText("耗材名称")).toHaveValue("");
+  });
+
+  it("lands on the resumed material capture even when its load is slow", async () => {
+    render(<LuminaBoxWorkspace />);
+    fireEvent.click(screen.getByTestId("lumina-box-home-material"));
+    await screen.findByTestId("box-material-create-form");
+    fireEvent.click(backHome());
+    await screen.findByTestId("lumina-box-home");
+
+    vi.mocked(captureApi.loadBackedGradientDataset).mockImplementation(async (id) => {
+      if (id === other.dataset_id) await new Promise((resolve) => setTimeout(resolve, 300));
+      return id === other.dataset_id ? other : dataset;
+    });
+    act(() => { useLuminaBoxMaterialNavigation.getState().resumeCapture(other.dataset_id, "R"); });
+    await screen.findByRole("heading", { name: "Other Material" }, { timeout: 5000 });
+    await waitFor(() => expect(screen.getByTestId("box-material-measurements")).toBeVisible());
+    expect(screen.getByTestId("box-material-create-form")).not.toBeVisible();
+    await waitFor(() => expect(useLuminaBoxMaterialNavigation.getState().captureRequest).toBeNull());
+  });
+
+  it("lands on the resumed backing capture even when its load is slow, with the backing toolbar action", async () => {
+    const backing = separateWhiteBacking();
+    useLuminaBoxMaterialNavigation.setState({ captureRequest: { datasetId: dataset.dataset_id, materialSymbol: "R" } });
+    render(<LuminaBoxWorkspace />);
+    await screen.findByRole("heading", { name: "PETG Red" });
+    fireEvent.click(backHome());
+    await screen.findByTestId("lumina-box-home");
+
+    vi.mocked(captureApi.loadBackedGradientDataset).mockImplementation(async (id) => {
+      if (id === backing.dataset_id) await new Promise((resolve) => setTimeout(resolve, 300));
+      return id === backing.dataset_id ? backing : dataset;
+    });
+    act(() => { useLuminaBoxMaterialNavigation.getState().resumeCapture(backing.dataset_id, "W"); });
+    await screen.findByRole("heading", { name: "采集背板" }, { timeout: 5000 });
+    await waitFor(() => expect(screen.getByTestId("box-material-measurements")).toBeVisible());
+    expect(screen.queryByTestId("box-material-create-form")).not.toBeVisible();
+    const toolbar = within(screen.getByTestId("box-material-toolbar"));
+    expect(toolbar.getByRole("button", { name: "新建背板档案" })).toBeInTheDocument();
+    expect(toolbar.queryByRole("button", { name: "新建耗材档案" })).not.toBeInTheDocument();
   });
 });

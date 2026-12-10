@@ -495,8 +495,8 @@ describe("Lumina Box material workflow", () => {
     expect(screen.getByRole("heading", { name: "采集背板" })).toBeInTheDocument();
     expect(screen.queryByTestId("lumina-box-capture-steps")).not.toBeInTheDocument();
     const toolbar = within(screen.getByTestId("box-material-toolbar"));
-    expect(toolbar.getByRole("button", { name: "新建耗材档案" })).not.toBeDisabled();
-    expect(toolbar.queryByRole("button", { name: "新建背板档案" })).not.toBeInTheDocument();
+    expect(toolbar.getByRole("button", { name: "新建背板档案" })).not.toBeDisabled();
+    expect(toolbar.queryByRole("button", { name: "新建耗材档案" })).not.toBeInTheDocument();
   });
 
   it("creates a subsequent white material against an existing black profile without another creation form", async () => {
@@ -828,7 +828,7 @@ describe("Lumina Box material workflow", () => {
     expect(screen.queryByText(translations.lumina_box_backing_missing.zh)).not.toBeInTheDocument();
     expect(screen.getByTestId("box-backing-create-form")).toBeInTheDocument();
     const toolbar = within(screen.getByTestId("box-material-toolbar"));
-    expect(toolbar.getByRole("button", { name: "新建耗材档案" })).toBeDisabled();
+    expect(toolbar.queryByRole("button", { name: "新建耗材档案" })).not.toBeInTheDocument();
     expect(toolbar.queryByRole("button", { name: "新建背板档案" })).not.toBeInTheDocument();
   });
 

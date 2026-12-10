@@ -152,6 +152,13 @@ export default function LuminaBoxMaterialPanel({ task, taskEntry }: { task?: "ma
     const symbol = color === "white" ? "W" : "K";
     return name && name !== symbol ? name : `${item.name} · ${t(`lumina_box_material_color_${symbol.toLowerCase()}`)}`;
   };
+  // User-initiated view choices (new/cancel/submit). A slow resume landing
+  // must not override a choice made while its load was still in flight.
+  const creatingChoiceRef = useRef(0);
+  const userSetCreating = (next: "material" | "backing" | null) => {
+    creatingChoiceRef.current += 1;
+    setCreating(next);
+  };
   const beginMaterial = (reuseIdentity = false) => {
     const nextForm = reuseIdentity ? { ...initialForm, name: materialName, brand: archiveIdentity?.brand ?? dataset?.brand ?? "",
       material_type: archiveIdentity?.material_type ?? dataset?.material_type ?? "" } : initialForm;
@@ -159,7 +166,7 @@ export default function LuminaBoxMaterialPanel({ task, taskEntry }: { task?: "ma
     setMaterialTypeChoice(materialTypeChoiceFor(nextForm.material_type));
     setCustomMaterialType(isMaterialTypePreset(nextForm.material_type) ? "" : nextForm.material_type);
     setBackingSelection((selected) => resolveBackingSelection(backingMaterials, selected, lastBackingSelectionRef.current));
-    setCreating("material");
+    userSetCreating("material");
   };
   // Entering a task lands on that task's own work: its open form if one was
   // left in progress, otherwise its capture when the loaded dataset belongs
@@ -167,6 +174,9 @@ export default function LuminaBoxMaterialPanel({ task, taskEntry }: { task?: "ma
   // form and readings stay untouched (hidden) in the meantime.
   const previousTaskRef = useRef(taskMode);
   const previousEntryRef = useRef(taskEntry);
+  // A resume load in flight owns the landing: the entry effect must not
+  // guess a form from the stale dataset kind before the target arrives.
+  const pendingResumeRef = useRef<{ datasetId: string } | null>(null);
   const datasetKindRef = useRef<string | undefined>(dataset?.workflow?.kind ?? (dataset ? "material" : undefined));
   useEffect(() => {
     datasetKindRef.current = dataset?.workflow?.kind ?? (dataset ? "material" : undefined);
@@ -176,6 +186,7 @@ export default function LuminaBoxMaterialPanel({ task, taskEntry }: { task?: "ma
     previousEntryRef.current = taskEntry;
     if (!entered && previousTaskRef.current === taskMode) return;
     previousTaskRef.current = taskMode;
+    if (pendingResumeRef.current) return;
     const kind = datasetKindRef.current;
     setCreating((current) => {
       if (taskMode === "backing") {
@@ -198,26 +209,38 @@ export default function LuminaBoxMaterialPanel({ task, taskEntry }: { task?: "ma
     if (!liveCaptureRequest || liveCaptureRequest === consumedRequestRef.current) return;
     consumedRequestRef.current = liveCaptureRequest;
     useLuminaBoxMaterialNavigation.setState({ captureRequest: null });
-    setCreating(null);
-    void captureRef.current.loadDataset(liveCaptureRequest.datasetId, {
-      material_symbol: liveCaptureRequest.materialSymbol,
-      backing: liveCaptureRequest.materialSymbol === "W" ? "K" : "W", sample_role: "coated" });
+    const request = liveCaptureRequest;
+    pendingResumeRef.current = request;
+    const choiceAtStart = creatingChoiceRef.current;
+    void (async () => {
+      const loaded = await captureRef.current.loadDataset(request.datasetId, {
+        material_symbol: request.materialSymbol,
+        backing: request.materialSymbol === "W" ? "K" : "W", sample_role: "coated" });
+      if (pendingResumeRef.current === request) pendingResumeRef.current = null;
+      // Land on the resumed capture only when the load succeeded, is still
+      // the pending request, and the user made no view choice meanwhile.
+      // A rejected load (e.g. unsaved manual readings) keeps the current
+      // work and its existing notice untouched.
+      if (loaded && pendingResumeRef.current === null && creatingChoiceRef.current === choiceAtStart) {
+        userSetCreating(null);
+      }
+    })();
   }, [liveCaptureRequest]);
 
   const openBacking = async (material: LuminaBoxBackingMaterial) => {
     const id = material.active_dataset_id ?? material.dataset_id;
     if (!id) return;
     const loaded = await capture.loadDataset(id, { material_symbol: material.role, backing: material.role === "W" ? "K" : "W", sample_role: "coated" });
-    if (loaded) setCreating(null);
+    if (loaded) userSetCreating(null);
   };
 
   const createBacking = async (payload: LuminaBoxBackingMaterialRequest) => {
     const created = await capture.createDataset(payload, () => createLuminaBoxBackingMaterialDataset(payload));
-    if (created) { setCreating(null); setReferenceAttempt((value) => value + 1); }
+    if (created) { userSetCreating(null); setReferenceAttempt((value) => value + 1); }
   };
   const createPair = async (payload: LuminaBoxBlackWhitePairRequest) => {
     const created = await capture.createDataset(payload.white, () => createLuminaBoxBlackWhitePair(payload));
-    if (created) { setCreating(null); setReferenceAttempt((value) => value + 1); }
+    if (created) { userSetCreating(null); setReferenceAttempt((value) => value + 1); }
   };
 
   const create = async (event: FormEvent) => {
@@ -228,7 +251,7 @@ export default function LuminaBoxMaterialPanel({ task, taskEntry }: { task?: "ma
     const created = await capture.createDataset(payload, () => createLuminaBoxMaterialDataset({ ...payload,
       white_backing_id: backingSelection.W, black_backing_id: backingSelection.K }));
     if (created) {
-      setCreating(null);
+      userSetCreating(null);
       setForm(initialForm);
       setMaterialTypeChoice("");
       setCustomMaterialType("");
@@ -319,10 +342,12 @@ export default function LuminaBoxMaterialPanel({ task, taskEntry }: { task?: "ma
         {showCaptureSteps ? <LuminaBoxCaptureSteps currentStep={captureStep} /> : null}
         <div className="flex flex-wrap items-center justify-between gap-3" data-testid="box-material-toolbar">
           <div className="flex flex-wrap items-center gap-3">
-            {taskMode === "material" && effectiveFormMode !== "material" ? <Button label={t("lumina_box_material_new")} variant="secondary"
+            {/* The new-profile action follows the content on screen (a resumed
+                backing capture in the material shell still offers backing). */}
+            {!backingTask && effectiveFormMode !== "material" ? <Button label={t("lumina_box_material_new")} variant="secondary"
               disabled={selectionLocked || (!referenceLoading && !hasBackingPair)} onClick={() => beginMaterial()} /> : null}
-            {taskMode === "backing" && effectiveFormMode !== "backing" ? <Button label={t("lumina_box_backing_new_profile")} variant="secondary"
-              disabled={selectionLocked} onClick={() => setCreating("backing")} /> : null}
+            {backingTask && effectiveFormMode !== "backing" ? <Button label={t("lumina_box_backing_new_profile")} variant="secondary"
+              disabled={selectionLocked} onClick={() => userSetCreating("backing")} /> : null}
           </div>
           {dataset && !effectiveFormMode ? (
             <LuminaBoxConnectionStatus
@@ -340,7 +365,7 @@ export default function LuminaBoxMaterialPanel({ task, taskEntry }: { task?: "ma
         {!referenceLoading && !referenceError && (effectiveFormMode === "backing" || backingFormShown) ? <div hidden={effectiveFormMode !== "backing"} inert={effectiveFormMode !== "backing"}>
           <LuminaBoxBackingSetup materials={backingMaterials} locked={selectionLocked}
             busy={capture.datasetBusy === "create"} onStart={createBacking} onStartPair={createPair}
-            onCancel={dataset ? () => setCreating(null) : undefined} />
+            onCancel={dataset ? () => userSetCreating(null) : undefined} />
         </div> : null}
         {!referenceLoading && hasBackingPair && (effectiveFormMode === "material" || materialFormShown) ? <div hidden={effectiveFormMode !== "material"} inert={effectiveFormMode !== "material"}><form className={`${cardDividerClass} space-y-4 pt-4`} onSubmit={(event) => void create(event)} data-testid="box-material-create-form">
           <h3 className="text-base font-semibold">{t("lumina_box_material_new")}</h3>
@@ -386,7 +411,7 @@ export default function LuminaBoxMaterialPanel({ task, taskEntry }: { task?: "ma
           </div>
           <div className="flex gap-2"><Button type="submit" label={t("lumina_box_material_start_capture")} loading={capture.datasetBusy === "create"}
             disabled={selectionLocked || !form.name.trim() || !backingSelection.W || !backingSelection.K} />
-            {dataset ? <Button variant="secondary" label={t("lumina_box_material_cancel")} onClick={() => setCreating(null)} /> : null}</div>
+            {dataset ? <Button variant="secondary" label={t("lumina_box_material_cancel")} onClick={() => userSetCreating(null)} /> : null}</div>
         </form></div> : null}
         {capture.error && !capture.failedPending.length ? <StatusBanner tone="error">{capture.error}</StatusBanner> : null}
         {capture.serial.issue && ["connection_failed", "connection_lost", "operation_timeout", "wrong_device", "device_not_functioning", "no_response"].includes(capture.serial.issue)
