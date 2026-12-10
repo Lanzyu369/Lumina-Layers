@@ -8,12 +8,13 @@ import { cardDividerClass, wellClass } from "./ui/panelPrimitives";
 
 const emptyIdentity = { name: "", brand: "", material_type: "" };
 
-export default function LuminaBoxBackingSetup({ materials, locked, busy, onStart, onStartPair }: {
+export default function LuminaBoxBackingSetup({ materials, locked, busy, onStart, onStartPair, onCancel }: {
   materials: LuminaBoxBackingMaterial[];
   locked: boolean;
   busy: boolean;
   onStart: (payload: LuminaBoxBackingMaterialRequest) => Promise<void>;
   onStartPair: (payload: LuminaBoxBlackWhitePairRequest) => Promise<void>;
+  onCancel?: () => void;
 }) {
   const { t } = useI18n();
   const ready = materials.filter((item) => item.status === "ready");
@@ -68,7 +69,10 @@ export default function LuminaBoxBackingSetup({ materials, locked, busy, onStart
       {(paired || role === "W") && <p>{t("lumina_box_backing_white_samples")}</p>}
       {(paired || role === "K") && <p>{t("lumina_box_backing_black_samples")}</p>}
     </div>
-    <Button type="submit" label={t(paired ? "lumina_box_pair_start_white" : "lumina_box_material_start_capture")} loading={busy}
-      disabled={locked || (paired ? !white.name.trim() || !black.name.trim() : !identity.name.trim() || !opposite)} />
+    <div className="flex flex-wrap gap-2">
+      <Button type="submit" label={t(paired ? "lumina_box_pair_start_white" : "lumina_box_material_start_capture")} loading={busy}
+        disabled={locked || (paired ? !white.name.trim() || !black.name.trim() : !identity.name.trim() || !opposite)} />
+      {onCancel ? <Button type="button" variant="secondary" label={t("lumina_box_material_cancel")} disabled={locked || busy} onClick={onCancel} /> : null}
+    </div>
   </form>;
 }

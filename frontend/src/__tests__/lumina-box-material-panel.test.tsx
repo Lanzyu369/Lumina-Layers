@@ -113,7 +113,8 @@ describe("Lumina Box material workflow", () => {
     useLuminaBoxMaterialNavigation.setState({ captureRequest: { datasetId: dataset.dataset_id, materialSymbol: "R" } });
     const resumed = render(<LuminaBoxMaterialPanel />);
     await screen.findByTestId("box-material-measurements");
-    expect(screen.queryByTestId("box-material-create-form")).not.toBeInTheDocument();
+    // The form stays mounted but hidden so a round trip cannot lose inputs.
+    expect(screen.getByTestId("box-material-create-form")).not.toBeVisible();
     resumed.unmount();
     render(<LuminaBoxMaterialPanel />);
     expect(await screen.findByTestId("box-material-create-form")).toBeInTheDocument();
@@ -494,8 +495,8 @@ describe("Lumina Box material workflow", () => {
     expect(screen.getByRole("heading", { name: "采集背板" })).toBeInTheDocument();
     expect(screen.queryByTestId("lumina-box-capture-steps")).not.toBeInTheDocument();
     const toolbar = within(screen.getByTestId("box-material-toolbar"));
-    expect(toolbar.queryByRole("button", { name: "新建耗材档案" })).not.toBeInTheDocument();
-    expect(toolbar.queryByRole("button", { name: "采集背板信息" })).not.toBeInTheDocument();
+    expect(toolbar.getByRole("button", { name: "新建耗材档案" })).not.toBeDisabled();
+    expect(toolbar.queryByRole("button", { name: "新建背板档案" })).not.toBeInTheDocument();
   });
 
   it("creates a subsequent white material against an existing black profile without another creation form", async () => {
@@ -827,8 +828,8 @@ describe("Lumina Box material workflow", () => {
     expect(screen.queryByText(translations.lumina_box_backing_missing.zh)).not.toBeInTheDocument();
     expect(screen.getByTestId("box-backing-create-form")).toBeInTheDocument();
     const toolbar = within(screen.getByTestId("box-material-toolbar"));
-    expect(toolbar.queryByRole("button", { name: "新建耗材档案" })).not.toBeInTheDocument();
-    expect(toolbar.queryByRole("button", { name: "采集背板信息" })).not.toBeInTheDocument();
+    expect(toolbar.getByRole("button", { name: "新建耗材档案" })).toBeDisabled();
+    expect(toolbar.queryByRole("button", { name: "新建背板档案" })).not.toBeInTheDocument();
   });
 
   it("locks leaving the capture for settings while manual input is unsaved, then allows it after cancelling entry", async () => {
@@ -998,6 +999,94 @@ describe("Lumina Box material workflow", () => {
     expect(report.getByText(translations.lumina_box_material_save_universal_failed.zh)).toBeInTheDocument();
     expect(report.getByText(translations.lumina_box_bg_error_compat_base_unavailable.zh)).toBeInTheDocument();
     expect(materialApi.saveLuminaBoxMaterialArchive).toHaveBeenCalledWith(gradientRun.fit_id, expect.objectContaining({ overwrite: false }));
+  });
+
+  it("preserves backing and material form input across task switches", async () => {
+    useLuminaBoxMaterialNavigation.setState({ captureRequest: null, creationKind: "backing" });
+    vi.mocked(captureApi.listBackedGradientDatasets).mockResolvedValue([]);
+    const view = render(<LuminaBoxMaterialPanel task="backing" />);
+    await screen.findByTestId("box-backing-create-form");
+    fireEvent.change(screen.getByLabelText("耗材名称"), { target: { value: "My New White" } });
+
+    view.rerender(<LuminaBoxMaterialPanel task="material" />);
+    const materialForm = await screen.findByTestId("box-material-create-form");
+    await waitFor(() => expect(materialForm).toBeVisible());
+    fireEvent.change(within(materialForm).getByLabelText("耗材名称"), { target: { value: "Half Typed Red" } });
+
+    view.rerender(<LuminaBoxMaterialPanel task="backing" />);
+    const backingForm = await screen.findByTestId("box-backing-create-form");
+    await waitFor(() => expect(backingForm).toBeVisible());
+    expect(within(backingForm).getByLabelText("耗材名称")).toHaveValue("My New White");
+
+    view.rerender(<LuminaBoxMaterialPanel task="material" />);
+    await waitFor(() => expect(materialForm).toBeVisible());
+    expect(within(materialForm).getByLabelText("耗材名称")).toHaveValue("Half Typed Red");
+  });
+
+  it("lands on the material task when a backing dataset is loaded, without showing backing setup", async () => {
+    dataset = separateWhiteBacking();
+    useLuminaBoxMaterialNavigation.setState({ captureRequest: { datasetId: dataset.dataset_id, materialSymbol: "W" } });
+    const view = render(<LuminaBoxMaterialPanel task="backing" />);
+    await screen.findByTestId("box-material-measurements");
+    expect(screen.getByRole("heading", { name: "采集背板" })).toBeInTheDocument();
+
+    view.rerender(<LuminaBoxMaterialPanel task="material" />);
+    const materialForm = await screen.findByTestId("box-material-create-form");
+    await waitFor(() => expect(materialForm).toBeVisible());
+    expect(screen.getByRole("heading", { name: "采集新耗材" })).toBeInTheDocument();
+    expect(screen.getByTestId("lumina-box-capture-step-1")).toHaveAttribute("data-state", "current");
+    expect(screen.queryByTestId("box-backing-create-form")).not.toBeInTheDocument();
+
+    // Cancelling the new-material form returns to the untouched backing capture.
+    fireEvent.click(within(materialForm).getByRole("button", { name: "取消" }));
+    await waitFor(() => expect(screen.getByTestId("box-material-measurements")).toBeVisible());
+    expect(screen.getByRole("heading", { name: "采集背板" })).toBeInTheDocument();
+
+    view.rerender(<LuminaBoxMaterialPanel task="backing" />);
+    await waitFor(() => expect(screen.getByTestId("box-material-measurements")).toBeVisible());
+    expect(screen.getByRole("heading", { name: "采集背板" })).toBeInTheDocument();
+    expect(screen.queryByTestId("lumina-box-capture-steps")).not.toBeInTheDocument();
+  });
+
+  it("opens a blank new-material form from a loaded material and cancel keeps the old capture", async () => {
+    render(<LuminaBoxMaterialPanel />);
+    await screen.findByTestId("box-material-measurements");
+    fireEvent.click(within(screen.getByTestId("box-material-toolbar")).getByRole("button", { name: "新建耗材档案" }));
+    const form = await screen.findByTestId("box-material-create-form");
+    expect(form).toBeVisible();
+    expect(within(form).getByLabelText("耗材名称")).toHaveValue("");
+    expect(materialApi.createLuminaBoxMaterialDataset).not.toHaveBeenCalled();
+    fireEvent.click(within(form).getByRole("button", { name: "取消" }));
+    await waitFor(() => expect(screen.getByTestId("box-material-measurements")).toBeVisible());
+    expect(screen.getByRole("heading", { name: "PETG Red" })).toBeInTheDocument();
+  });
+
+  it("opens a new backing form from a loaded backing dataset and cancel keeps the old capture", async () => {
+    dataset = separateWhiteBacking();
+    useLuminaBoxMaterialNavigation.setState({ captureRequest: { datasetId: dataset.dataset_id, materialSymbol: "W" } });
+    render(<LuminaBoxMaterialPanel task="backing" />);
+    await screen.findByTestId("box-material-measurements");
+    fireEvent.click(within(screen.getByTestId("box-material-toolbar")).getByRole("button", { name: "新建背板档案" }));
+    const form = await screen.findByTestId("box-backing-create-form");
+    expect(form).toBeVisible();
+    fireEvent.click(within(form).getByRole("button", { name: "取消" }));
+    await waitFor(() => expect(screen.getByTestId("box-material-measurements")).toBeVisible());
+    expect(screen.getByRole("heading", { name: "采集背板" })).toBeInTheDocument();
+  });
+
+  it("stays on step three without save buttons when calculation fails", async () => {
+    vi.mocked(materialApi.startLuminaBoxMaterialFit).mockResolvedValue({ ...gradientRun, fit_id: "fit-failed",
+      dataset_id: dataset.dataset_id, dataset_revision: dataset.revision, fit_mode: "material",
+      material_symbol: "R", reference_id: reference.reference_id, status: "failed", progress: 0.4 });
+    render(<LuminaBoxMaterialPanel />);
+    await screen.findByTestId("box-material-measurements");
+    fireEvent.click(screen.getByRole("button", { name: "计算耗材数据" }));
+    await screen.findByText(translations.lumina_box_material_fit_failed.zh);
+    expect(screen.getByTestId("lumina-box-capture-step-3")).toHaveAttribute("data-state", "current");
+    expect(screen.getByTestId("lumina-box-capture-step-4")).toHaveAttribute("data-state", "upcoming");
+    expect(screen.queryByRole("button", { name: "保存高精度耗材档案" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "保存通用耗材档案" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "同时保存两种档案" })).not.toBeInTheDocument();
   });
 
 });

@@ -46,6 +46,12 @@ export default function LuminaBoxWorkspace() {
   const captureRequest = useLuminaBoxMaterialNavigation((state) => state.captureRequest);
   const initialRequest = useRef(captureRequest);
   const [view, setView] = useState<WorkspaceView>(initialRequest.current ? "material" : "home");
+  // The material/backing task last entered. Home and stack views never change
+  // it, so returning home cannot flip the mounted panel's task underneath it.
+  const [activeTask, setActiveTask] = useState<"material" | "backing">("material");
+  // Incremented on every entry into a task page so the panel re-lands on the
+  // right view even when re-entering the same task after going home.
+  const [taskEntry, setTaskEntry] = useState(0);
   const [visited, setVisited] = useState<WorkspaceView[]>(initialRequest.current ? ["material"] : []);
   const [switching, setSwitching] = useState(false);
   const [switchFailed, setSwitchFailed] = useState(false);
@@ -63,12 +69,12 @@ export default function LuminaBoxWorkspace() {
   }, [view]);
 
   // A resume request raised while the workspace is already open goes straight
-  // to the capture page instead of waiting for a remount.
+  // to the capture page; the mounted panel consumes and clears the request
+  // itself, so returning home afterwards cannot bounce back here.
   useEffect(() => {
-    if (captureRequest && view === "home" && !switchRef.current) {
-      setVisited((current) => current.includes("material") ? current : [...current, "material"]);
-      setView("material");
-    }
+    if (captureRequest && view !== "material") void chooseView("material");
+    // chooseView is stable enough for this one-shot navigation guard.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [captureRequest, view]);
 
   const chooseView = async (next: WorkspaceView) => {
@@ -76,6 +82,7 @@ export default function LuminaBoxWorkspace() {
     const store = view === "home" ? undefined : viewStores[view];
     if (!store) {
       pendingFocusRef.current = next;
+      if (next === "material" || next === "backing") { setActiveTask(next); setTaskEntry((value) => value + 1); }
       setVisited((current) => current.includes(next) ? current : [...current, next]);
       setView(next);
       return;
@@ -93,6 +100,7 @@ export default function LuminaBoxWorkspace() {
         return;
       }
       pendingFocusRef.current = next;
+      if (next === "material" || next === "backing") { setActiveTask(next); setTaskEntry((value) => value + 1); }
       setVisited((current) => current.includes(next) ? current : [...current, next]);
       setView(next);
     } catch {
@@ -165,7 +173,7 @@ export default function LuminaBoxWorkspace() {
       {visited.includes("material") || visited.includes("backing") ? (
         <div className={view === "material" || view === "backing" ? "min-h-0 flex-1" : "hidden"}
           inert={switching || (view !== "material" && view !== "backing")} aria-busy={switching}>
-          <LuminaBoxMaterialPanel task={view === "backing" ? "backing" : "material"} />
+          <LuminaBoxMaterialPanel task={activeTask} taskEntry={taskEntry} />
         </div>
       ) : null}
       {visited.includes("stack") ? (

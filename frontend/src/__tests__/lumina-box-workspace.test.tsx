@@ -183,7 +183,7 @@ describe("Lumina Box task selection workspace", () => {
       "lumina_box_home_stack_desc", "lumina_box_home_stack_cta", "lumina_box_task_material_subtitle",
       "lumina_box_capture_step_info", "lumina_box_capture_step_readings", "lumina_box_capture_step_calculate",
       "lumina_box_capture_step_save", "lumina_box_capture_step_current", "lumina_box_capture_step_completed",
-      "lumina_box_capture_step_upcoming", "lumina_box_capture_current_step",
+      "lumina_box_capture_step_upcoming", "lumina_box_capture_current_step", "lumina_box_backing_new_profile",
     ];
     for (const key of keys) {
       const entry = translations[key];
