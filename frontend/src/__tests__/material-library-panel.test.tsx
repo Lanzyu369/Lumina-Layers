@@ -128,6 +128,59 @@ describe("MaterialLibraryPanel", () => {
     expect(screen.getByTestId("material-library-item")).not.toHaveAttribute("aria-pressed");
   });
 
+  it("labels Stage A cards by capture source without exposing the raw source kind", async () => {
+    const baseItem = {
+      brand: "Brand A",
+      created_at: "2026-04-16T10:00:00Z",
+      updated_at: "2026-04-16T11:00:00Z",
+      material_file_url: "/api/files/material-json",
+      stage_a_params_url: "/api/files/stage-a-json",
+      estimated_rgb: [100, 120, 140],
+      layer_height_mm: 0.04,
+      mean_delta_e: 1.23,
+      verification_count: 1,
+      profile_kind: "stage_a" as const,
+    };
+    vi.mocked(listGradientCardMaterials).mockResolvedValue({
+      status: "ok",
+      message: "Loaded 2 saved materials",
+      materials: [
+        {
+          ...baseItem,
+          material_name: "Photo PLA",
+          directory_name: "photo-pla",
+          source_kind: null,
+        },
+        {
+          ...baseItem,
+          material_name: "Box PLA",
+          directory_name: "box-pla",
+          estimated_rgb: [200, 30, 40],
+          source_kind: "lumina_box_xyz_derived",
+        },
+      ],
+    });
+
+    render(<MaterialLibraryPanel />);
+
+    await screen.findByTestId("material-library-brand-group-toggle");
+    expandAllMaterialLibraryGroups();
+    expect(await screen.findByText("Photo PLA")).toBeInTheDocument();
+    expect(screen.getByText("Box PLA")).toBeInTheDocument();
+
+    const badges = screen.getAllByTestId("material-library-source-badge");
+    expect(badges).toHaveLength(2);
+    const badgeByOrigin = new Map(badges.map((badge) => [badge.getAttribute("data-source-origin"), badge]));
+    expect(badgeByOrigin.get("photo")).toHaveTextContent(/照片采集|photo capture/i);
+    expect(badgeByOrigin.get("lumina_box")).toHaveTextContent(/Lumina Box 采集|Lumina Box capture/i);
+    expect(document.body.textContent).not.toContain("lumina_box_xyz_derived");
+
+    // The details pane repeats the same human-readable source label.
+    fireEvent.click(screen.getByText("Box PLA"));
+    expect(screen.getByTestId("material-library-details")).toHaveTextContent(/Lumina Box 采集|Lumina Box capture/i);
+    expect(screen.getByTestId("material-library-details")).not.toHaveTextContent("lumina_box_xyz_derived");
+  });
+
   it("manages current Box archives and resumes their original material collection", async () => {
     const item = { material_name: "Box Red", directory_name: "box-red", brand: "PETG", estimated_rgb: [180, 20, 30],
       material_file_url: "/api/files/box-red", profile_kind: "lumina_box" as const, optical_model_id: "backed_gradient_spectral_six_stream/v4",

@@ -120,6 +120,22 @@ const getMaterialBrand = (item: SavedMaterialLibraryItem): string | null => {
   return brand ? brand : null;
 };
 
+// Stage A archives created from Lumina Box captures carry this provenance
+// kind in material.json ``source.kind``; photo-captured Stage A archives
+// carry no kind. The raw value is only compared here, never displayed.
+// 用 Lumina Box 采集生成的 Stage A（通用）档案在 material.json 的
+// ``source.kind`` 带这个标记；拍照采集的通用档案没有该字段。
+// 这个原始值只用于比较，绝不直接显示在界面上。
+const LUMINA_BOX_COMPAT_SOURCE_KIND = "lumina_box_xyz_derived";
+
+const getStageACaptureSource = (item: SavedMaterialLibraryItem): "lumina_box" | "photo" =>
+  item.source_kind === LUMINA_BOX_COMPAT_SOURCE_KIND ? "lumina_box" : "photo";
+
+const getStageACaptureSourceLabelKey = (item: SavedMaterialLibraryItem): string =>
+  getStageACaptureSource(item) === "lumina_box"
+    ? "mat_gradient_library_source_lumina_box"
+    : "mat_gradient_library_source_photo";
+
 const UNASSIGNED_BRAND_GROUP_KEY = "__unassigned__";
 
 const getMaterialBrandGroupKey = (brand: string | null): string =>
@@ -576,6 +592,9 @@ export default function MaterialLibraryPanel() {
           {item.sync_official && <span data-testid="material-library-official-badge" className="mt-2 block text-xs text-slate-500">{t("mat_sync_official_badge")}</span>}
         </LibraryIdentity>
         <LibraryFields rows={[
+          ...((item.profile_kind ?? "stage_a") === "stage_a"
+            ? [{ label: t("mat_gradient_library_source_kind_label"), value: t(getStageACaptureSourceLabelKey(item)) }]
+            : []),
           { label: t("mat_gradient_library_fit_error_label"), value: formatNumericValue(item.mean_delta_e, 2) },
           { label: t("mat_gradient_library_layer_height_label"), value: typeof item.layer_height_mm === "number" ? `${item.layer_height_mm.toFixed(2)} mm` : "—" },
           { label: t("mat_gradient_library_verification_count_label"), value: Math.max(1, Number(item.verification_count ?? 1)) },
@@ -1028,6 +1047,17 @@ export default function MaterialLibraryPanel() {
                       <span aria-hidden="true" className="h-14 w-14 shrink-0 rounded-xl border border-black/10 bg-slate-100 dark:border-white/15 dark:bg-slate-800" style={rgb ? { backgroundColor: toRgbCss(rgb) } : undefined} />
                       <span className="min-w-0 flex-1">
                         <span className="material-library-card-name block break-words text-sm font-semibold">{item.material_name}</span>
+                        <span
+                          data-testid="material-library-source-badge"
+                          data-source-origin={getStageACaptureSource(item)}
+                          className={`mt-2 inline-block rounded-full border px-2 py-0.5 text-[11px] font-medium ${
+                            getStageACaptureSource(item) === "lumina_box"
+                              ? "border-blue-200 bg-blue-50 text-blue-700 dark:border-blue-500/40 dark:bg-blue-500/10 dark:text-blue-300"
+                              : "border-slate-200 bg-slate-50 text-slate-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"
+                          }`}
+                        >
+                          {t(getStageACaptureSourceLabelKey(item))}
+                        </span>
                         <span className="material-library-card-meta mt-2 block text-xs">{item.material_type?.trim() || t("mat_gradient_library_type_missing")}</span>
                         <span data-testid="material-library-card-fit-error" className="material-library-card-meta mt-1 block text-xs tabular-nums">{t("mat_gradient_library_fit_error_label")} {formatNumericValue(item.mean_delta_e, 2)}</span>
                         {(materialDuplicateCounts.get(getMaterialIdentityKey(item)) ?? 0) > 1 && <span data-testid="material-library-duplicate-badge" className="material-library-card-meta mt-1 block text-[11px] tabular-nums">{formatCreatedAt(item.updated_at || item.created_at)}</span>}

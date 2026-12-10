@@ -9811,6 +9811,18 @@ export const translations: Record<string, Record<"zh" | "en", string>> = {
     zh: "Lumina Box",
     en: "Lumina Box",
   },
+  mat_gradient_library_source_kind_label: {
+    zh: "来源",
+    en: "Source",
+  },
+  mat_gradient_library_source_photo: {
+    zh: "照片采集",
+    en: "Photo capture",
+  },
+  mat_gradient_library_source_lumina_box: {
+    zh: "Lumina Box 采集",
+    en: "Lumina Box capture",
+  },
   mat_gradient_library_profile_incompatible: {
     zh: "请选择同一种采集方式的耗材。",
     en: "Select materials collected using the same capture method.",

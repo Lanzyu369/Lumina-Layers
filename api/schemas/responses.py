@@ -373,6 +373,11 @@ class SavedMaterialLibraryItemResponse(BaseModel):
     sync_channel: str | None = None
     sync_official: bool = False
     profile_kind: Literal["stage_a", "lumina_box"] = "stage_a"
+    # Archive provenance from material.json ``source.kind`` (Stage A rows
+    # only; None for photo-captured archives, which carry no kind).
+    # 档案的来源标记，来自 material.json 的 ``source.kind``（仅 Stage A 行；
+    # 拍照采集档案没有该字段时为 None）。
+    source_kind: str | None = None
     acquisition_source: str | None = None
     optical_model_id: str | None = None
     capture_dataset_id: str | None = None

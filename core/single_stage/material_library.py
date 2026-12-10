@@ -403,10 +403,26 @@ def _saved_material_library_item_from_archive(
         relative_directory_name=relative_directory_name,
     )
     usage_payload = material_files._load_usage_payload(material_dir)
+    source_payload = (
+        archive_payload.get("source") if isinstance(archive_payload.get("source"), dict) else {}
+    )
+    source_kind_value = source_payload.get("kind")
     return {
         "material_name": material_name,
         "directory_name": relative_directory_name,
         "profile_kind": _STAGE_A_PROFILE_KIND,
+        # Provenance from material.json ``source.kind``: Box-derived
+        # compatible archives carry their own kind, photo-captured Stage A
+        # archives have no ``kind`` (source carries image_source instead),
+        # so they surface as None here.
+        # 来源取自 material.json 的 ``source.kind``：Box 派生兼容档案带专用
+        # kind，拍照采集的 Stage A 档案没有该字段（来源在 image_source），
+        # 因此这里为 None。
+        "source_kind": (
+            source_kind_value
+            if isinstance(source_kind_value, str) and source_kind_value
+            else None
+        ),
         "brand": brand_value,
         **picker_metadata,
         "created_at": archive_payload.get("created_at"),

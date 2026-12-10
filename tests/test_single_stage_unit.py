@@ -3924,6 +3924,74 @@ def test_list_saved_stage_a_material_archives_exposes_picker_metadata(
     assert item["contributor_name"] == "Alice"
 
 
+def test_list_saved_stage_a_material_archives_exposes_source_kind(
+    tmp_path: Path,
+) -> None:
+    """通用档案列表行带上 material.json ``source.kind`` 来源标记。
+
+    拍照采集的 Stage A 档案来源里没有 ``kind``（只有 image_source），
+    应为 None；Lumina Box 派生的兼容档案带专用 kind。
+    """
+    materials_root = tmp_path / "materials"
+    cases = (
+        (
+            "photo-material",
+            "Photo PLA",
+            {"image_source": "raw"},
+            None,
+        ),
+        (
+            "box-material",
+            "Box PLA（Box 兼容）",
+            {"kind": "lumina_box_xyz_derived", "dataset_id": "dataset-1"},
+            "lumina_box_xyz_derived",
+        ),
+        (
+            "legacy-material",
+            "Legacy PLA",
+            None,
+            None,
+        ),
+    )
+    for directory_name, material_name, source, _expected in cases:
+        material_dir = materials_root / directory_name
+        material_dir.mkdir(parents=True)
+        (material_dir / "stage_A_parameters.json").write_text(
+            json.dumps({"parameters": {}}),
+            encoding="utf-8",
+        )
+        payload: dict[str, object] = {
+            "material_name": material_name,
+            "stage_a_params_file": "stage_A_parameters.json",
+            "material_summary": {"estimated_rgb": [10, 20, 30]},
+        }
+        if source is not None:
+            payload["source"] = source
+        (material_dir / "material.json").write_text(
+            json.dumps(payload),
+            encoding="utf-8",
+        )
+
+    results = list_saved_stage_a_material_archives(
+        materials_dir=str(materials_root)
+    )
+
+    by_directory = {item["directory_name"]: item for item in results}
+    assert set(by_directory) == {case[0] for case in cases}
+    for directory_name, _name, _source, expected_source_kind in cases:
+        item = by_directory[directory_name]
+        assert item["profile_kind"] == "stage_a"
+        assert item["source_kind"] == expected_source_kind
+
+    # The public response schema must keep the field instead of dropping it.
+    from api.schemas.responses import SavedMaterialLibraryItemResponse
+
+    response_item = SavedMaterialLibraryItemResponse(**by_directory["box-material"])
+    assert response_item.source_kind == "lumina_box_xyz_derived"
+    photo_item = SavedMaterialLibraryItemResponse(**by_directory["photo-material"])
+    assert photo_item.source_kind is None
+
+
 @pytest.mark.parametrize(
     ("material_name", "expected_type"),
     [
