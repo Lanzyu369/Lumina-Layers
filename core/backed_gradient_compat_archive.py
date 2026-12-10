@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import json
 import shutil
+from copy import deepcopy
 from datetime import datetime, timezone
 from pathlib import Path
 from threading import RLock
@@ -184,6 +185,64 @@ def _canonical_rows(snapshot: Mapping[str, Any]) -> tuple[dict[tuple[str, float]
     return coated, bare_rows
 
 
+def _raw_source_readings(snapshot: Mapping[str, Any]) -> list[dict[str, Any]]:
+    """Collect coated readings from the snapshot's original sample rows.
+    从快照原始样本行收集涂层读数（百分制原值，不经拟合清洗的复制）。
+
+    Values are the snapshot rows themselves (first row per backing/thickness
+    slot, in canonical order); the fitted curves are never substituted, so a
+    backing material's synthetic own-side curve cannot leak in here.
+    """
+    by_slot: dict[tuple[str, float], dict[str, Any]] = {}
+    for raw in snapshot.get("samples", []) or []:
+        if not isinstance(raw, Mapping):
+            continue
+        if raw.get("sample_role", "coated") != "coated":
+            continue
+        backing = raw.get("backing")
+        try:
+            thickness = float(raw["overlay_mm"])
+        except (KeyError, TypeError, ValueError):
+            continue
+        canonical = next((value for value in THICKNESSES_MM if abs(value - thickness) < 1e-6), None)
+        if backing not in ("W", "K") or canonical is None or (backing, canonical) in by_slot:
+            continue
+        try:
+            xyz = _xyz_percent(raw.get("reflectance_percent_xyz"))
+        except CoreValidationError:
+            continue
+        by_slot[(backing, canonical)] = {
+            "backing": backing,
+            "overlay_mm": canonical,
+            "reflectance_percent_xyz": xyz.tolist(),
+        }
+    return [by_slot[(backing, thickness)] for backing in ("W", "K")
+            for thickness in THICKNESSES_MM if (backing, thickness) in by_slot]
+
+
+def _build_source_capture(snapshot: Mapping[str, Any], *, anchors: Mapping[str, np.ndarray],
+                          binding: Mapping[str, Any]) -> dict[str, Any]:
+    """Assemble the complete raw capture to embed in material.json.
+    组装要内嵌进 material.json 的完整原始采集。
+
+    XYZ values stay in percent at capture scale (stopping before the
+    divide-by-100 in fitting). Conditions are copied only when the snapshot
+    carries them; missing conditions are never invented.
+    """
+    capture: dict[str, Any] = {
+        "schema_version": "1.0",
+        "xyz_unit": "percent",
+        "backing_binding": deepcopy(dict(binding)),
+        "bare_readings_percent_xyz": {role: np.asarray(anchors[role], dtype=np.float64).tolist()
+                                      for role in ("W", "K")},
+        "readings": _raw_source_readings(snapshot),
+    }
+    conditions = snapshot.get("conditions")
+    if isinstance(conditions, Mapping) and conditions:
+        capture["conditions"] = deepcopy(dict(conditions))
+    return capture
+
+
 def compat_observations(snapshot: Mapping[str, Any]) -> dict[str, Any]:
     """Assemble seven-thickness white/black curves plus the zero-thickness bases.
     组装七档黑白底曲线与零厚度底色读数。
@@ -214,6 +273,14 @@ def compat_observations(snapshot: Mapping[str, Any]) -> dict[str, Any]:
         opposite_anchor, opposite_source = _opposite_anchor(snapshot, opposite)
         anchors = _validate_anchors({symbol: own_bare, opposite: opposite_anchor})
         sources = {symbol: {"bare_piece": True}, opposite: opposite_source}
+        binding: dict[str, Any] = deepcopy(sources)
+        own_material_id = snapshot.get("material_id")
+        if own_material_id is not None:
+            own_binding: dict[str, Any] = {"material_id": own_material_id}
+            if snapshot.get("version_id") is not None:
+                own_binding["version_id"] = snapshot.get("version_id")
+            binding[symbol] = own_binding
+        source_capture = _build_source_capture(snapshot, anchors=anchors, binding=binding)
         curves = {
             symbol: np.stack([own_bare] * len(thicknesses)),
             opposite: np.stack([anchors[opposite], *[coated[(opposite, t)] for t in THICKNESSES_MM]]),
@@ -224,6 +291,7 @@ def compat_observations(snapshot: Mapping[str, Any]) -> dict[str, Any]:
         if missing:
             raise CoreValidationError(_MISSING + "; missing " + ", ".join(missing))
         anchors, sources = _resolve_backing_anchors(snapshot)
+        source_capture = _build_source_capture(snapshot, anchors=anchors, binding=sources)
         curves = {
             role: np.stack([anchors[role], *[coated[(role, t)] for t in THICKNESSES_MM]])
             for role in ("W", "K")
@@ -237,7 +305,7 @@ def compat_observations(snapshot: Mapping[str, Any]) -> dict[str, Any]:
         "backing_sources": sources,
     }
     return {"thicknesses": thicknesses, "white_percent": curves["W"], "black_percent": curves["K"],
-            "anchors": anchors, "provenance": provenance}
+            "anchors": anchors, "provenance": provenance, "source_capture": source_capture}
 
 
 def fit_compat_parameters(snapshot: Mapping[str, Any]) -> dict[str, Any]:
@@ -261,6 +329,7 @@ def fit_compat_parameters(snapshot: Mapping[str, Any]) -> dict[str, Any]:
         "material_type": snapshot.get("material_type") or None,
         "E": energy, "k": absorption, "white": white_base, "black": black_base,
         "provenance": observations["provenance"],
+        "source_capture": observations["source_capture"],
     }
 
 
@@ -295,9 +364,57 @@ def _summary(root: Path, directory: Path, payload: Mapping[str, Any]) -> dict[st
     }
 
 
-def _find_reusable(root: Path, provenance: Mapping[str, Any]) -> dict[str, Any] | None:
+def _normalized_source_capture(capture: Any) -> tuple[dict[str, list[float]], dict[tuple[str, float], list[float]]] | None:
+    if not isinstance(capture, Mapping) or capture.get("xyz_unit") != "percent":
+        return None
+    bare_raw = capture.get("bare_readings_percent_xyz")
+    readings_raw = capture.get("readings")
+    if not isinstance(bare_raw, Mapping) or not isinstance(readings_raw, list):
+        return None
+    try:
+        bare = {role: _xyz_percent(bare_raw.get(role)).tolist() for role in ("W", "K")}
+    except CoreValidationError:
+        return None
+    readings: dict[tuple[str, float], list[float]] = {}
+    for row in readings_raw:
+        if not isinstance(row, Mapping) or row.get("backing") not in ("W", "K"):
+            return None
+        try:
+            thickness = float(row["overlay_mm"])
+            xyz = _xyz_percent(row.get("reflectance_percent_xyz")).tolist()
+        except (KeyError, TypeError, ValueError, CoreValidationError):
+            return None
+        readings[(str(row["backing"]), thickness)] = xyz
+    if len(readings) != len(readings_raw):
+        return None
+    return bare, readings
+
+
+def _source_capture_is_complete(candidate: Any, expected: Mapping[str, Any]) -> bool:
+    """Whether an existing capture already carries this snapshot's full readings.
+    已有档案是否已带齐本次快照的完整原始读数。
+    """
+    normalized_candidate = _normalized_source_capture(candidate)
+    normalized_expected = _normalized_source_capture(expected)
+    if normalized_candidate is None or normalized_expected is None:
+        return False
+    if normalized_candidate != normalized_expected:
+        return False
+    if not isinstance(candidate, Mapping):
+        return False
+    if candidate.get("schema_version") != expected.get("schema_version"):
+        return False
+    if candidate.get("backing_binding") != expected.get("backing_binding"):
+        return False
+    if "conditions" in expected and candidate.get("conditions") != expected.get("conditions"):
+        return False
+    return True
+
+
+def _find_same_source_candidates(root: Path, provenance: Mapping[str, Any]) -> list[tuple[Path, dict[str, Any], Any]]:
     from core.material_lut_synthesis import load_material_params
 
+    candidates: list[tuple[Path, dict[str, Any], Any]] = []
     for path in sorted(root.rglob("material.json")):
         try:
             payload = json.loads(path.read_text(encoding="utf-8"))
@@ -314,11 +431,56 @@ def _find_reusable(root: Path, provenance: Mapping[str, Any]) -> dict[str, Any] 
             continue
         directory = path.parent
         try:
-            load_material_params(directory.resolve().relative_to(root).as_posix(), materials_dir=str(root))
+            loaded = load_material_params(directory.resolve().relative_to(root).as_posix(), materials_dir=str(root))
         except Exception:
             continue
-        return _summary(root, directory, payload)
-    return None
+        candidates.append((directory, payload, loaded))
+    return candidates
+
+
+def _upgrade_archive_in_place(root: Path, directory: Path, payload: Mapping[str, Any],
+                              source_capture: Mapping[str, Any], loaded_before: Any) -> dict[str, Any]:
+    """Add source_capture to an existing same-source archive without moving it.
+    就地为同源旧档补上原始读数，不移动目录、不改参数文件。
+    """
+    from core.material_lut_synthesis import load_material_params
+
+    material_path = directory / "material.json"
+    params_path = directory / "stage_A_parameters.json"
+    original_bytes = material_path.read_bytes()
+    params_bytes_before = params_path.read_bytes() if params_path.is_file() else None
+    upgraded = deepcopy(dict(payload))
+    upgraded["source_capture"] = deepcopy(dict(source_capture))
+    upgraded["updated_at"] = datetime.now(timezone.utc).isoformat()
+    staging = directory / f".material.json.compat-upgrade-{uuid4().hex}.tmp"
+    try:
+        _write_json(staging, upgraded)
+        staging.replace(material_path)
+    except BaseException:
+        staging.unlink(missing_ok=True)
+        raise
+    try:
+        relative = directory.resolve().relative_to(root.resolve()).as_posix()
+        loaded = load_material_params(relative, materials_dir=str(root))
+        np.testing.assert_allclose(loaded.E, loaded_before.E)
+        np.testing.assert_allclose(loaded.k, loaded_before.k)
+        np.testing.assert_allclose(loaded.C0_white, loaded_before.C0_white)
+        if params_bytes_before is not None and params_path.read_bytes() != params_bytes_before:
+            raise AssertionError("The upgraded archive changed its parameter file")
+        reread = json.loads(material_path.read_text(encoding="utf-8"))
+        if not _source_capture_is_complete(reread.get("source_capture"), source_capture):
+            raise CoreValidationError("The upgraded compatible archive lost its source capture")
+    except Exception as error:
+        restore = directory / f".material.json.compat-restore-{uuid4().hex}.tmp"
+        try:
+            restore.write_bytes(original_bytes)
+            restore.replace(material_path)
+        except OSError:
+            pass
+        finally:
+            restore.unlink(missing_ok=True)
+        raise CoreProcessingError("The compatible archive could not be verified after upgrading") from error
+    return _summary(root, directory, upgraded)
 
 
 def save_compat_archive(snapshot: Mapping[str, Any], *, materials_dir: str | Path) -> dict[str, Any]:
@@ -338,9 +500,17 @@ def save_compat_archive(snapshot: Mapping[str, Any], *, materials_dir: str | Pat
     root = Path(materials_dir).expanduser().resolve()
     with _WRITE_LOCK:
         root.mkdir(parents=True, exist_ok=True)
-        reusable = _find_reusable(root, fitted["provenance"])
-        if reusable is not None:
-            return {"material": reusable, "reused": True}
+        candidates = _find_same_source_candidates(root, fitted["provenance"])
+        for directory, payload, _loaded in candidates:
+            if _source_capture_is_complete(payload.get("source_capture"), fitted["source_capture"]):
+                return {"material": _summary(root, directory, payload), "reused": True}
+        if candidates:
+            # Same-source stock archive without readings: upgrade that very
+            # entry in place instead of creating a suffixed duplicate.
+            directory, payload, loaded_before = candidates[0]
+            summary = _upgrade_archive_in_place(
+                root, directory, payload, fitted["source_capture"], loaded_before)
+            return {"material": summary, "reused": False}
         display_name = fitted["display_name"]
         energy = np.asarray(fitted["E"], dtype=np.float64)
         absorption = np.asarray(fitted["k"], dtype=np.float64)
@@ -363,7 +533,9 @@ def save_compat_archive(snapshot: Mapping[str, Any], *, materials_dir: str | Pat
             "stage_a_params_file": "stage_A_parameters.json",
             "material_summary": {"estimated_rgb": _linear_to_srgb_uint8(energy.reshape(1, 3))[0].tolist(),
                                  "estimated_k": absorption.tolist()},
-            "source": fitted["provenance"], "created_at": created_at, "updated_at": created_at,
+            "source": fitted["provenance"],
+            "source_capture": deepcopy(fitted["source_capture"]),
+            "created_at": created_at, "updated_at": created_at,
         }
         brand = _clean_text(fitted["brand"])
         parent = root / _sanitize(brand) if brand else root
@@ -388,6 +560,9 @@ def save_compat_archive(snapshot: Mapping[str, Any], *, materials_dir: str | Pat
             np.testing.assert_allclose(loaded.E, energy)
             np.testing.assert_allclose(loaded.k, absorption)
             np.testing.assert_allclose(loaded.C0_white, white)
+            reread = json.loads((target / "material.json").read_text(encoding="utf-8"))
+            if not _source_capture_is_complete(reread.get("source_capture"), fitted["source_capture"]):
+                raise CoreValidationError("The saved compatible archive lost its source capture")
         except Exception as error:
             shutil.rmtree(target, ignore_errors=True)
             raise CoreProcessingError("The compatible archive could not be verified after saving") from error

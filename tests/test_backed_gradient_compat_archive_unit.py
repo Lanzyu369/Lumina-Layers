@@ -152,6 +152,20 @@ def test_prototype_archive_values_are_reproduced_and_loadable(tmp_path):
     np.testing.assert_allclose(loaded.E, PROTOTYPE_EXPECTED["E"])
     np.testing.assert_allclose(loaded.k, PROTOTYPE_EXPECTED["k"])
     np.testing.assert_allclose(loaded.C0_white, PROTOTYPE_EXPECTED["white"])
+    params_file = json.loads(
+        (tmp_path / saved["material"]["directory_name"] / "stage_A_parameters.json").read_text(encoding="utf-8"))
+    np.testing.assert_allclose(params_file["fitted_substrates"]["white"]["C0"], PROTOTYPE_EXPECTED["white"])
+    np.testing.assert_allclose(params_file["fitted_substrates"]["black"]["C0"], PROTOTYPE_EXPECTED["black"])
+    payload = json.loads(
+        (tmp_path / saved["material"]["directory_name"] / "material.json").read_text(encoding="utf-8"))
+    capture = payload["source_capture"]
+    assert capture["xyz_unit"] == "percent"
+    assert capture["bare_readings_percent_xyz"] == PROTOTYPE_ANCHORS
+    assert capture["bare_readings_percent_xyz"]["W"][0] > 100
+    assert {(row["backing"], float(row["overlay_mm"])): row["reflectance_percent_xyz"]
+            for row in capture["readings"]} == {
+        (row["backing"], float(row["overlay_mm"])): row["reflectance_percent_xyz"]
+        for row in PROTOTYPE_ROWS}
 
 
 def test_shared_reference_anchors_are_used_without_bound_materials():
@@ -352,11 +366,88 @@ def test_prototype_conversion_exclusions_are_rejected_as_incomplete(entry):
         assert token in message
 
 
+def _saved_material_payload(root, saved):
+    return json.loads(
+        (Path(root) / saved["material"]["directory_name"] / "material.json").read_text(encoding="utf-8"))
+
+
+def _readings_by_slot(capture):
+    return {(row["backing"], float(row["overlay_mm"])): row["reflectance_percent_xyz"]
+            for row in capture["readings"]}
+
+
+def test_source_capture_matches_snapshot_raw_rows_and_conditions(tmp_path):
+    conditions = {"total_mm": 3.0, "observation_face": "bed_contact", "diffuser_removed": True}
+    snapshot = _snapshot(conditions=conditions)
+    fitted = fit_compat_parameters(snapshot)
+    saved = save_compat_archive(snapshot, materials_dir=tmp_path)
+
+    payload = _saved_material_payload(tmp_path, saved)
+    capture = payload["source_capture"]
+    assert capture["schema_version"] == "1.0"
+    assert capture["xyz_unit"] == "percent"
+    assert capture["conditions"] == conditions
+    assert capture["backing_binding"] == {
+        "W": {"material_id": "white-1", "version_id": "white-v1"},
+        "K": {"material_id": "black-1", "version_id": "black-v1"},
+    }
+    assert capture["bare_readings_percent_xyz"] == {"W": WHITE_ANCHOR, "K": BLACK_ANCHOR}
+    assert len(capture["readings"]) == 14
+    assert _readings_by_slot(capture) == {
+        (row["backing"], float(row["overlay_mm"])): row["reflectance_percent_xyz"]
+        for row in snapshot["samples"]}
+
+    loaded = load_material_params(saved["material"]["directory_name"], materials_dir=str(tmp_path))
+    np.testing.assert_allclose(loaded.E, fitted["E"])
+    np.testing.assert_allclose(loaded.k, fitted["k"])
+    np.testing.assert_allclose(loaded.C0_white, fitted["white"])
+    params_file = json.loads(
+        (tmp_path / saved["material"]["directory_name"] / "stage_A_parameters.json").read_text(encoding="utf-8"))
+    np.testing.assert_allclose(params_file["fitted_substrates"]["black"]["C0"], fitted["black"])
+
+
+def test_source_capture_omits_conditions_when_snapshot_has_none(tmp_path):
+    saved = save_compat_archive(_snapshot(), materials_dir=tmp_path)
+    capture = _saved_material_payload(tmp_path, saved)["source_capture"]
+    assert "conditions" not in capture
+    assert len(capture["readings"]) == 14
+
+
+@pytest.mark.parametrize("role", ["W", "K"])
+def test_backing_self_source_capture_has_only_real_opposite_readings(tmp_path, role):
+    opposite = "K" if role == "W" else "W"
+    own_anchor = WHITE_ANCHOR if role == "W" else BLACK_ANCHOR
+    opposite_anchor = BLACK_ANCHOR if role == "W" else WHITE_ANCHOR
+    snapshot = _backing_snapshot(role)
+    coated_rows = list(snapshot["samples"])
+    # Real backing snapshots also carry the bare-piece row among the samples;
+    # it belongs in bare_readings, never as an (own-side) coated reading.
+    snapshot["samples"] = [*coated_rows, {
+        "material_symbol": role, "backing": role, "overlay_mm": 0.0,
+        "sample_role": "bare_backing", "reflectance_percent_xyz": own_anchor}]
+
+    saved = save_compat_archive(snapshot, materials_dir=tmp_path)
+    capture = _saved_material_payload(tmp_path, saved)["source_capture"]
+    assert capture["bare_readings_percent_xyz"] == {role: own_anchor, opposite: opposite_anchor}
+    assert len(capture["readings"]) == 7
+    assert {row["backing"] for row in capture["readings"]} == {opposite}
+    assert _readings_by_slot(capture) == {
+        (row["backing"], float(row["overlay_mm"])): row["reflectance_percent_xyz"]
+        for row in coated_rows}
+    assert capture["backing_binding"][opposite] == {
+        "material_id": f"opp-{opposite}", "version_id": "opp-v1"}
+    assert capture["backing_binding"][role] == {"bare_piece": True}
+
+
 def test_same_source_reuses_and_new_revision_saves_separately(tmp_path):
     first = save_compat_archive(_snapshot(), materials_dir=tmp_path)
+    material_path = tmp_path / first["material"]["directory_name"] / "material.json"
+    bytes_before = material_path.read_bytes()
     again = save_compat_archive(_snapshot(), materials_dir=tmp_path)
     assert again["reused"] is True
     assert again["material"]["directory_name"] == first["material"]["directory_name"]
+    assert material_path.read_bytes() == bytes_before
+    assert len(list(tmp_path.rglob("material.json"))) == 1
 
     revised = _snapshot(dataset_revision=4, input_hash="hash-2")
     second = save_compat_archive(revised, materials_dir=tmp_path)
@@ -364,6 +455,94 @@ def test_same_source_reuses_and_new_revision_saves_separately(tmp_path):
     assert second["material"]["directory_name"] != first["material"]["directory_name"]
     assert (tmp_path / first["material"]["directory_name"] / "material.json").is_file()
     assert (tmp_path / second["material"]["directory_name"] / "material.json").is_file()
+
+
+def test_stock_archive_without_source_capture_is_upgraded_in_place(tmp_path):
+    from core.single_stage.material_library import list_saved_stage_a_material_archives
+
+    conditions = {"total_mm": 3.0, "observation_face": "bed_contact", "diffuser_removed": True}
+    snapshot = _snapshot(conditions=conditions)
+    first = save_compat_archive(snapshot, materials_dir=tmp_path)
+    directory = tmp_path / first["material"]["directory_name"]
+    material_path = directory / "material.json"
+    params_path = directory / "stage_A_parameters.json"
+    # Simulate a stock archive generated before source_capture existed.
+    stock_payload = json.loads(material_path.read_text(encoding="utf-8"))
+    created_at = stock_payload["created_at"]
+    del stock_payload["source_capture"]
+    material_path.write_text(json.dumps(stock_payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    params_bytes_before = params_path.read_bytes()
+    loaded_before = load_material_params(first["material"]["directory_name"], materials_dir=str(tmp_path))
+    black_before = json.loads(params_bytes_before)["fitted_substrates"]["black"]["C0"]
+    directories_before = sorted(p.parent.name for p in tmp_path.rglob("material.json") if p.parent.is_dir())
+
+    upgraded = save_compat_archive(snapshot, materials_dir=tmp_path)
+    assert upgraded["reused"] is False
+    assert upgraded["material"]["directory_name"] == first["material"]["directory_name"]
+    assert upgraded["material"]["material_name"] == first["material"]["material_name"]
+    assert sorted(p.parent.name for p in tmp_path.rglob("material.json") if p.parent.is_dir()) == directories_before
+    listed = [item for item in list_saved_stage_a_material_archives(materials_dir=str(tmp_path))
+              if item["directory_name"] == first["material"]["directory_name"]]
+    assert len(listed) == 1
+    assert "source_capture" not in listed[0]
+
+    payload = json.loads(material_path.read_text(encoding="utf-8"))
+    assert payload["created_at"] == created_at
+    capture = payload["source_capture"]
+    assert capture["conditions"] == conditions
+    assert capture["bare_readings_percent_xyz"] == {"W": WHITE_ANCHOR, "K": BLACK_ANCHOR}
+    assert len(capture["readings"]) == 14
+    assert _readings_by_slot(capture) == {
+        (row["backing"], float(row["overlay_mm"])): row["reflectance_percent_xyz"]
+        for row in snapshot["samples"]}
+    assert params_path.read_bytes() == params_bytes_before
+    loaded_after = load_material_params(first["material"]["directory_name"], materials_dir=str(tmp_path))
+    np.testing.assert_allclose(loaded_after.E, loaded_before.E, atol=0, rtol=0)
+    np.testing.assert_allclose(loaded_after.k, loaded_before.k, atol=0, rtol=0)
+    np.testing.assert_allclose(loaded_after.C0_white, loaded_before.C0_white, atol=0, rtol=0)
+    assert json.loads(params_path.read_bytes())["fitted_substrates"]["black"]["C0"] == black_before
+
+    again = save_compat_archive(snapshot, materials_dir=tmp_path)
+    assert again["reused"] is True
+    assert again["material"]["directory_name"] == first["material"]["directory_name"]
+
+
+def test_zip_round_trip_preserves_source_capture(tmp_path, monkeypatch):
+    from core.single_stage import material_files
+    from core.single_stage.material_library import (
+        export_saved_stage_a_material_archives,
+        import_saved_stage_a_material_archives,
+        list_saved_stage_a_material_archives,
+    )
+
+    (tmp_path / "import-temp").mkdir()
+    monkeypatch.setattr(material_files, "TEMP_DIR", str(tmp_path / "import-temp"))
+    conditions = {"total_mm": 3.0, "observation_face": "bed_contact", "diffuser_removed": True}
+    snapshot = _snapshot(conditions=conditions)
+    fitted = fit_compat_parameters(snapshot)
+    source_root = tmp_path / "source_materials"
+    saved = save_compat_archive(snapshot, materials_dir=source_root)
+    capture_before = _saved_material_payload(source_root, saved)["source_capture"]
+
+    package_path = tmp_path / "compat.zip"
+    export_saved_stage_a_material_archives(
+        directory_names=[saved["material"]["directory_name"]],
+        materials_dir=str(source_root), output_path=str(package_path))
+    import_root = tmp_path / "imported_materials"
+    imported = import_saved_stage_a_material_archives(
+        archive_path=str(package_path), materials_dir=str(import_root))
+    assert imported.imported_materials[0]["directory_name"] == saved["material"]["directory_name"]
+
+    payload = json.loads(
+        (import_root / saved["material"]["directory_name"] / "material.json").read_text(encoding="utf-8"))
+    assert payload["source_capture"] == capture_before
+    loaded = load_material_params(saved["material"]["directory_name"], materials_dir=str(import_root))
+    np.testing.assert_allclose(loaded.E, fitted["E"])
+    np.testing.assert_allclose(loaded.k, fitted["k"])
+    np.testing.assert_allclose(loaded.C0_white, fitted["white"])
+    listed = list_saved_stage_a_material_archives(materials_dir=str(import_root))
+    assert len(listed) == 1
+    assert "source_capture" not in listed[0]
 
 
 def test_same_name_conflict_saves_to_unique_directory_without_overwriting(tmp_path):
