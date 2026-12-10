@@ -16,6 +16,7 @@ import { useLuminaBoxMaterialNavigation } from "../stores/luminaBoxMaterialNavig
 import { backedGradientErrorKey, compatMissingReadings, savedBackedGradientMaterialSymbols, type CompatMissingReading } from "../utils/luminaBoxBackedGradientCapture";
 import LuminaBoxMaterialCapture, { boxMaterialInputClass, luminaBoxMaterialProgress, luminaBoxNextUnmeasuredSlot } from "./LuminaBoxMaterialCapture";
 import LuminaBoxBackingSetup from "./LuminaBoxBackingSetup";
+import LuminaBoxCaptureSteps from "./LuminaBoxCaptureSteps";
 import LuminaBoxConnectionDiagnostics from "./LuminaBoxConnectionDiagnostics";
 import LuminaBoxConnectionStatus from "./LuminaBoxConnectionStatus";
 import LuminaBoxFirstTimeGuide from "./LuminaBoxFirstTimeGuide";
@@ -50,10 +51,11 @@ const resolveBackingSelection = (
   return { W: pick("W"), K: pick("K") };
 };
 
-export default function LuminaBoxMaterialPanel() {
+export default function LuminaBoxMaterialPanel({ task }: { task?: "material" | "backing" }) {
   const { t, lang } = useI18n();
   const workspace = useWorkspaceMode();
   const navigation = useLuminaBoxMaterialNavigation();
+  const taskMode = task ?? navigation.creationKind;
   const initialRequest = useRef(navigation.captureRequest);
   const capture = useLuminaBoxBackedGradient({ researchFits: false,
     initialDatasetId: initialRequest.current?.datasetId,
@@ -68,7 +70,7 @@ export default function LuminaBoxMaterialPanel() {
   const [form, setForm] = useState(initialForm);
   const [materialTypeChoice, setMaterialTypeChoice] = useState("");
   const [customMaterialType, setCustomMaterialType] = useState("");
-  const [creating, setCreating] = useState<"material" | "backing" | null>(initialRequest.current ? null : navigation.creationKind);
+  const [creating, setCreating] = useState<"material" | "backing" | null>(initialRequest.current ? null : taskMode);
   const [confirmDiscardPending, setConfirmDiscardPending] = useState(false);
   const [referenceError, setReferenceError] = useState(false);
   const [referenceLoading, setReferenceLoading] = useState(true);
@@ -159,9 +161,20 @@ export default function LuminaBoxMaterialPanel() {
     setBackingSelection((selected) => resolveBackingSelection(backingMaterials, selected, lastBackingSelectionRef.current));
     setCreating("material");
   };
-  const beginBacking = () => {
-    setCreating("backing");
-  };
+  // Switching between the material and backing tasks keeps any in-progress
+  // capture mounted; only the form/capture view follows the task.
+  const previousTaskRef = useRef(taskMode);
+  const datasetKindRef = useRef<string | undefined>(dataset?.workflow?.kind ?? (dataset ? "material" : undefined));
+  useEffect(() => {
+    datasetKindRef.current = dataset?.workflow?.kind ?? (dataset ? "material" : undefined);
+  }, [dataset?.workflow?.kind, dataset]);
+  useEffect(() => {
+    if (previousTaskRef.current === taskMode) return;
+    previousTaskRef.current = taskMode;
+    const kind = datasetKindRef.current;
+    if (taskMode === "backing") setCreating(kind === "backing_material" ? null : "backing");
+    else setCreating(kind === "backing_material" ? "backing" : kind === "material" ? null : "material");
+  }, [taskMode]);
 
   const openBacking = async (material: LuminaBoxBackingMaterial) => {
     const id = material.active_dataset_id ?? material.dataset_id;
@@ -213,6 +226,9 @@ export default function LuminaBoxMaterialPanel() {
     ? "backing"
     : formMode;
   const needsPartner = !!backingWorkflow && oppositeMaterial?.status !== "ready";
+  const showCaptureSteps = taskMode === "material" && !backingWorkflow;
+  const captureStep: 1 | 2 | 3 | 4 = !dataset || effectiveFormMode ? 1 : !complete ? 2 : hasFreshResult ? 4 : 3;
+  const backingTask = taskMode === "backing" || !!backingWorkflow;
 
   useEffect(() => { setCompatSaved(null); setCompatError(null); setCompatMissing([]); setSaveReport(null); }, [dataset?.dataset_id, dataset?.revision, symbol]);
 
@@ -260,13 +276,13 @@ export default function LuminaBoxMaterialPanel() {
   >
     <div className="mx-auto flex max-w-6xl flex-col gap-5 pb-6 text-slate-900 dark:text-slate-100">
       <section className={`${cardClass} space-y-5 p-5`}>
+        <div className="space-y-1">
+          <h2 className="text-xl font-bold">{t(backingTask ? "lumina_box_home_backing_title" : "lumina_box_home_new_material_title")}</h2>
+          <p className="text-sm text-slate-500 dark:text-slate-400">{t(backingTask ? "lumina_box_home_backing_desc" : "lumina_box_task_material_subtitle")}</p>
+        </div>
+        {showCaptureSteps ? <LuminaBoxCaptureSteps currentStep={captureStep} /> : null}
         <div className="flex flex-wrap items-center justify-between gap-3" data-testid="box-material-toolbar">
-          <div className="flex flex-wrap items-center gap-3">
-            <Button label={t("lumina_box_material_new")} variant={effectiveFormMode === "material" ? "primary" : "secondary"}
-              disabled={selectionLocked || effectiveFormMode === "material" || (!referenceLoading && !hasBackingPair)} onClick={() => beginMaterial()} />
-            <Button label={t("lumina_box_backing_collect")} variant={effectiveFormMode === "backing" ? "primary" : "secondary"}
-              disabled={selectionLocked || effectiveFormMode === "backing"} onClick={() => beginBacking()} />
-          </div>
+          <div />
           {dataset && !effectiveFormMode ? (
             <LuminaBoxConnectionStatus
               status={capture.serial.status}

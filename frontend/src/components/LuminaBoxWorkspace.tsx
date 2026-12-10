@@ -1,46 +1,89 @@
 import { useEffect, useRef, useState } from "react";
 import { useI18n } from "../i18n/context";
 import { useLuminaBoxBackedGradientSerialStore } from "../stores/luminaBoxBackedGradientSerialStore";
+import { useLuminaBoxMaterialNavigation } from "../stores/luminaBoxMaterialNavigation";
 import { useLuminaBoxStackSerialStore } from "../stores/luminaBoxStackSerialStore";
 import LuminaBoxMaterialPanel from "./LuminaBoxMaterialPanel";
 import LuminaBoxStackSamplesPanel from "./LuminaBoxStackSamplesPanel";
 
-type WorkspaceTab = "material" | "stack-samples";
-const tabs: WorkspaceTab[] = ["material", "stack-samples"];
-const tabLabels = {
-  material: "lumina_box_workspace_material_capture",
-  "stack-samples": "lumina_box_workspace_stack_samples",
-};
-const tabStores = {
+type WorkspaceView = "home" | "material" | "backing" | "stack";
+
+const viewStores = {
   material: useLuminaBoxBackedGradientSerialStore,
-  "stack-samples": useLuminaBoxStackSerialStore,
+  backing: useLuminaBoxBackedGradientSerialStore,
+  stack: useLuminaBoxStackSerialStore,
 };
 
-/** Switch between material and printed-card capture after releasing the device.
- * 释放设备连接后，在耗材采集和叠色验证卡采集之间切换。 */
+function TaskIcon({ kind }: { kind: "material" | "backing" | "stack" }) {
+  if (kind === "material") return (
+    <svg width="32" height="32" viewBox="0 0 32 32" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+      <circle cx="15" cy="15" r="10.5" />
+      <circle cx="15" cy="15" r="5" />
+      <path d="M15 4.5v3M15 22.5v3M4.5 15h3M22.5 15h3" />
+      <path d="M24 8.5l4-3M27.6 12.6l3 .8-1.2 2.7" />
+    </svg>
+  );
+  if (kind === "backing") return (
+    <svg width="34" height="34" viewBox="0 0 34 34" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+      <rect x="4" y="7" width="26" height="20" rx="3" />
+      <path d="M17 7v20" strokeLinecap="round" />
+      <path d="M4 12h26M4 22h26" strokeLinecap="round" opacity=".55" />
+    </svg>
+  );
+  return (
+    <svg width="34" height="34" viewBox="0 0 34 34" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden="true">
+      <path d="M17 5l12 6.5-12 6.5L5 11.5 17 5z" />
+      <path d="M5 17.5l12 6.5 12-6.5" />
+      <path d="M5 23.5l12 6.5 12-6.5" opacity=".55" />
+    </svg>
+  );
+}
+
+/** Task selection first, then one capture page at a time.
+ * 先选功能，再进入单个采集页面；已打开的页面保持挂载，返回不会清空进行中的工作。 */
 export default function LuminaBoxWorkspace() {
   const { t } = useI18n();
-  const [tab, setTab] = useState<WorkspaceTab>("material");
+  const captureRequest = useLuminaBoxMaterialNavigation((state) => state.captureRequest);
+  const initialRequest = useRef(captureRequest);
+  const [view, setView] = useState<WorkspaceView>(initialRequest.current ? "material" : "home");
+  const [visited, setVisited] = useState<WorkspaceView[]>(initialRequest.current ? ["material"] : []);
   const [switching, setSwitching] = useState(false);
   const [switchFailed, setSwitchFailed] = useState(false);
-  const buttons = useRef<Array<HTMLButtonElement | null>>([]);
   const switchRef = useRef<AbortController | null>(null);
-  const focusTabRef = useRef<WorkspaceTab | null>(null);
+  const backButtonRef = useRef<HTMLButtonElement | null>(null);
+  const homeTitleRef = useRef<HTMLHeadingElement | null>(null);
+  const pendingFocusRef = useRef<WorkspaceView | null>(null);
   useEffect(() => () => { switchRef.current?.abort(); }, []);
-  useEffect(() => {
-    if (!switching && focusTabRef.current === tab) {
-      buttons.current[tabs.indexOf(tab)]?.focus();
-      focusTabRef.current = null;
-    }
-  }, [tab, switching]);
 
-  const chooseTab = async (next: WorkspaceTab, focus = false) => {
-    if (next === tab || switchRef.current) return;
+  useEffect(() => {
+    if (pendingFocusRef.current !== view) return;
+    pendingFocusRef.current = null;
+    if (view === "home") homeTitleRef.current?.focus();
+    else backButtonRef.current?.focus();
+  }, [view]);
+
+  // A resume request raised while the workspace is already open goes straight
+  // to the capture page instead of waiting for a remount.
+  useEffect(() => {
+    if (captureRequest && view === "home" && !switchRef.current) {
+      setVisited((current) => current.includes("material") ? current : [...current, "material"]);
+      setView("material");
+    }
+  }, [captureRequest, view]);
+
+  const chooseView = async (next: WorkspaceView) => {
+    if (next === view || switchRef.current) return;
+    const store = view === "home" ? undefined : viewStores[view];
+    if (!store) {
+      pendingFocusRef.current = next;
+      setVisited((current) => current.includes(next) ? current : [...current, next]);
+      setView(next);
+      return;
+    }
     const controller = new AbortController();
     switchRef.current = controller;
     setSwitching(true);
     setSwitchFailed(false);
-    const store = tabStores[tab];
     try {
       await store.getState().disconnect();
       if (controller.signal.aborted) return;
@@ -49,8 +92,9 @@ export default function LuminaBoxWorkspace() {
         setSwitchFailed(true);
         return;
       }
-      if (focus) focusTabRef.current = next;
-      setTab(next);
+      pendingFocusRef.current = next;
+      setVisited((current) => current.includes(next) ? current : [...current, next]);
+      setView(next);
     } catch {
       if (!controller.signal.aborted) setSwitchFailed(true);
     } finally {
@@ -59,35 +103,76 @@ export default function LuminaBoxWorkspace() {
     }
   };
 
+  const taskCards: Array<{
+    view: Exclude<WorkspaceView, "home">;
+    titleKey: string;
+    descKey: string;
+    ctaKey: string;
+    testId: string;
+    primary?: boolean;
+    chipKey?: string;
+  }> = [
+    { view: "material", titleKey: "lumina_box_home_new_material_title", descKey: "lumina_box_home_new_material_desc",
+      ctaKey: "lumina_box_home_new_material_cta", testId: "lumina-box-home-material", primary: true, chipKey: "lumina_box_home_new_material_chip" },
+    { view: "backing", titleKey: "lumina_box_home_backing_title", descKey: "lumina_box_home_backing_desc",
+      ctaKey: "lumina_box_home_backing_cta", testId: "lumina-box-home-backing" },
+    { view: "stack", titleKey: "lumina_box_workspace_stack_samples", descKey: "lumina_box_home_stack_desc",
+      ctaKey: "lumina_box_home_stack_cta", testId: "lumina-box-home-stack" },
+  ];
+
+  const cardClassName = (primary?: boolean) =>
+    `flex min-h-56 flex-1 flex-col rounded-2xl border bg-[var(--surface-panel-strong)] p-6 text-left shadow-sm outline-none transition hover:shadow-md focus:ring-4 focus:ring-[var(--focus-ring)] disabled:cursor-wait disabled:opacity-60 ${
+      primary ? "border-2 border-blue-600 dark:border-blue-400" : "border-[var(--surface-card-outline)]"}`;
+
   return (
     <div className="flex h-full min-h-0 flex-col" data-testid="lumina-box-workspace">
-      <div className="shrink-0 px-3 pt-3 sm:px-5 lg:px-7">
-        <div role="tablist" aria-label={t("lumina_box_workspace_tabs")}
-          className="inline-flex max-w-full gap-1 overflow-x-auto rounded-[10px] bg-[var(--surface-well)] p-1">
-          {tabs.map((item, index) => <button key={item} type="button" role="tab" id={`lumina-box-${item}-tab`}
-            ref={(element) => { buttons.current[index] = element; }} aria-selected={tab === item}
-            aria-controls={`lumina-box-${item}-tabpanel`} tabIndex={tab === item ? 0 : -1} disabled={switching}
-            className={`min-h-10 shrink-0 rounded-lg px-4 text-sm font-medium outline-none transition focus:ring-4 focus:ring-[var(--focus-ring)] disabled:cursor-wait disabled:opacity-60 ${tab === item
-              ? "bg-[var(--surface-panel-strong)] text-blue-700 dark:text-blue-300"
-              : "text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-slate-100"}`}
-            onClick={() => void chooseTab(item)} onKeyDown={(event) => {
-              if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
-              event.preventDefault();
-              const next = event.key === "Home" ? 0 : event.key === "End" ? tabs.length - 1
-                : (index + (event.key === "ArrowRight" ? 1 : -1) + tabs.length) % tabs.length;
-              void chooseTab(tabs[next], true);
-            }} data-testid={`lumina-box-workspace-${item}`}>
-            {t(tabLabels[item])}
-          </button>)}
+      {view === "home" ? (
+        <div className="min-h-0 flex-1 overflow-auto px-3 py-5 sm:px-6 lg:px-10" data-testid="lumina-box-home">
+          <div className="mx-auto max-w-6xl">
+            <h2 ref={homeTitleRef} tabIndex={-1} className="text-2xl font-bold outline-none">{t("lumina_box_home_title")}</h2>
+            <p className="mt-1.5 text-sm text-slate-500 dark:text-slate-400">{t("lumina_box_home_subtitle")}</p>
+            <div className="mt-6 flex flex-col gap-5 md:flex-row">
+              {taskCards.map((card) => (
+                <button key={card.view} type="button" disabled={switching} data-testid={card.testId}
+                  onClick={() => void chooseView(card.view)} className={cardClassName(card.primary)}>
+                  <span className={`flex h-14 w-14 items-center justify-center rounded-2xl ${
+                    card.primary ? "bg-blue-50 text-blue-600 dark:bg-blue-500/15 dark:text-blue-300" : "bg-slate-100 text-slate-600 dark:bg-slate-700/60 dark:text-slate-300"}`}>
+                    <TaskIcon kind={card.view} />
+                  </span>
+                  <span className="mt-4 text-lg font-bold">{t(card.titleKey)}</span>
+                  <span className="mt-2 flex-1 text-sm leading-6 text-slate-500 dark:text-slate-400">{t(card.descKey)}</span>
+                  {card.chipKey ? <span className="mt-3 inline-block self-start rounded-full bg-blue-50 px-2.5 py-0.5 text-xs font-semibold text-blue-700 dark:bg-blue-500/15 dark:text-blue-300">{t(card.chipKey)}</span> : null}
+                  <span className={`mt-4 inline-block self-start rounded-lg px-5 py-2.5 text-sm font-semibold ${
+                    card.primary ? "bg-blue-600 text-white" : "border border-slate-300 text-slate-700 dark:border-slate-600 dark:text-slate-100"}`}>{t(card.ctaKey)}</span>
+                </button>
+              ))}
+            </div>
+          </div>
         </div>
-        {switching || switchFailed ? <p className="mt-2 text-xs text-slate-500 dark:text-slate-400" role="status" data-testid="lumina-box-workspace-switch-status">
-          {t(switchFailed ? "lumina_box_workspace_switch_failed" : "lumina_box_workspace_disconnecting")}
-        </p> : null}
-      </div>
-      <div role="tabpanel" id={`lumina-box-${tab}-tabpanel`} aria-labelledby={`lumina-box-${tab}-tab`}
-        className="min-h-0 flex-1" inert={switching} aria-busy={switching}>
-        {tab === "material" ? <LuminaBoxMaterialPanel /> : <LuminaBoxStackSamplesPanel />}
-      </div>
+      ) : null}
+      {view !== "home" ? (
+        <div className="shrink-0 px-3 pt-3 sm:px-5 lg:px-7">
+          <button type="button" ref={backButtonRef} disabled={switching} data-testid="lumina-box-back-home"
+            onClick={() => void chooseView("home")}
+            className="min-h-10 rounded-lg px-3 text-sm font-semibold text-blue-700 outline-none transition hover:underline focus:ring-4 focus:ring-[var(--focus-ring)] disabled:cursor-wait disabled:opacity-60 dark:text-blue-300">
+            <span aria-hidden="true">← </span>{t("lumina_box_back_to_home")}
+          </button>
+          {switching || switchFailed ? <p className="mt-1 text-xs text-slate-500 dark:text-slate-400" role="status" data-testid="lumina-box-workspace-switch-status">
+            {t(switchFailed ? "lumina_box_workspace_switch_failed" : "lumina_box_workspace_disconnecting")}
+          </p> : null}
+        </div>
+      ) : null}
+      {visited.includes("material") || visited.includes("backing") ? (
+        <div className={view === "material" || view === "backing" ? "min-h-0 flex-1" : "hidden"}
+          inert={switching || (view !== "material" && view !== "backing")} aria-busy={switching}>
+          <LuminaBoxMaterialPanel task={view === "backing" ? "backing" : "material"} />
+        </div>
+      ) : null}
+      {visited.includes("stack") ? (
+        <div className={view === "stack" ? "min-h-0 flex-1" : "hidden"} inert={switching || view !== "stack"} aria-busy={switching}>
+          <LuminaBoxStackSamplesPanel />
+        </div>
+      ) : null}
     </div>
   );
 }

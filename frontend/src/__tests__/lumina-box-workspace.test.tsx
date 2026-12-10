@@ -3,17 +3,23 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import LuminaBoxWorkspace from "../components/LuminaBoxWorkspace";
 import { translations } from "../i18n/translations";
 import { useLuminaBoxBackedGradientSerialStore } from "../stores/luminaBoxBackedGradientSerialStore";
+import { useLuminaBoxMaterialNavigation } from "../stores/luminaBoxMaterialNavigation";
 import { useLuminaBoxStackSerialStore } from "../stores/luminaBoxStackSerialStore";
 
-vi.mock("../components/LuminaBoxMaterialPanel", () => ({ default: () => <div data-testid="material-capture-panel" /> }));
+vi.mock("../components/LuminaBoxMaterialPanel", async () => {
+  const { useState } = await import("react");
+  const MockMaterialPanel = ({ task }: { task?: string }) => {
+    const [count, setCount] = useState(0);
+    return <div data-testid="material-capture-panel" data-task={task}>
+      <button type="button" onClick={() => setCount((value) => value + 1)}>mark {count}</button>
+    </div>;
+  };
+  return { default: MockMaterialPanel };
+});
 vi.mock("../components/LuminaBoxStackSamplesPanel", () => ({ default: () => <div data-testid="experimental-stack-panel" /> }));
-// The model and backed-gradient screens live on the local-only experiment
-// branch, so they are neither imported nor mocked here. The queries below
-// still pin that no such panel renders for a stale saved tab.
 
-const legacyStorageKey = "lumina-box-workspace-tab-v1";
-const materialTab = () => screen.getByTestId("lumina-box-workspace-material");
-const stackTab = () => screen.getByTestId("lumina-box-workspace-stack-samples");
+const homeCard = (testId: string) => screen.getByTestId(testId);
+const backHome = () => screen.getByTestId("lumina-box-back-home");
 
 function pendingDisconnect() {
   let resolve!: () => void;
@@ -23,6 +29,7 @@ function pendingDisconnect() {
 
 beforeEach(() => {
   localStorage.clear();
+  useLuminaBoxMaterialNavigation.setState({ captureRequest: null, creationKind: "material", lastCaptureArchive: null });
   useLuminaBoxBackedGradientSerialStore.setState({
     status: "disconnected", disconnect: vi.fn(async () => undefined),
   });
@@ -32,53 +39,62 @@ beforeEach(() => {
 });
 afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 
-describe("Lumina Box public workspace", () => {
-  it.each(["model", "stack-samples", "backed-gradient"])("opens material capture even when the old %s tab was saved", (savedTab) => {
-    localStorage.setItem(legacyStorageKey, savedTab);
+describe("Lumina Box task selection workspace", () => {
+  it("opens on the function selection page with three task cards and no layered tabs", () => {
+    localStorage.setItem("lumina-box-workspace-tab-v1", "stack-samples");
     render(<LuminaBoxWorkspace />);
-    expect(screen.getByTestId("material-capture-panel")).toBeInTheDocument();
-    expect(screen.getByRole("tablist")).toBeInTheDocument();
-    expect(screen.getAllByRole("tab")).toHaveLength(2);
-    expect(materialTab()).toHaveAttribute("aria-selected", "true");
-    expect(stackTab()).toHaveAttribute("aria-selected", "false");
-    expect(screen.queryByTestId("experimental-model-panel")).not.toBeInTheDocument();
-    expect(screen.queryByTestId("experimental-stack-panel")).not.toBeInTheDocument();
-    expect(screen.queryByTestId("experimental-gradient-panel")).not.toBeInTheDocument();
-  });
-
-  it("mounts only the selected capture page and releases the corresponding connection in both directions", async () => {
-    render(<LuminaBoxWorkspace />);
-    fireEvent.click(stackTab());
-    await screen.findByTestId("experimental-stack-panel");
+    expect(screen.getByTestId("lumina-box-home")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Lumina Box" })).toBeInTheDocument();
+    expect(homeCard("lumina-box-home-material")).toHaveTextContent(translations.lumina_box_home_new_material_title.zh);
+    expect(homeCard("lumina-box-home-material")).toHaveTextContent(translations.lumina_box_home_new_material_cta.zh);
+    expect(homeCard("lumina-box-home-backing")).toHaveTextContent(translations.lumina_box_home_backing_title.zh);
+    expect(homeCard("lumina-box-home-stack")).toHaveTextContent(translations.lumina_box_workspace_stack_samples.zh);
+    expect(screen.queryByRole("tablist")).not.toBeInTheDocument();
     expect(screen.queryByTestId("material-capture-panel")).not.toBeInTheDocument();
-    expect(useLuminaBoxBackedGradientSerialStore.getState().disconnect).toHaveBeenCalledOnce();
-    expect(useLuminaBoxStackSerialStore.getState().disconnect).not.toHaveBeenCalled();
-    expect(stackTab()).toHaveAttribute("aria-selected", "true");
-
-    fireEvent.click(materialTab());
-    await screen.findByTestId("material-capture-panel");
     expect(screen.queryByTestId("experimental-stack-panel")).not.toBeInTheDocument();
-    expect(useLuminaBoxStackSerialStore.getState().disconnect).toHaveBeenCalledOnce();
-    expect(useLuminaBoxBackedGradientSerialStore.getState().disconnect).toHaveBeenCalledOnce();
-    expect(screen.queryByTestId("experimental-model-panel")).not.toBeInTheDocument();
-    expect(screen.queryByTestId("experimental-gradient-panel")).not.toBeInTheDocument();
+    expect(screen.queryByText("返回 Lumina Box")).not.toBeInTheDocument();
   });
 
-  it("starts with material capture again after remount without persisting a stack selection", async () => {
-    localStorage.setItem(legacyStorageKey, "backed-gradient");
-    const view = render(<LuminaBoxWorkspace />);
-    fireEvent.click(stackTab());
-    await screen.findByTestId("experimental-stack-panel");
-    expect(localStorage.getItem(legacyStorageKey)).toBe("backed-gradient");
-    view.unmount();
-
+  it("opens material capture from its card and returns without losing in-progress panel state", async () => {
     render(<LuminaBoxWorkspace />);
+    fireEvent.click(homeCard("lumina-box-home-material"));
+    const panel = await screen.findByTestId("material-capture-panel");
+    expect(panel).toHaveAttribute("data-task", "material");
+    expect(screen.queryByTestId("lumina-box-home")).not.toBeInTheDocument();
+    expect(backHome()).toHaveTextContent(translations.lumina_box_back_to_home.zh);
+    fireEvent.click(screen.getByRole("button", { name: "mark 0" }));
+
+    fireEvent.click(backHome());
+    await waitFor(() => expect(screen.getByTestId("lumina-box-home")).toBeInTheDocument());
+    expect(useLuminaBoxBackedGradientSerialStore.getState().disconnect).toHaveBeenCalled();
+    // The panel stays mounted (hidden), so its local state survives the return.
     expect(screen.getByTestId("material-capture-panel")).toBeInTheDocument();
-    expect(screen.queryByTestId("experimental-stack-panel")).not.toBeInTheDocument();
-    expect(localStorage.getItem(legacyStorageKey)).toBe("backed-gradient");
+
+    fireEvent.click(homeCard("lumina-box-home-material"));
+    await waitFor(() => expect(screen.getByTestId("material-capture-panel")).toBeVisible());
+    expect(screen.getByRole("button", { name: "mark 1" })).toBeInTheDocument();
   });
 
-  it("keeps the current page mounted and disables both tabs while disconnect is pending", async () => {
+  it("opens backing capture as its own task on the shared material panel", async () => {
+    render(<LuminaBoxWorkspace />);
+    fireEvent.click(homeCard("lumina-box-home-backing"));
+    const panel = await screen.findByTestId("material-capture-panel");
+    expect(panel).toHaveAttribute("data-task", "backing");
+    expect(backHome()).toHaveTextContent(translations.lumina_box_back_to_home.zh);
+  });
+
+  it("opens stack samples and releases each task's own connection when leaving it", async () => {
+    render(<LuminaBoxWorkspace />);
+    fireEvent.click(homeCard("lumina-box-home-stack"));
+    expect(await screen.findByTestId("experimental-stack-panel")).toBeInTheDocument();
+    expect(useLuminaBoxBackedGradientSerialStore.getState().disconnect).not.toHaveBeenCalled();
+
+    fireEvent.click(backHome());
+    await waitFor(() => expect(screen.getByTestId("lumina-box-home")).toBeInTheDocument());
+    expect(useLuminaBoxStackSerialStore.getState().disconnect).toHaveBeenCalledOnce();
+  });
+
+  it("keeps the current page mounted and disables return while disconnect is pending", async () => {
     const pending = pendingDisconnect();
     useLuminaBoxBackedGradientSerialStore.setState({
       status: "connected",
@@ -88,119 +104,96 @@ describe("Lumina Box public workspace", () => {
       }),
     });
     render(<LuminaBoxWorkspace />);
-    fireEvent.click(stackTab());
-    expect(screen.getByTestId("material-capture-panel")).toBeInTheDocument();
-    expect(screen.queryByTestId("experimental-stack-panel")).not.toBeInTheDocument();
-    expect(materialTab()).toBeDisabled();
-    expect(stackTab()).toBeDisabled();
+    fireEvent.click(homeCard("lumina-box-home-material"));
+    await screen.findByTestId("material-capture-panel");
+    fireEvent.click(backHome());
+    expect(screen.getByTestId("material-capture-panel")).toBeVisible();
+    expect(backHome()).toBeDisabled();
     expect(screen.getByRole("status")).toHaveTextContent(translations.lumina_box_workspace_disconnecting.zh);
 
     await act(async () => {
       useLuminaBoxBackedGradientSerialStore.setState({ status: "disconnected" });
       pending.resolve();
     });
-    expect(screen.getByTestId("experimental-stack-panel")).toBeInTheDocument();
-    expect(materialTab()).not.toBeDisabled();
-    expect(stackTab()).not.toBeDisabled();
+    expect(screen.getByTestId("lumina-box-home")).toBeInTheDocument();
     expect(screen.queryByRole("status")).not.toBeInTheDocument();
   });
 
-  it("keeps the old page when disconnect finishes without releasing the port and allows a retry", async () => {
+  it("stays on the task page when disconnect finishes without releasing the port and allows a retry", async () => {
     const disconnect = vi.fn(async () => {
       useLuminaBoxBackedGradientSerialStore.setState({ status: "disconnecting" });
     });
     useLuminaBoxBackedGradientSerialStore.setState({ status: "connected", disconnect });
     render(<LuminaBoxWorkspace />);
-    fireEvent.click(stackTab());
+    fireEvent.click(homeCard("lumina-box-home-material"));
+    await screen.findByTestId("material-capture-panel");
+    fireEvent.click(backHome());
     await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent(translations.lumina_box_workspace_switch_failed.zh));
-    expect(screen.getByTestId("material-capture-panel")).toBeInTheDocument();
-    expect(screen.queryByTestId("experimental-stack-panel")).not.toBeInTheDocument();
-    expect(materialTab()).not.toBeDisabled();
-    expect(stackTab()).not.toBeDisabled();
+    expect(screen.getByTestId("material-capture-panel")).toBeVisible();
+    expect(screen.queryByTestId("lumina-box-home")).not.toBeInTheDocument();
+    expect(backHome()).not.toBeDisabled();
 
     disconnect.mockImplementationOnce(async () => {
       useLuminaBoxBackedGradientSerialStore.setState({ status: "disconnected" });
     });
-    fireEvent.click(stackTab());
-    await screen.findByTestId("experimental-stack-panel");
+    fireEvent.click(backHome());
+    await waitFor(() => expect(screen.getByTestId("lumina-box-home")).toBeInTheDocument());
     expect(disconnect).toHaveBeenCalledTimes(2);
-    expect(screen.queryByRole("status")).not.toBeInTheDocument();
   });
 
-  it("also refuses to leave stack capture while its connection remains open", async () => {
+  it("shows a retryable failure when leaving stack capture disconnect rejects", async () => {
     render(<LuminaBoxWorkspace />);
-    fireEvent.click(stackTab());
+    fireEvent.click(homeCard("lumina-box-home-stack"));
     await screen.findByTestId("experimental-stack-panel");
     useLuminaBoxStackSerialStore.setState({
       status: "connected",
-      disconnect: vi.fn(async () => {
-        useLuminaBoxStackSerialStore.setState({ status: "disconnecting" });
-      }),
-    });
-
-    fireEvent.click(materialTab());
-    await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent(translations.lumina_box_workspace_switch_failed.zh));
-    expect(screen.getByTestId("experimental-stack-panel")).toBeInTheDocument();
-    expect(screen.queryByTestId("material-capture-panel")).not.toBeInTheDocument();
-    expect(useLuminaBoxStackSerialStore.getState().disconnect).toHaveBeenCalledOnce();
-    expect(materialTab()).not.toBeDisabled();
-  });
-
-  it("shows a retryable failure when disconnect rejects", async () => {
-    useLuminaBoxBackedGradientSerialStore.setState({
-      status: "connected",
       disconnect: vi.fn(async () => { throw new Error("port_close_failed"); }),
     });
-    render(<LuminaBoxWorkspace />);
-    fireEvent.click(stackTab());
+
+    fireEvent.click(backHome());
     await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent(translations.lumina_box_workspace_switch_failed.zh));
-    expect(screen.getByTestId("material-capture-panel")).toBeInTheDocument();
-    expect(screen.queryByTestId("experimental-stack-panel")).not.toBeInTheDocument();
-    expect(materialTab()).not.toBeDisabled();
-    expect(stackTab()).not.toBeDisabled();
+    expect(screen.getByTestId("experimental-stack-panel")).toBeVisible();
+    expect(backHome()).not.toBeDisabled();
   });
 
-  it("supports keyboard wraparound and Home/End navigation with focus on the selected tab", async () => {
+  it("goes straight to material capture when a library resume request is pending", async () => {
+    useLuminaBoxMaterialNavigation.setState({ captureRequest: { datasetId: "dataset-1", materialSymbol: "R" } });
     render(<LuminaBoxWorkspace />);
-    materialTab().focus();
-    fireEvent.keyDown(materialTab(), { key: "End" });
-    await screen.findByTestId("experimental-stack-panel");
-    expect(stackTab()).toHaveFocus();
-
-    fireEvent.keyDown(stackTab(), { key: "ArrowRight" });
-    await screen.findByTestId("material-capture-panel");
-    expect(materialTab()).toHaveFocus();
-
-    fireEvent.keyDown(materialTab(), { key: "ArrowLeft" });
-    await screen.findByTestId("experimental-stack-panel");
-    expect(stackTab()).toHaveFocus();
-
-    fireEvent.keyDown(stackTab(), { key: "Home" });
-    await screen.findByTestId("material-capture-panel");
-    expect(materialTab()).toHaveFocus();
+    const panel = await screen.findByTestId("material-capture-panel");
+    expect(panel).toHaveAttribute("data-task", "material");
+    expect(screen.queryByTestId("lumina-box-home")).not.toBeInTheDocument();
   });
 
-  it("cancels a pending switch on unmount without changing the next workspace or its focus", async () => {
-    const pending = pendingDisconnect();
-    useLuminaBoxBackedGradientSerialStore.setState({
-      status: "connected", disconnect: vi.fn(() => pending.promise),
-    });
+  it("starts on function selection again after remount", async () => {
     const view = render(<LuminaBoxWorkspace />);
-    fireEvent.keyDown(materialTab(), { key: "End" });
-    expect(stackTab()).toBeDisabled();
+    fireEvent.click(homeCard("lumina-box-home-stack"));
+    await screen.findByTestId("experimental-stack-panel");
     view.unmount();
 
     render(<LuminaBoxWorkspace />);
-    materialTab().focus();
-    await act(async () => {
-      useLuminaBoxBackedGradientSerialStore.setState({ status: "disconnected" });
-      pending.resolve();
-    });
-    expect(screen.getByTestId("material-capture-panel")).toBeInTheDocument();
+    expect(screen.getByTestId("lumina-box-home")).toBeInTheDocument();
     expect(screen.queryByTestId("experimental-stack-panel")).not.toBeInTheDocument();
-    expect(materialTab()).toHaveFocus();
-    expect(stackTab()).not.toBeDisabled();
-    expect(screen.queryByRole("status")).not.toBeInTheDocument();
-    expect(localStorage.getItem(legacyStorageKey)).toBeNull();
+  });
+
+  it("keeps every new capture label free of internal codenames in both languages", () => {
+    const keys = [
+      "lumina_box_back_to_home", "lumina_box_home_subtitle", "lumina_box_home_new_material_title",
+      "lumina_box_home_new_material_desc", "lumina_box_home_new_material_chip", "lumina_box_home_new_material_cta",
+      "lumina_box_home_backing_title", "lumina_box_home_backing_desc", "lumina_box_home_backing_cta",
+      "lumina_box_home_stack_desc", "lumina_box_home_stack_cta", "lumina_box_task_material_subtitle",
+      "lumina_box_capture_step_info", "lumina_box_capture_step_readings", "lumina_box_capture_step_calculate",
+      "lumina_box_capture_step_save", "lumina_box_capture_step_current", "lumina_box_capture_step_completed",
+      "lumina_box_capture_step_upcoming", "lumina_box_capture_current_step",
+    ];
+    for (const key of keys) {
+      const entry = translations[key];
+      expect(entry, key).toBeDefined();
+      expect(entry.zh.length, key).toBeGreaterThan(0);
+      expect(entry.en.length, key).toBeGreaterThan(0);
+      expect(entry.en, key).not.toBe(entry.zh);
+      expect(entry.zh, key).not.toMatch(/v4|Stage A|stage_a|内部/i);
+      expect(entry.en, key).not.toMatch(/v4|Stage A|stage_a/i);
+      expect(entry.zh, key).not.toContain("返回 Lumina Box");
+    }
   });
 });
