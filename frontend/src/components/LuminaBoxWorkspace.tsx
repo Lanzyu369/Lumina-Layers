@@ -132,8 +132,11 @@ export default function LuminaBoxWorkspace() {
     <div className="flex h-full min-h-0 flex-col" data-testid="lumina-box-workspace">
       {view === "home" ? (
         <section ref={homeRegionRef} tabIndex={-1} aria-label={t("lumina_box_workspace_tabs")}
-          className="min-h-0 flex-1 overflow-auto px-3 py-5 outline-none sm:px-6 lg:px-10" data-testid="lumina-box-home">
-          <div className="mx-auto max-w-6xl">
+          className="flex min-h-0 flex-1 overflow-auto px-3 outline-none sm:px-6 lg:px-10" data-testid="lumina-box-home">
+          {/* margin:auto centers the card group in the area below the nav
+              rails; on short/narrow windows the auto margins collapse to 0
+              and the section scrolls from the top instead of clipping. */}
+          <div className="m-auto w-full max-w-6xl py-5">
             <div className="flex flex-col gap-5 md:flex-row">
               {taskCards.map((card) => (
                 <button key={card.view} type="button" disabled={switching} data-testid={card.testId}

@@ -78,6 +78,25 @@ describe("Lumina Box task selection workspace", () => {
     expect(screen.queryByText("返回 Lumina Box")).not.toBeInTheDocument();
   });
 
+  it("centers the three-card group in the remaining content area", () => {
+    render(<LuminaBoxWorkspace />);
+    // The home section is the scroll container below the nav rails; making it
+    // a flex container lets the card group center inside the visible area.
+    const home = screen.getByTestId("lumina-box-home");
+    const homeClasses = home.className.split(/\s+/);
+    expect(homeClasses).toContain("flex");
+    expect(homeClasses).toContain("flex-1");
+    expect(homeClasses).toContain("overflow-auto");
+    // margin:auto is the safe-centering mechanism: it centers when the group
+    // fits and collapses to 0 (scroll from the top) when it does not.
+    const centeredGroup = homeCard("lumina-box-home-material").parentElement?.parentElement;
+    expect(centeredGroup).not.toBeNull();
+    const groupClasses = centeredGroup?.className.split(/\s+/) ?? [];
+    expect(groupClasses).toContain("m-auto");
+    expect(groupClasses).toContain("w-full");
+    expect(groupClasses).toContain("max-w-6xl");
+  });
+
   it("activates whole cards from the keyboard with Enter and Space", async () => {
     const user = userEvent.setup();
     render(<LuminaBoxWorkspace />);
