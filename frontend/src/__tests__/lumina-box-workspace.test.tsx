@@ -165,6 +165,43 @@ describe("Lumina Box task selection workspace", () => {
     expect(backHome()).toHaveTextContent(translations.lumina_box_back_to_home.zh);
   });
 
+  it("keeps the shared back-to-home button ringless in every state while preserving keyboard activation", async () => {
+    const user = userEvent.setup();
+    render(<LuminaBoxWorkspace />);
+    // The one back button is shared by all three task entries; check it on
+    // each entry so no entry can reintroduce a clipped focus frame.
+    const expectedNoRing = ["outline-none", "shadow-none", "focus:ring-0", "focus-visible:ring-0", "focus:shadow-none", "focus-visible:shadow-none"];
+    for (const [testId, panelId] of [
+      ["lumina-box-home-material", "material-capture-panel"],
+      ["lumina-box-home-backing", "material-capture-panel"],
+      ["lumina-box-home-stack", "experimental-stack-panel"],
+    ] as const) {
+      fireEvent.click(homeCard(testId));
+      await screen.findByTestId(panelId);
+      const back = backHome();
+      const classes = back.className.split(/\s+/);
+      for (const required of expectedNoRing) expect(classes, required).toContain(required);
+      expect(back.className).not.toMatch(/focus:ring-[1-9]|focus:ring-\[|focus-visible:ring-[1-9]|focus-visible:ring-\[/);
+      expect(back.className).not.toContain("focus:ring-[var(--focus-ring)]");
+      // Interaction is hinted by text colour / underline instead of a frame.
+      for (const required of ["hover:text-blue-800", "hover:underline", "focus-visible:text-blue-800", "focus-visible:underline", "active:text-blue-900"]) {
+        expect(classes, required).toContain(required);
+      }
+      // Native button semantics stay: focus lands on it, Enter activates it.
+      back.focus();
+      expect(document.activeElement).toBe(back);
+      await user.keyboard("{Enter}");
+      await waitFor(() => expect(screen.getByTestId("lumina-box-home")).toBeInTheDocument());
+    }
+    // Space activation on the same shared control (checked once).
+    fireEvent.click(homeCard("lumina-box-home-material"));
+    await screen.findByTestId("material-capture-panel");
+    backHome().focus();
+    expect(document.activeElement).toBe(backHome());
+    await user.keyboard(" ");
+    await waitFor(() => expect(screen.getByTestId("lumina-box-home")).toBeInTheDocument());
+  });
+
   it("opens stack samples and releases each task's own connection when leaving it", async () => {
     render(<LuminaBoxWorkspace />);
     fireEvent.click(homeCard("lumina-box-home-stack"));

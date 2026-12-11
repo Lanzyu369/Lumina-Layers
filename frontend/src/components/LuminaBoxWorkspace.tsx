@@ -162,7 +162,7 @@ export default function LuminaBoxWorkspace() {
         <div className="shrink-0 px-3 pt-3 sm:px-5 lg:px-7">
           <button type="button" ref={backButtonRef} disabled={switching} data-testid="lumina-box-back-home"
             onClick={() => void chooseView("home")}
-            className="min-h-10 rounded-lg px-3 text-sm font-semibold text-blue-700 outline-none transition hover:underline focus:ring-4 focus:ring-[var(--focus-ring)] disabled:cursor-wait disabled:opacity-60 dark:text-blue-300">
+            className="min-h-10 rounded-lg px-3 text-sm font-semibold text-blue-700 shadow-none outline-none transition hover:text-blue-800 hover:underline focus:shadow-none focus:outline-none focus:ring-0 focus-visible:shadow-none focus-visible:outline-none focus-visible:ring-0 focus-visible:text-blue-800 focus-visible:underline active:text-blue-900 disabled:cursor-wait disabled:opacity-60 dark:text-blue-300 dark:hover:text-blue-200 dark:focus-visible:text-blue-200 dark:active:text-blue-100">
             <span aria-hidden="true">← </span>{t("lumina_box_back_to_home")}
           </button>
           {switching || switchFailed ? <p className="mt-1 text-xs text-slate-500 dark:text-slate-400" role="status" data-testid="lumina-box-workspace-switch-status">
