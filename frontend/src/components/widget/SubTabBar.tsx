@@ -140,8 +140,8 @@ const LUT_SECONDARY_TAB_LIST: { id: LutSubTabId; titleKey: string }[] = [
 
 const MATERIAL_SECONDARY_TAB_LIST: { id: MaterialSubTabId; titleKey: string }[] = [
   { id: 'material-library', titleKey: 'tab.materialLibrary' },
-  { id: 'lumina-box', titleKey: 'tab.luminaBox' },
   { id: 'material-cloud-sync', titleKey: 'tab.materialCloudSync' },
+  { id: 'lumina-box', titleKey: 'tab.luminaBox' },
   { id: 'gradient-card-generate', titleKey: 'tab.gradientCardGenerate' },
   { id: 'gradient-card-extract', titleKey: 'tab.gradientCardExtract' },
   { id: 'material-recipe', titleKey: 'tab.materialRecipe' },

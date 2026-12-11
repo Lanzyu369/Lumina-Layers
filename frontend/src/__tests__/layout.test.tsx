@@ -182,6 +182,20 @@ describe("Widget Workspace Layout", () => {
     expect(screen.queryByTestId("subtab-lut-cloud-sync")).not.toBeInTheDocument();
     expect(screen.getByTestId("subtab-material-recipe")).toBeInTheDocument();
 
+    // Material second-level order: library → cloud sync → Lumina Box →
+    // gradient-card generate → gradient-card extract → recipe query.
+    const materialSubTabIds = Array.from(
+      screen.getByTestId("subtab-material-library").closest("nav")!.querySelectorAll("[data-testid^='subtab-']"),
+    ).map((el) => el.getAttribute("data-testid"));
+    expect(materialSubTabIds).toEqual([
+      "subtab-material-library",
+      "subtab-material-cloud-sync",
+      "subtab-lumina-box",
+      "subtab-gradient-card-generate",
+      "subtab-gradient-card-extract",
+      "subtab-material-recipe",
+    ]);
+
     expect(screen.queryByTestId("tab-calibration")).not.toBeInTheDocument();
     expect(screen.queryByTestId("tab-extractor")).not.toBeInTheDocument();
   });
