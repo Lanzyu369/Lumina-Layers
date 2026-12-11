@@ -115,22 +115,18 @@ export default function LuminaBoxWorkspace() {
     view: Exclude<WorkspaceView, "home">;
     titleKey: string;
     descKey: string;
-    ctaKey: string;
     testId: string;
-    primary?: boolean;
-    chipKey?: string;
   }> = [
     { view: "material", titleKey: "lumina_box_home_new_material_title", descKey: "lumina_box_home_new_material_desc",
-      ctaKey: "lumina_box_home_new_material_cta", testId: "lumina-box-home-material", primary: true, chipKey: "lumina_box_home_new_material_chip" },
+      testId: "lumina-box-home-material" },
     { view: "backing", titleKey: "lumina_box_home_backing_title", descKey: "lumina_box_home_backing_desc",
-      ctaKey: "lumina_box_home_backing_cta", testId: "lumina-box-home-backing" },
+      testId: "lumina-box-home-backing" },
     { view: "stack", titleKey: "lumina_box_workspace_stack_samples", descKey: "lumina_box_home_stack_desc",
-      ctaKey: "lumina_box_home_stack_cta", testId: "lumina-box-home-stack" },
+      testId: "lumina-box-home-stack" },
   ];
 
-  const cardClassName = (primary?: boolean) =>
-    `flex min-h-56 flex-1 flex-col rounded-2xl border bg-[var(--surface-panel-strong)] p-6 text-left shadow-sm outline-none transition hover:shadow-md focus:ring-4 focus:ring-[var(--focus-ring)] disabled:cursor-wait disabled:opacity-60 ${
-      primary ? "border-2 border-blue-600 dark:border-blue-400" : "border-[var(--surface-card-outline)]"}`;
+  const cardClassName =
+    "flex min-h-48 flex-1 flex-col rounded-2xl border border-[var(--surface-card-outline)] bg-[var(--surface-panel-strong)] p-6 text-left shadow-sm outline-none transition hover:shadow-md focus:ring-4 focus:ring-[var(--focus-ring)] disabled:cursor-wait disabled:opacity-60";
 
   return (
     <div className="flex h-full min-h-0 flex-col" data-testid="lumina-box-workspace">
@@ -138,20 +134,16 @@ export default function LuminaBoxWorkspace() {
         <div className="min-h-0 flex-1 overflow-auto px-3 py-5 sm:px-6 lg:px-10" data-testid="lumina-box-home">
           <div className="mx-auto max-w-6xl">
             <h2 ref={homeTitleRef} tabIndex={-1} className="text-2xl font-bold outline-none">{t("lumina_box_home_title")}</h2>
-            <p className="mt-1.5 text-sm text-slate-500 dark:text-slate-400">{t("lumina_box_home_subtitle")}</p>
             <div className="mt-6 flex flex-col gap-5 md:flex-row">
               {taskCards.map((card) => (
                 <button key={card.view} type="button" disabled={switching} data-testid={card.testId}
-                  onClick={() => void chooseView(card.view)} className={cardClassName(card.primary)}>
-                  <span className={`flex h-14 w-14 items-center justify-center rounded-2xl ${
-                    card.primary ? "bg-blue-50 text-blue-600 dark:bg-blue-500/15 dark:text-blue-300" : "bg-slate-100 text-slate-600 dark:bg-slate-700/60 dark:text-slate-300"}`}>
+                  onClick={() => void chooseView(card.view)} className={cardClassName}>
+                  <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-slate-100 text-slate-600 dark:bg-slate-700/60 dark:text-slate-300">
                     <TaskIcon kind={card.view} />
                   </span>
                   <span className="mt-4 text-lg font-bold">{t(card.titleKey)}</span>
                   <span className="mt-2 flex-1 text-sm leading-6 text-slate-500 dark:text-slate-400">{t(card.descKey)}</span>
-                  {card.chipKey ? <span className="mt-3 inline-block self-start rounded-full bg-blue-50 px-2.5 py-0.5 text-xs font-semibold text-blue-700 dark:bg-blue-500/15 dark:text-blue-300">{t(card.chipKey)}</span> : null}
-                  <span className={`mt-4 inline-block self-start rounded-lg px-5 py-2.5 text-sm font-semibold ${
-                    card.primary ? "bg-blue-600 text-white" : "border border-slate-300 text-slate-700 dark:border-slate-600 dark:text-slate-100"}`}>{t(card.ctaKey)}</span>
+                  <span aria-hidden="true" className="mt-4 self-end text-lg leading-none text-slate-400 dark:text-slate-500">→</span>
                 </button>
               ))}
             </div>

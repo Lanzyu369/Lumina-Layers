@@ -14,16 +14,35 @@ import LuminaBoxCaptureSteps from "../components/LuminaBoxCaptureSteps";
 
 afterEach(() => { cleanup(); });
 
+const visibleText = (el: HTMLElement) => {
+  const clone = el.cloneNode(true) as HTMLElement;
+  clone.querySelectorAll(".sr-only").forEach((node) => node.remove());
+  return clone.textContent ?? "";
+};
+
 describe("Lumina Box capture steps (English)", () => {
-  it("renders English step labels with text status at step three", () => {
+  it("renders English step labels with visual-only status at step three", () => {
     render(<LuminaBoxCaptureSteps currentStep={3} />);
-    expect(screen.getByTestId("lumina-box-capture-steps")).toHaveTextContent(
-      translations.lumina_box_capture_current_step.en.replace("{step}", "3").replace("{name}", translations.lumina_box_capture_step_calculate.en));
-    expect(screen.getByTestId("lumina-box-capture-step-1")).toHaveTextContent(translations.lumina_box_capture_step_completed.en);
-    expect(screen.getByTestId("lumina-box-capture-step-3")).toHaveAttribute("aria-current", "step");
-    expect(screen.getByTestId("lumina-box-capture-step-3")).toHaveTextContent(translations.lumina_box_capture_step_calculate.en);
-    expect(screen.getByTestId("lumina-box-capture-step-3")).toHaveTextContent(`(${translations.lumina_box_capture_step_current.en})`);
-    expect(screen.getByTestId("lumina-box-capture-step-4")).toHaveTextContent(translations.lumina_box_capture_step_upcoming.en);
+    const container = screen.getByTestId("lumina-box-capture-steps");
+    const step1 = screen.getByTestId("lumina-box-capture-step-1");
+    const step3 = screen.getByTestId("lumina-box-capture-step-3");
+    const step4 = screen.getByTestId("lumina-box-capture-step-4");
+    // No visible "current step N: name" line and no visible status suffixes.
+    expect(visibleText(container)).not.toContain("Current step 3");
+    expect(visibleText(step1)).toBe(`✓${translations.lumina_box_capture_step_info.en}`);
+    expect(visibleText(step3)).toBe(`3${translations.lumina_box_capture_step_calculate.en}`);
+    expect(visibleText(step4)).toBe(`4${translations.lumina_box_capture_step_save.en}`);
+    expect(visibleText(container)).not.toContain(translations.lumina_box_capture_step_completed.en);
+    expect(visibleText(container)).not.toContain(translations.lumina_box_capture_step_current.en);
+    expect(visibleText(container)).not.toContain(translations.lumina_box_capture_step_upcoming.en);
+    // Real state is still exposed to assistive tech.
+    expect(step1).toHaveAttribute("data-state", "completed");
+    expect(step1.querySelector(".sr-only")).toHaveTextContent(translations.lumina_box_capture_step_completed.en);
+    expect(step3).toHaveAttribute("aria-current", "step");
+    expect(step3).toHaveAttribute("data-state", "current");
+    expect(step3.querySelector(".sr-only")).toHaveTextContent(translations.lumina_box_capture_step_current.en);
+    expect(step4).toHaveAttribute("data-state", "upcoming");
+    expect(step4.querySelector(".sr-only")).toHaveTextContent(translations.lumina_box_capture_step_upcoming.en);
     expect(screen.queryByText(/[一-鿿]/)).not.toBeInTheDocument();
   });
 });

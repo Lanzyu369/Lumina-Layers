@@ -11649,31 +11649,19 @@ export const translations: Record<string, Record<"zh" | "en", string>> = {
   lumina_box_back_to_home: { zh: "返回功能选择", en: "Back to task selection" },
   lumina_box_backing_new_profile: { zh: "新建背板档案", en: "New backing profile" },
   lumina_box_home_title: { zh: "Lumina Box", en: "Lumina Box" },
-  lumina_box_home_subtitle: {
-    zh: "先选择要办的一项功能，再进入对应的页面办理。",
-    en: "Choose a task to get started, then open its page.",
-  },
   lumina_box_home_new_material_title: { zh: "采集新耗材", en: "Capture a new material" },
   lumina_box_home_new_material_desc: {
-    zh: "测量一卷新耗材的颜色读数，计算可用数据，并建立耗材档案。",
-    en: "Measure a new filament's color readings, calculate its data, and create its profile.",
+    zh: "测量颜色读数，计算并保存耗材档案。",
+    en: "Measure color readings, calculate the data, and save the material profile.",
   },
-  lumina_box_home_new_material_chip: { zh: "主要入口", en: "Main task" },
-  lumina_box_home_new_material_cta: { zh: "开始采集新耗材", en: "Start capturing" },
   lumina_box_home_backing_title: { zh: "采集背板", en: "Measure backings" },
   lumina_box_home_backing_desc: {
-    zh: "测量白色背板和黑色背板，供采集新耗材时选用。",
-    en: "Measure white and black backings for use when capturing a new material.",
+    zh: "测量白色和黑色背板。",
+    en: "Measure white and black backings.",
   },
-  lumina_box_home_backing_cta: { zh: "进入背板采集", en: "Open backing capture" },
   lumina_box_home_stack_desc: {
-    zh: "查看不同耗材叠在一起的实际颜色。",
-    en: "See the actual color of different materials stacked together.",
-  },
-  lumina_box_home_stack_cta: { zh: "进入叠色样片", en: "Open stack samples" },
-  lumina_box_task_material_subtitle: {
-    zh: "按下面的步骤完成测量并建立档案。",
-    en: "Follow the steps below to measure and create the profile.",
+    zh: "查看不同耗材叠在一起的颜色。",
+    en: "See the color of different materials stacked together.",
   },
   lumina_box_capture_step_info: { zh: "填写信息", en: "Enter details" },
   lumina_box_capture_step_readings: { zh: "采集读数", en: "Measure readings" },
@@ -11682,8 +11670,4 @@ export const translations: Record<string, Record<"zh" | "en", string>> = {
   lumina_box_capture_step_current: { zh: "当前步骤", en: "Current step" },
   lumina_box_capture_step_completed: { zh: "已完成", en: "Completed" },
   lumina_box_capture_step_upcoming: { zh: "未开始", en: "Not started yet" },
-  lumina_box_capture_current_step: {
-    zh: "当前是第 {step} 步：{name}",
-    en: "Current step {step}: {name}",
-  },
 };

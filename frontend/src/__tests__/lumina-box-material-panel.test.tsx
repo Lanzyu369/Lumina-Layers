@@ -201,11 +201,15 @@ describe("Lumina Box material workflow", () => {
     await screen.findByTestId("box-material-create-form");
     expect(stepState(1)).toHaveAttribute("data-state", "current");
     expect(stepState(1)).toHaveAttribute("aria-current", "step");
-    expect(stepState(1)).toHaveTextContent("当前步骤");
+    expect(stepState(1).querySelector(".sr-only")).toHaveTextContent("当前步骤");
     expect(stepState(2)).toHaveAttribute("data-state", "upcoming");
     expect(stepState(3)).toHaveAttribute("data-state", "upcoming");
     expect(stepState(4)).toHaveAttribute("data-state", "upcoming");
-    expect(screen.getByTestId("lumina-box-capture-steps")).toHaveTextContent("当前是第 1 步：填写信息");
+    const visibleSteps = screen.getByTestId("lumina-box-capture-steps").cloneNode(true) as HTMLElement;
+    visibleSteps.querySelectorAll(".sr-only").forEach((node) => node.remove());
+    expect(visibleSteps.textContent).not.toContain("当前是第 1 步：填写信息");
+    expect(visibleSteps.textContent).not.toContain("当前步骤");
+    expect(visibleSteps.textContent).not.toContain("未开始");
 
     fireEvent.change(screen.getByLabelText("耗材名称"), { target: { value: "Step Material" } });
     fireEvent.click(screen.getByRole("button", { name: "开始采集" }));

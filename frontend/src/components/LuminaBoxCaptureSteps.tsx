@@ -10,14 +10,10 @@ const stepKeys = [
 /** Four-step progress for material capture, driven by the real capture state.
  * 耗材采集四步进度，状态来自真实采集进度，不是装饰。 */
 export default function LuminaBoxCaptureSteps({ currentStep }: { currentStep: 1 | 2 | 3 | 4 }) {
-  const { t, lang } = useI18n();
-  const currentName = t(stepKeys[currentStep - 1]);
+  const { t } = useI18n();
   return (
-    <div className="space-y-2" data-testid="lumina-box-capture-steps">
-      <p className="text-sm font-medium text-slate-700 dark:text-slate-200" role="status">
-        {t("lumina_box_capture_current_step").replace("{step}", String(currentStep)).replace("{name}", currentName)}
-      </p>
-      <ol className="flex flex-wrap items-center gap-y-3" aria-label={t("lumina_box_capture_current_step").replace("{step}", String(currentStep)).replace("{name}", currentName)}>
+    <div data-testid="lumina-box-capture-steps">
+      <ol className="flex flex-wrap items-center gap-y-3">
         {stepKeys.map((key, index) => {
           const step = index + 1;
           const state = step < currentStep ? "completed" : step === currentStep ? "current" : "upcoming";
@@ -34,9 +30,12 @@ export default function LuminaBoxCaptureSteps({ currentStep }: { currentStep: 1 
                   : "border border-slate-300 text-slate-400 dark:border-slate-600 dark:text-slate-500"}`}>
                   {state === "completed" ? "✓" : step}
                 </span>
-                <span className={`whitespace-nowrap text-sm ${state === "current" ? "font-semibold text-slate-900 dark:text-white" : "text-slate-500 dark:text-slate-400"}`}>
+                <span className={`whitespace-nowrap text-sm ${
+                  state === "current" ? "font-semibold text-slate-900 dark:text-white"
+                  : state === "completed" ? "text-slate-600 dark:text-slate-300"
+                  : "text-slate-400 dark:text-slate-500"}`}>
                   {t(key)}
-                  <span className="ml-1.5 text-xs font-normal">{lang === "zh" ? `（${stateLabel}）` : `(${stateLabel})`}</span>
+                  <span className="sr-only"> {stateLabel}</span>
                 </span>
               </span>
             </li>

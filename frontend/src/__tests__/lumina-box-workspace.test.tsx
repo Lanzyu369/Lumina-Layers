@@ -1,4 +1,5 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import LuminaBoxWorkspace from "../components/LuminaBoxWorkspace";
 import { translations } from "../i18n/translations";
@@ -45,14 +46,51 @@ describe("Lumina Box task selection workspace", () => {
     render(<LuminaBoxWorkspace />);
     expect(screen.getByTestId("lumina-box-home")).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Lumina Box" })).toBeInTheDocument();
-    expect(homeCard("lumina-box-home-material")).toHaveTextContent(translations.lumina_box_home_new_material_title.zh);
-    expect(homeCard("lumina-box-home-material")).toHaveTextContent(translations.lumina_box_home_new_material_cta.zh);
-    expect(homeCard("lumina-box-home-backing")).toHaveTextContent(translations.lumina_box_home_backing_title.zh);
-    expect(homeCard("lumina-box-home-stack")).toHaveTextContent(translations.lumina_box_workspace_stack_samples.zh);
+    const materialCard = homeCard("lumina-box-home-material");
+    const backingCard = homeCard("lumina-box-home-backing");
+    const stackCard = homeCard("lumina-box-home-stack");
+    expect(materialCard).toHaveTextContent(translations.lumina_box_home_new_material_title.zh);
+    expect(materialCard).toHaveTextContent(translations.lumina_box_home_new_material_desc.zh);
+    expect(backingCard).toHaveTextContent(translations.lumina_box_home_backing_title.zh);
+    expect(backingCard).toHaveTextContent(translations.lumina_box_home_backing_desc.zh);
+    expect(stackCard).toHaveTextContent(translations.lumina_box_workspace_stack_samples.zh);
+    expect(stackCard).toHaveTextContent(translations.lumina_box_home_stack_desc.zh);
+    // Three equal cards: the card itself is the entry, with no nested fake button.
+    for (const card of [materialCard, backingCard, stackCard]) {
+      expect(card.tagName).toBe("BUTTON");
+      expect(card.querySelector("button")).toBeNull();
+      expect(card).not.toBeDisabled();
+    }
+    expect(materialCard.className).toBe(backingCard.className);
+    expect(backingCard.className).toBe(stackCard.className);
+    expect(materialCard.className).not.toContain("border-blue-600");
+    const homeText = screen.getByTestId("lumina-box-home").textContent ?? "";
+    for (const removed of ["主要入口", "办理", "开始采集新耗材", "进入背板采集", "进入叠色样片", "先选择要办的一项功能", "按下面的步骤"]) {
+      expect(homeText, removed).not.toContain(removed);
+    }
     expect(screen.queryByRole("tablist")).not.toBeInTheDocument();
     expect(screen.queryByTestId("material-capture-panel")).not.toBeInTheDocument();
     expect(screen.queryByTestId("experimental-stack-panel")).not.toBeInTheDocument();
     expect(screen.queryByText("返回 Lumina Box")).not.toBeInTheDocument();
+  });
+
+  it("activates whole cards from the keyboard with Enter and Space", async () => {
+    const user = userEvent.setup();
+    render(<LuminaBoxWorkspace />);
+    const materialCard = homeCard("lumina-box-home-material");
+    materialCard.focus();
+    expect(document.activeElement).toBe(materialCard);
+    await user.keyboard("{Enter}");
+    const panel = await screen.findByTestId("material-capture-panel");
+    expect(panel).toHaveAttribute("data-task", "material");
+
+    fireEvent.click(backHome());
+    await waitFor(() => expect(screen.getByTestId("lumina-box-home")).toBeInTheDocument());
+    const backingCard = homeCard("lumina-box-home-backing");
+    backingCard.focus();
+    expect(document.activeElement).toBe(backingCard);
+    await user.keyboard(" ");
+    await waitFor(() => expect(screen.getByTestId("material-capture-panel")).toHaveAttribute("data-task", "backing"));
   });
 
   it("opens material capture from its card and returns without losing in-progress panel state", async () => {
@@ -177,13 +215,13 @@ describe("Lumina Box task selection workspace", () => {
 
   it("keeps every new capture label free of internal codenames in both languages", () => {
     const keys = [
-      "lumina_box_back_to_home", "lumina_box_home_subtitle", "lumina_box_home_new_material_title",
-      "lumina_box_home_new_material_desc", "lumina_box_home_new_material_chip", "lumina_box_home_new_material_cta",
-      "lumina_box_home_backing_title", "lumina_box_home_backing_desc", "lumina_box_home_backing_cta",
-      "lumina_box_home_stack_desc", "lumina_box_home_stack_cta", "lumina_box_task_material_subtitle",
+      "lumina_box_back_to_home", "lumina_box_home_new_material_title",
+      "lumina_box_home_new_material_desc",
+      "lumina_box_home_backing_title", "lumina_box_home_backing_desc",
+      "lumina_box_home_stack_desc",
       "lumina_box_capture_step_info", "lumina_box_capture_step_readings", "lumina_box_capture_step_calculate",
       "lumina_box_capture_step_save", "lumina_box_capture_step_current", "lumina_box_capture_step_completed",
-      "lumina_box_capture_step_upcoming", "lumina_box_capture_current_step", "lumina_box_backing_new_profile",
+      "lumina_box_capture_step_upcoming", "lumina_box_backing_new_profile",
     ];
     for (const key of keys) {
       const entry = translations[key];
@@ -194,6 +232,13 @@ describe("Lumina Box task selection workspace", () => {
       expect(entry.zh, key).not.toMatch(/v4|Stage A|stage_a|内部/i);
       expect(entry.en, key).not.toMatch(/v4|Stage A|stage_a/i);
       expect(entry.zh, key).not.toContain("返回 Lumina Box");
+    }
+    for (const removedKey of [
+      "lumina_box_home_subtitle", "lumina_box_home_new_material_chip", "lumina_box_home_new_material_cta",
+      "lumina_box_home_backing_cta", "lumina_box_home_stack_cta", "lumina_box_task_material_subtitle",
+      "lumina_box_capture_current_step",
+    ]) {
+      expect(translations[removedKey], removedKey).toBeUndefined();
     }
   });
 });

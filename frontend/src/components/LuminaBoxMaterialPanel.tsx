@@ -337,7 +337,6 @@ export default function LuminaBoxMaterialPanel({ task, taskEntry }: { task?: "ma
       <section className={`${cardClass} space-y-5 p-5`}>
         <div className="space-y-1">
           <h2 className="text-xl font-bold">{t(backingTask ? "lumina_box_home_backing_title" : "lumina_box_home_new_material_title")}</h2>
-          <p className="text-sm text-slate-500 dark:text-slate-400">{t(backingTask ? "lumina_box_home_backing_desc" : "lumina_box_task_material_subtitle")}</p>
         </div>
         {showCaptureSteps ? <LuminaBoxCaptureSteps currentStep={captureStep} /> : null}
         <div className="flex flex-wrap items-center justify-between gap-3" data-testid="box-material-toolbar">
