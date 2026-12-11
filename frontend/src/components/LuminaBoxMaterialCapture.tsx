@@ -6,10 +6,16 @@ import { useI18n } from "../i18n/context";
 import { relativeXyzPercentToRgb } from "../utils/colorUtils";
 import { backedGradientSlotKey, type BackedGradientTarget } from "../utils/luminaBoxBackedGradientCapture";
 import Button from "./ui/Button";
-import { cardDividerClass, wellClass } from "./ui/panelPrimitives";
+import { cardDividerClass, wellClass, workstationInputClass } from "./ui/panelPrimitives";
 
 type Capture = ReturnType<typeof useLuminaBoxBackedGradient>;
-export const boxMaterialInputClass = "min-h-11 w-full rounded-[10px] border border-[var(--surface-card-outline)] bg-[var(--surface-panel-strong)] px-3 py-2 text-sm outline-none focus:ring-4 focus:ring-[var(--focus-ring)] disabled:opacity-50";
+/** Box material inputs share the exact field shell of the Dropdown trigger
+ *  (height, background, hover/focus border and ring, disabled treatment) so
+ *  a dropdown and its adjacent text input — e.g. material type + custom
+ *  material — line up as one row. `leading-6` matches the dropdown's text
+ *  line so the text sits at the same vertical centre; the placeholder tint
+ *  matches the dropdown placeholder. */
+export const boxMaterialInputClass = `${workstationInputClass} leading-6 placeholder:text-slate-400 dark:placeholder:text-slate-500`;
 
 const columnTarget = (symbol: BackedGradientSymbol, backing: "W" | "K", reference: boolean): BackedGradientTarget => ({
   material_symbol: reference ? (backing === "W" ? "K" : "W") : symbol,

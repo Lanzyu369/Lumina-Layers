@@ -4,7 +4,7 @@ import { useI18n } from "../i18n/context";
 import { boxMaterialInputClass } from "./LuminaBoxMaterialCapture";
 import Button from "./ui/Button";
 import Dropdown from "./ui/Dropdown";
-import { cardDividerClass, wellClass } from "./ui/panelPrimitives";
+import { cardDividerClass, wellClass, workstationFieldLabelClass } from "./ui/panelPrimitives";
 
 const emptyIdentity = { name: "", brand: "", material_type: "" };
 
@@ -27,7 +27,7 @@ export default function LuminaBoxBackingSetup({ materials, locked, busy, onStart
   const identity = role === "W" ? white : black;
   const fields = (value: typeof emptyIdentity, change: (value: typeof emptyIdentity) => void) =>
     <div className="grid gap-4 sm:grid-cols-3">
-      {(["name", "brand", "material_type"] as const).map((field) => <label key={field} className="space-y-1.5 text-sm font-medium">
+      {(["name", "brand", "material_type"] as const).map((field) => <label key={field} className={`flex min-w-0 flex-col gap-1.5 ${workstationFieldLabelClass}`}>
         {t(`lumina_box_material_${field}`)}
         <input className={boxMaterialInputClass} required={field === "name"} maxLength={200} value={value[field]} disabled={locked}
           onChange={(event) => change({ ...value, [field]: event.target.value })} />

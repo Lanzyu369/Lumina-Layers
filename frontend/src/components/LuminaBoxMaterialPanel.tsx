@@ -23,7 +23,7 @@ import LuminaBoxFirstTimeGuide from "./LuminaBoxFirstTimeGuide";
 import LuminaBoxProgressBar from "./LuminaBoxProgressBar";
 import Button from "./ui/Button";
 import Dropdown from "./ui/Dropdown";
-import { cardClass, cardDividerClass, resolvePanelSurfaceClass, StatusBanner, wellClass } from "./ui/panelPrimitives";
+import { cardClass, cardDividerClass, resolvePanelSurfaceClass, StatusBanner, wellClass, workstationFieldLabelClass } from "./ui/panelPrimitives";
 
 const initialForm = { name: "", brand: "", material_type: "" };
 const MATERIAL_TYPE_PRESETS = ["PLA", "PETG", "ABS", "ASA", "TPU"] as const;
@@ -403,7 +403,7 @@ export default function LuminaBoxMaterialPanel({ task, taskEntry }: { task?: "ma
         {!referenceLoading && hasBackingPair && (effectiveFormMode === "material" || materialFormShown) ? <div hidden={effectiveFormMode !== "material"} inert={effectiveFormMode !== "material"}><form className={`${cardDividerClass} space-y-4 pt-4`} onSubmit={(event) => void create(event)} data-testid="box-material-create-form">
           <h3 className="text-base font-semibold">{t("lumina_box_material_new")}</h3>
           <div className="grid gap-4 sm:grid-cols-2">
-            {(["name", "brand"] as const).map((field) => <label key={field} className="space-y-1.5 text-sm font-medium">{t(`lumina_box_material_${field}`)}
+            {(["name", "brand"] as const).map((field) => <label key={field} className={`flex min-w-0 flex-col gap-1.5 ${workstationFieldLabelClass}`}>{t(`lumina_box_material_${field}`)}
               <input className={boxMaterialInputClass} required={field === "name"} maxLength={200} value={form[field]} disabled={locked} onChange={(event) => setForm({ ...form, [field]: event.target.value })} />
             </label>)}
             <Dropdown label={t("lumina_box_material_material_type")} value={materialTypeChoice} disabled={locked}
@@ -417,7 +417,7 @@ export default function LuminaBoxMaterialPanel({ task, taskEntry }: { task?: "ma
                 const materialType = choice === CUSTOM_MATERIAL_TYPE_OPTION ? customMaterialType : choice;
                 setForm((current) => ({ ...current, material_type: materialType }));
               }} />
-            {materialTypeChoice === CUSTOM_MATERIAL_TYPE_OPTION ? <label className="space-y-1.5 text-sm font-medium">
+            {materialTypeChoice === CUSTOM_MATERIAL_TYPE_OPTION ? <label className={`flex min-w-0 flex-col gap-1.5 ${workstationFieldLabelClass}`}>
               {t("lumina_box_material_type_custom_input")}
               <input className={boxMaterialInputClass} maxLength={200} value={customMaterialType} disabled={locked}
                 placeholder={t("lumina_box_material_type_custom_placeholder")}

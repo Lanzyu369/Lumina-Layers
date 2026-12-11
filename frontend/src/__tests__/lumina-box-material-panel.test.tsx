@@ -464,6 +464,53 @@ describe("Lumina Box material workflow", () => {
     expect(screen.queryByLabelText("白色背板耗材名称")).not.toBeInTheDocument();
   });
 
+  it("shows the custom material-type input aligned with the material dropdown and submits the typed type", async () => {
+    useLuminaBoxMaterialNavigation.setState({ captureRequest: null });
+    vi.mocked(captureApi.listBackedGradientDatasets).mockResolvedValue([]);
+    vi.mocked(materialApi.createLuminaBoxMaterialDataset).mockResolvedValue({ ...dataset, dataset_id: "new-custom-type",
+      name: "PC-X Sample", materials: { material: "PC-X Sample" }, captures: [], selected_capture_ids: {},
+      workflow: { kind: "material", material_symbol: "material", reference_id: reference.reference_id } });
+    render(<LuminaBoxMaterialPanel />);
+    await screen.findByTestId("box-material-create-form");
+    const materialType = screen.getByRole("combobox", { name: "材质" });
+    expect(screen.queryByLabelText("自定义材质")).not.toBeInTheDocument();
+    fireEvent.click(materialType);
+    fireEvent.click(screen.getByRole("option", { name: "自定义" }));
+    const customInput = screen.getByLabelText("自定义材质");
+    expect(customInput).toHaveAttribute("placeholder", translations.lumina_box_material_type_custom_placeholder.zh);
+    // The custom input reuses the dropdown trigger's field shell exactly:
+    // same height, radius, background, hover/focus treatment and text line.
+    for (const token of ["min-h-11", "rounded-[10px]", "bg-[var(--surface-well)]", "px-3.5", "py-2",
+      "border-transparent", "text-sm", "focus:border-blue-400", "focus:ring-2", "disabled:opacity-45"]) {
+      expect(materialType.className).toContain(token);
+      expect(customInput.className).toContain(token);
+    }
+    // leading-6 is the dropdown text span's line height; the input carries
+    // the same line height directly so its text centres identically.
+    expect(customInput.className).toContain("leading-6");
+    expect(customInput.className).not.toContain("surface-panel-strong");
+    expect(customInput.className).not.toContain("focus:ring-4");
+    // Same label treatment as the dropdown field above it.
+    const customLabel = customInput.closest("label");
+    expect(customLabel?.className).toContain("flex");
+    expect(customLabel?.className).toContain("gap-1.5");
+    expect(customLabel?.className).toContain("text-slate-700");
+    expect(customLabel?.className).toContain("dark:text-slate-200");
+    // Switching back to a preset hides the custom input again.
+    fireEvent.click(materialType);
+    fireEvent.click(screen.getByRole("option", { name: "PLA" }));
+    expect(screen.queryByLabelText("自定义材质")).not.toBeInTheDocument();
+    fireEvent.click(materialType);
+    fireEvent.click(screen.getByRole("option", { name: "自定义" }));
+    fireEvent.change(screen.getByLabelText("自定义材质"), { target: { value: "PC-X" } });
+    fireEvent.change(screen.getByLabelText("耗材名称"), { target: { value: "PC-X Sample" } });
+    chooseBackings();
+    fireEvent.click(screen.getByRole("button", { name: "开始采集" }));
+    await screen.findByTestId("box-material-measurements");
+    expect(materialApi.createLuminaBoxMaterialDataset).toHaveBeenCalledWith({ name: "PC-X Sample", brand: "", material_type: "PC-X",
+      white_backing_id: whiteBacking.material_id, black_backing_id: blackBacking.material_id });
+  });
+
   it("leaves both backings empty on a blank new-material form despite ready backings and a saved draft, until the user chooses both", async () => {
     useLuminaBoxMaterialNavigation.setState({ captureRequest: null });
     vi.mocked(captureApi.listBackedGradientDatasets).mockResolvedValue([]);
