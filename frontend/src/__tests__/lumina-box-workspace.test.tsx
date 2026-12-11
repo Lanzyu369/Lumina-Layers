@@ -45,7 +45,11 @@ describe("Lumina Box task selection workspace", () => {
     localStorage.setItem("lumina-box-workspace-tab-v1", "stack-samples");
     render(<LuminaBoxWorkspace />);
     expect(screen.getByTestId("lumina-box-home")).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: "Lumina Box" })).toBeInTheDocument();
+    // No duplicate large "Lumina Box" heading on the home page; the region
+    // keeps an accessible (non-visual) name instead.
+    expect(screen.queryByRole("heading", { name: "Lumina Box" })).not.toBeInTheDocument();
+    expect(screen.getByRole("region", { name: translations.lumina_box_workspace_tabs.zh }))
+      .toBe(screen.getByTestId("lumina-box-home"));
     const materialCard = homeCard("lumina-box-home-material");
     const backingCard = homeCard("lumina-box-home-backing");
     const stackCard = homeCard("lumina-box-home-stack");
@@ -104,6 +108,7 @@ describe("Lumina Box task selection workspace", () => {
 
     fireEvent.click(backHome());
     await waitFor(() => expect(screen.getByTestId("lumina-box-home")).toBeInTheDocument());
+    expect(document.activeElement).toBe(screen.getByTestId("lumina-box-home"));
     expect(useLuminaBoxBackedGradientSerialStore.getState().disconnect).toHaveBeenCalled();
     // The panel stays mounted (hidden), so its local state survives the return.
     expect(screen.getByTestId("material-capture-panel")).toBeInTheDocument();
@@ -234,6 +239,7 @@ describe("Lumina Box task selection workspace", () => {
       expect(entry.zh, key).not.toContain("返回 Lumina Box");
     }
     for (const removedKey of [
+      "lumina_box_home_title",
       "lumina_box_home_subtitle", "lumina_box_home_new_material_chip", "lumina_box_home_new_material_cta",
       "lumina_box_home_backing_cta", "lumina_box_home_stack_cta", "lumina_box_task_material_subtitle",
       "lumina_box_capture_current_step",

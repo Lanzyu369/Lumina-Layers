@@ -11648,7 +11648,6 @@ export const translations: Record<string, Record<"zh" | "en", string>> = {
   },
   lumina_box_back_to_home: { zh: "返回功能选择", en: "Back to task selection" },
   lumina_box_backing_new_profile: { zh: "新建背板档案", en: "New backing profile" },
-  lumina_box_home_title: { zh: "Lumina Box", en: "Lumina Box" },
   lumina_box_home_new_material_title: { zh: "采集新耗材", en: "Capture a new material" },
   lumina_box_home_new_material_desc: {
     zh: "测量颜色读数，计算并保存耗材档案。",

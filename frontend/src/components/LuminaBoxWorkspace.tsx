@@ -57,14 +57,14 @@ export default function LuminaBoxWorkspace() {
   const [switchFailed, setSwitchFailed] = useState(false);
   const switchRef = useRef<AbortController | null>(null);
   const backButtonRef = useRef<HTMLButtonElement | null>(null);
-  const homeTitleRef = useRef<HTMLHeadingElement | null>(null);
+  const homeRegionRef = useRef<HTMLElement | null>(null);
   const pendingFocusRef = useRef<WorkspaceView | null>(null);
   useEffect(() => () => { switchRef.current?.abort(); }, []);
 
   useEffect(() => {
     if (pendingFocusRef.current !== view) return;
     pendingFocusRef.current = null;
-    if (view === "home") homeTitleRef.current?.focus();
+    if (view === "home") homeRegionRef.current?.focus();
     else backButtonRef.current?.focus();
   }, [view]);
 
@@ -131,10 +131,10 @@ export default function LuminaBoxWorkspace() {
   return (
     <div className="flex h-full min-h-0 flex-col" data-testid="lumina-box-workspace">
       {view === "home" ? (
-        <div className="min-h-0 flex-1 overflow-auto px-3 py-5 sm:px-6 lg:px-10" data-testid="lumina-box-home">
+        <section ref={homeRegionRef} tabIndex={-1} aria-label={t("lumina_box_workspace_tabs")}
+          className="min-h-0 flex-1 overflow-auto px-3 py-5 outline-none sm:px-6 lg:px-10" data-testid="lumina-box-home">
           <div className="mx-auto max-w-6xl">
-            <h2 ref={homeTitleRef} tabIndex={-1} className="text-2xl font-bold outline-none">{t("lumina_box_home_title")}</h2>
-            <div className="mt-6 flex flex-col gap-5 md:flex-row">
+            <div className="flex flex-col gap-5 md:flex-row">
               {taskCards.map((card) => (
                 <button key={card.view} type="button" disabled={switching} data-testid={card.testId}
                   onClick={() => void chooseView(card.view)} className={cardClassName}>
@@ -148,7 +148,7 @@ export default function LuminaBoxWorkspace() {
               ))}
             </div>
           </div>
-        </div>
+        </section>
       ) : null}
       {view !== "home" ? (
         <div className="shrink-0 px-3 pt-3 sm:px-5 lg:px-7">
