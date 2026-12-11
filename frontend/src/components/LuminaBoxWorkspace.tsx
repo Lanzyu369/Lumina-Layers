@@ -16,22 +16,27 @@ const viewStores = {
 
 function TaskIcon({ kind }: { kind: "material" | "backing" | "stack" }) {
   if (kind === "material") return (
-    <svg width="32" height="32" viewBox="0 0 32 32" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
-      <circle cx="15" cy="15" r="10.5" />
-      <circle cx="15" cy="15" r="5" />
-      <path d="M15 4.5v3M15 22.5v3M4.5 15h3M22.5 15h3" />
-      <path d="M24 8.5l4-3M27.6 12.6l3 .8-1.2 2.7" />
+    /* Filament spool seen from above: top flange with its centre hole, the
+       wound filament body below it, and the loose strand leaving the coil.
+       Heroicons has no spool glyph, so this stays a plain inline SVG. */
+    <svg width="34" height="34" viewBox="0 0 34 34" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" data-icon-kind="material">
+      <ellipse cx="15" cy="10" rx="9.5" ry="3.6" />
+      <ellipse cx="15" cy="10" rx="3.2" ry="1.3" />
+      <path d="M5.5 10v14M24.5 10v14" />
+      <path d="M5.5 24Q15 27.8 24.5 24" />
+      <path d="M5.5 14.8Q15 17.8 24.5 14.8M5.5 19.4Q15 22.4 24.5 19.4" opacity=".55" />
+      <path d="M24.5 18.6C28 19.8 29.6 22.8 28.2 26.4" />
     </svg>
   );
   if (kind === "backing") return (
-    <svg width="34" height="34" viewBox="0 0 34 34" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-      <rect x="4" y="7" width="26" height="20" rx="3" />
-      <path d="M17 7v20" strokeLinecap="round" />
-      <path d="M4 12h26M4 22h26" strokeLinecap="round" opacity=".55" />
+    /* One white and one black backing plate, offset so both stay visible. */
+    <svg width="34" height="34" viewBox="0 0 34 34" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true" data-icon-kind="backing">
+      <rect x="12" y="4" width="18" height="22" rx="2.5" fill="#ffffff" />
+      <rect x="4" y="9" width="18" height="22" rx="2.5" fill="#111827" />
     </svg>
   );
   return (
-    <svg width="34" height="34" viewBox="0 0 34 34" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden="true">
+    <svg width="34" height="34" viewBox="0 0 34 34" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden="true" data-icon-kind="stack">
       <path d="M17 5l12 6.5-12 6.5L5 11.5 17 5z" />
       <path d="M5 17.5l12 6.5 12-6.5" />
       <path d="M5 23.5l12 6.5 12-6.5" opacity=".55" />

@@ -68,6 +68,26 @@ describe("Lumina Box task selection workspace", () => {
     expect(materialCard.className).toBe(backingCard.className);
     expect(backingCard.className).toBe(stackCard.className);
     expect(materialCard.className).not.toContain("border-blue-600");
+    // Decorative entry icons stay out of the accessible name (which still
+    // comes from the card text) and share one size/stroke across all cards.
+    for (const [card, kind] of [[materialCard, "material"], [backingCard, "backing"], [stackCard, "stack"]] as const) {
+      const icon = card.querySelector<SVGSVGElement>(`svg[data-icon-kind="${kind}"]`);
+      expect(icon, kind).not.toBeNull();
+      expect(icon).toHaveAttribute("aria-hidden", "true");
+      expect(icon?.getAttribute("width")).toBe("34");
+      expect(icon?.getAttribute("height")).toBe("34");
+      expect(icon?.getAttribute("stroke-width")).toBe("2");
+    }
+    // Material entry reads as a filament spool: flange ellipse with a
+    // centre hole, not a plain target/crosshair pair of circles.
+    const materialIcon = materialCard.querySelector('svg[data-icon-kind="material"]');
+    expect(materialIcon?.querySelectorAll("ellipse")).toHaveLength(2);
+    expect(materialIcon?.querySelectorAll("circle")).toHaveLength(0);
+    // Backing entry shows one white and one black plate at a glance.
+    const backingFills = [...backingCard.querySelectorAll('svg[data-icon-kind="backing"] rect')]
+      .map((rect) => rect.getAttribute("fill"));
+    expect(backingFills).toContain("#ffffff");
+    expect(backingFills).toContain("#111827");
     const homeText = screen.getByTestId("lumina-box-home").textContent ?? "";
     for (const removed of ["主要入口", "办理", "开始采集新耗材", "进入背板采集", "进入叠色样片", "先选择要办的一项功能", "按下面的步骤"]) {
       expect(homeText, removed).not.toContain(removed);
