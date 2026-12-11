@@ -37,16 +37,47 @@ const isMaterialTypePreset = (value: string): value is MaterialTypePreset =>
 const materialTypeChoiceFor = (value: string) =>
   isMaterialTypePreset(value) ? value : value ? CUSTOM_MATERIAL_TYPE_OPTION : "";
 
-const resolveBackingSelection = (
+/**
+ * Keep only backing selections the user explicitly made in this form that
+ * still point at a ready backing. Never invent a selection: a blank new
+ * material must start with both backings empty, no matter which ready
+ * backings exist or what was chosen for a previous material.
+ * 仅保留用户在当前表单中明确选择且仍可用的背板，空白新建绝不自动选择。 */
+const pruneBackingSelection = (
   materials: LuminaBoxBackingMaterial[],
   current: { W: string; K: string },
-  preferred?: { W: string; K: string },
+) => {
+  const pick = (role: "W" | "K") =>
+    materials.some((item) => item.role === role && item.status === "ready" && item.material_id === current[role])
+      ? current[role] : "";
+  return { W: pick("W"), K: pick("K") };
+};
+
+/**
+ * Resolve the backings an existing material is already bound to, for the
+ * explicit "reconfigure backings" form only. Prefers the bound material ids
+ * and falls back to the bound reference names; anything unresolvable stays
+ * empty for the user to choose. This prefill never applies to a blank new
+ * material. 仅在明确重新配置既有耗材时预填其已绑定背板。 */
+const boundBackingSelection = (
+  materials: LuminaBoxBackingMaterial[],
+  bound?: { W: LuminaBoxBackingMaterial; K: LuminaBoxBackingMaterial },
+  reference?: { white_name?: string; black_name?: string; brand?: string; material_type?: string },
 ) => {
   const pick = (role: "W" | "K") => {
     const ready = materials.filter((item) => item.role === role && item.status === "ready");
-    if (ready.some((item) => item.material_id === current[role])) return current[role];
-    if (preferred && ready.some((item) => item.material_id === preferred[role])) return preferred[role];
-    return ready[0]?.material_id ?? "";
+    const boundId = bound?.[role]?.material_id;
+    if (boundId && ready.some((item) => item.material_id === boundId)) return boundId;
+    const boundName = role === "W" ? reference?.white_name : reference?.black_name;
+    if (!boundName) return "";
+    const byName = ready.filter((item) => item.name === boundName);
+    if (byName.length === 1) return byName[0].material_id;
+    if (reference?.brand || reference?.material_type) {
+      const exact = byName.find((item) => (item.brand ?? "") === (reference.brand ?? "")
+        && (item.material_type ?? "") === (reference.material_type ?? ""));
+      if (exact) return exact.material_id;
+    }
+    return byName[0]?.material_id ?? "";
   };
   return { W: pick("W"), K: pick("K") };
 };
@@ -66,7 +97,6 @@ export default function LuminaBoxMaterialPanel({ task, taskEntry }: { task?: "ma
   const [references, setReferences] = useState<LuminaBoxBackingReference[]>([]);
   const [backingMaterials, setBackingMaterials] = useState<LuminaBoxBackingMaterial[]>([]);
   const [backingSelection, setBackingSelection] = useState({ W: "", K: "" });
-  const lastBackingSelectionRef = useRef({ W: "", K: "" });
   const [form, setForm] = useState(initialForm);
   const [materialTypeChoice, setMaterialTypeChoice] = useState("");
   const [customMaterialType, setCustomMaterialType] = useState("");
@@ -137,7 +167,7 @@ export default function LuminaBoxMaterialPanel({ task, taskEntry }: { task?: "ma
       if (!active) return;
       setReferences(items);
       setBackingMaterials(materials);
-      setBackingSelection((selected) => resolveBackingSelection(materials, selected, lastBackingSelectionRef.current));
+      setBackingSelection((selected) => pruneBackingSelection(materials, selected));
     }).catch(() => { if (active) setReferenceError(true); })
       .finally(() => { if (active) setReferenceLoading(false); });
     return () => { active = false; };
@@ -165,7 +195,11 @@ export default function LuminaBoxMaterialPanel({ task, taskEntry }: { task?: "ma
     setForm(nextForm);
     setMaterialTypeChoice(materialTypeChoiceFor(nextForm.material_type));
     setCustomMaterialType(isMaterialTypePreset(nextForm.material_type) ? "" : nextForm.material_type);
-    setBackingSelection((selected) => resolveBackingSelection(backingMaterials, selected, lastBackingSelectionRef.current));
+    // A blank new material never inherits a backing selection. Only the
+    // explicit reconfigure of the loaded material prefills its bound pair.
+    setBackingSelection(reuseIdentity
+      ? boundBackingSelection(backingMaterials, materialWorkflow?.backing_materials, boundReference)
+      : { W: "", K: "" });
     userSetCreating("material");
   };
   // Entering a task lands on that task's own work: its open form if one was
@@ -246,7 +280,6 @@ export default function LuminaBoxMaterialPanel({ task, taskEntry }: { task?: "ma
   const create = async (event: FormEvent) => {
     event.preventDefault();
     if (selectionLocked || !backingSelection.W || !backingSelection.K) return;
-    lastBackingSelectionRef.current = { ...backingSelection };
     const payload = { name: form.name.trim(), brand: form.brand.trim(), material_type: form.material_type.trim() };
     const created = await capture.createDataset(payload, () => createLuminaBoxMaterialDataset({ ...payload,
       white_backing_id: backingSelection.W, black_backing_id: backingSelection.K }));
@@ -255,6 +288,7 @@ export default function LuminaBoxMaterialPanel({ task, taskEntry }: { task?: "ma
       setForm(initialForm);
       setMaterialTypeChoice("");
       setCustomMaterialType("");
+      setBackingSelection({ W: "", K: "" });
     }
   };
   const selectedRecordIds = Object.entries(dataset?.selected_capture_ids ?? {})
@@ -401,11 +435,7 @@ export default function LuminaBoxMaterialPanel({ task, taskEntry }: { task?: "ma
                 value={backingSelection[role]} disabled={locked || referenceLoading} placeholder={t("lumina_box_backing_select")}
                 options={backingMaterials.filter((item) => item.role === role && item.status === "ready").map((item) => ({ value: item.material_id,
                   label: [item.name, item.brand, item.material_type].filter(Boolean).join(" · ") }))}
-                onChange={(id) => setBackingSelection((selected) => {
-                  const next = { ...selected, [role]: id };
-                  lastBackingSelectionRef.current = next;
-                  return next;
-                })} />)}
+                onChange={(id) => setBackingSelection((selected) => ({ ...selected, [role]: id }))} />)}
             </div>
           </div>
           <div className="flex gap-2"><Button type="submit" label={t("lumina_box_material_start_capture")} loading={capture.datasetBusy === "create"}
