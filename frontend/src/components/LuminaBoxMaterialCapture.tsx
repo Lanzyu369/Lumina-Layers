@@ -4,7 +4,7 @@ import type { LuminaBoxMaterialDataset } from "../api/luminaBoxMaterials";
 import type { useLuminaBoxBackedGradient } from "../hooks/useLuminaBoxBackedGradient";
 import { useI18n } from "../i18n/context";
 import { relativeXyzPercentToRgb } from "../utils/colorUtils";
-import { backedGradientSlotKey, type BackedGradientTarget } from "../utils/luminaBoxBackedGradientCapture";
+import { columnTarget, requiredSlots, backedGradientSlotKey, type BackedGradientTarget } from "../utils/luminaBoxBackedGradientCapture";
 import Button from "./ui/Button";
 import { cardDividerClass, wellClass, workstationInputClass } from "./ui/panelPrimitives";
 
@@ -16,36 +16,6 @@ type Capture = ReturnType<typeof useLuminaBoxBackedGradient>;
  *  line so the text sits at the same vertical centre; the placeholder tint
  *  matches the dropdown placeholder. */
 export const boxMaterialInputClass = `${workstationInputClass} leading-6 placeholder:text-slate-400 dark:placeholder:text-slate-500`;
-
-const columnTarget = (symbol: BackedGradientSymbol, backing: "W" | "K", reference: boolean): BackedGradientTarget => ({
-  material_symbol: reference ? (backing === "W" ? "K" : "W") : symbol,
-  backing, sample_role: "coated",
-});
-
-/** Return the ordered slots required for the active material or backing workflow. */
-function requiredSlots(dataset: BackedGradientDataset | null, symbol: BackedGradientSymbol, reference: boolean): { slot: string; target: BackedGradientTarget; thickness: number }[] {
-  const workflow = (dataset as LuminaBoxMaterialDataset | null)?.workflow;
-  if (workflow?.kind === "backing_material") {
-    const role = workflow.material_symbol;
-    const coatedTarget: BackedGradientTarget = { material_symbol: role, backing: role === "W" ? "K" : "W", sample_role: "coated" };
-    const bareTarget: BackedGradientTarget = { material_symbol: role, backing: role, sample_role: "bare_backing" };
-    return [
-      ...BACKED_GRADIENT_THICKNESSES.map((thickness) => ({ slot: backedGradientSlotKey(coatedTarget, thickness), target: coatedTarget, thickness })),
-      { slot: `bare:${role}`, target: bareTarget, thickness: 0 },
-    ];
-  }
-  const slots: { slot: string; target: BackedGradientTarget; thickness: number }[] = (["W", "K"] as const).flatMap((backing) => {
-    const target = columnTarget(symbol, backing, reference);
-    return BACKED_GRADIENT_THICKNESSES.map((thickness) => ({ slot: backedGradientSlotKey(target, thickness), target, thickness: Number(thickness) }));
-  });
-  if (reference) {
-    slots.push(
-      { slot: "bare:W", target: { material_symbol: "W", backing: "W", sample_role: "bare_backing" }, thickness: 0 },
-      { slot: "bare:K", target: { material_symbol: "K", backing: "K", sample_role: "bare_backing" }, thickness: 0 },
-    );
-  }
-  return slots;
-}
 
 /** Count only the samples needed by the active material or backing pair.
  * 仅统计当前耗材或背板组合需要的样片。 */

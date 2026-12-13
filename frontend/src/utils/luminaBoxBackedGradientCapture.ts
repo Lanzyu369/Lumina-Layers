@@ -179,6 +179,52 @@ export function isBackedGradientExport(value: unknown): value is BackedGradientE
     && isObject(value.dataset) && typeof value.dataset.dataset_id === "string" && Array.isArray(value.dataset.captures);
 }
 
+export const columnTarget = (symbol: BackedGradientSymbol, backing: "W" | "K", reference: boolean): BackedGradientTarget => ({
+  material_symbol: reference ? (backing === "W" ? "K" : "W") : symbol,
+  backing, sample_role: "coated",
+});
+
+/** Return the ordered slots required for the active material or backing workflow. */
+export function requiredSlots(dataset: BackedGradientDataset | null, symbol: BackedGradientSymbol, reference: boolean): { slot: string; target: BackedGradientTarget; thickness: number }[] {
+  const workflow = (dataset as LuminaBoxMaterialDataset | null)?.workflow;
+  if (workflow?.kind === "backing_material") {
+    const role = workflow.material_symbol;
+    const coatedTarget: BackedGradientTarget = { material_symbol: role, backing: role === "W" ? "K" : "W", sample_role: "coated" };
+    const bareTarget: BackedGradientTarget = { material_symbol: role, backing: role, sample_role: "bare_backing" };
+    return [
+      ...BACKED_GRADIENT_THICKNESSES.map((thickness) => ({ slot: backedGradientSlotKey(coatedTarget, thickness), target: coatedTarget, thickness })),
+      { slot: `bare:${role}`, target: bareTarget, thickness: 0 },
+    ];
+  }
+  const slots: { slot: string; target: BackedGradientTarget; thickness: number }[] = (["W", "K"] as const).flatMap((backing) => {
+    const target = columnTarget(symbol, backing, reference);
+    return BACKED_GRADIENT_THICKNESSES.map((thickness) => ({ slot: backedGradientSlotKey(target, thickness), target, thickness: Number(thickness) }));
+  });
+  if (reference) {
+    slots.push(
+      { slot: "bare:W", target: { material_symbol: "W", backing: "W", sample_role: "bare_backing" }, thickness: 0 },
+      { slot: "bare:K", target: { material_symbol: "K", backing: "K", sample_role: "bare_backing" }, thickness: 0 },
+    );
+  }
+  return slots;
+}
+
+export function materialReadings(dataset: BackedGradientDataset | null, symbol: BackedGradientSymbol, reference: boolean) {
+  const slots = requiredSlots(dataset, symbol, reference);
+  const records = new Map(dataset?.captures.map((record) => [record.record_id, record]));
+  const selected = new Map(slots.map(({ slot }) => [slot, records.get(dataset?.selected_capture_ids[slot] ?? "")]));
+  const missing = slots.filter(({ slot }) => !selected.get(slot));
+  const nextMissing = (current: string) => {
+    const index = slots.findIndex(({ slot }) => slot === current);
+    const pending = [...slots.slice(index + 1), ...slots.slice(0, index)].filter(({ slot }) => !selected.get(slot));
+    if ((dataset as LuminaBoxMaterialDataset | null)?.workflow?.kind === "material") {
+      return pending.find(({ target }) => target.backing === slots[index]?.target.backing) ?? pending[0];
+    }
+    return pending[0];
+  };
+  return { slots, selected, missing, nextMissing, count: slots.length - missing.length, total: slots.length };
+}
+
 /** Find saved and missing samples for the full collection.
  * 统计完整采集的已保存样片与缺失样片。 */
 export function backedGradientReadiness(dataset: BackedGradientDataset | null) {

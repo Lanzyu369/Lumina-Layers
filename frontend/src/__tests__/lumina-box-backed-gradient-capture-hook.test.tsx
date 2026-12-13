@@ -172,6 +172,34 @@ describe("backed-gradient user input protection", () => {
     }));
   });
 
+  it("switches backings only after all seven distinct thicknesses and returns to white after black", async () => {
+    const material: LuminaBoxMaterialDataset = { ...dataset, materials: { material: "PLA" },
+      workflow: { kind: "material", material_symbol: "material", reference_id: "pair" } };
+    dataset = material;
+    vi.mocked(api.loadBackedGradientDataset).mockResolvedValue(material);
+    const hook = await ready();
+    act(() => hook.result.current.connect());
+    const frames = wire.trim().split(/\r?\n/).map(parseLuminaBoxFrame);
+    for (const backing of ["W", "K"]) {
+      // Measure the thickest first to ensure gaps in the column are filled before switching.
+      for (const thickness of [2, .08, .16, .24, .32, .64, 1.28]) {
+        expect(hook.result.current.draft.target.backing).toBe(backing);
+        const frame = frames.find(item => item.kind === "delivery" && item.measurement.mode === "reflect"
+          && item.measurement.thickness_mm === thickness);
+        if (frame?.kind !== "delivery") throw new Error("Missing device fixture");
+        const reading = { ...frame.measurement, measurement_id: backing + thickness };
+        await act(async () => {
+          expect(await receiver!(reading)).toBe("applied");
+          expect(await receiver!(reading)).toBe("applied");
+        });
+        expect(dataset.captures.at(-1)?.backing).toBe(backing);
+      }
+      expect(hook.result.current.inspectedSlot).toBe(backing === "W" ? "material:K:0.08" : "material:W:0.08");
+    }
+    expect(dataset.captures).toHaveLength(14);
+    expect(Object.keys(dataset.selected_capture_ids)).toHaveLength(14);
+  });
+
   it("restores generic material drafts and pending readings without relabeling them", async () => {
     const target = { material_symbol: "material", backing: "K", sample_role: "coated" } as const;
     const next: LuminaBoxMaterialDataset = { ...gradientDataset("arbitrary-material"), materials: { material: "Warm gray" },

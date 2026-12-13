@@ -15,7 +15,7 @@ import {
   BACKED_GRADIENT_DRAFT_KEY, BACKED_GRADIENT_JOURNAL_KEY, BACKED_GRADIENT_MAX_IMPORT_BYTES, backedGradientCaptureSlot,
   backedGradientErrorKey,
   backedGradientManualXYZ, backedGradientSlotKey, backedGradientTargetKey, backedGradientThickness,
-  compactBackedGradientJournal, isBackedGradientExport, restoreBackedGradientDraft,
+  compactBackedGradientJournal, isBackedGradientExport, materialReadings, restoreBackedGradientDraft,
   restoreBackedGradientJournal, routeBackedGradientMeasurement,
   savedBackedGradientMaterialSymbols,
   type BackedGradientDraft, type BackedGradientJournal, type BackedGradientJournalEntry,
@@ -316,12 +316,29 @@ export function useLuminaBoxBackedGradient(options: {
             if (!latest || latest.dataset_id !== entry.datasetId || compareCaptureOrder(response.record, latest) >= 0) {
               lastCaptureRef.current = response.record;
               setLastCapture(response.record);
-              setInspectedSlot(backedGradientCaptureSlot(response.record));
-              setInspectedRecordId("");
-              if (request.measurement && request.overlay_mm > 0 && !hasUnsavedManual()
-                && backedGradientTargetKey(draftRef.current.datasetId, draftRef.current.target)
+              // A device reading can arrive while XYZ is being edited. Save it
+              // under its actual thickness without moving the editor's target.
+              if (!hasUnsavedManual() && backedGradientTargetKey(draftRef.current.datasetId, draftRef.current.target)
                   === backedGradientTargetKey(entry.datasetId, request)) {
-                persistDraft({ ...draftRef.current, manualThickness: request.overlay_mm.toFixed(2) });
+                const active = datasetRef.current as LuminaBoxMaterialDataset | null;
+                const scope = journalRef.current.scope;
+                const readings = request.measurement && active?.workflow?.kind === "material" && scope?.captureId === request.capture_id
+                  ? materialReadings(active, request.material_symbol, false)
+                  : undefined;
+                const next = readings?.nextMissing(backedGradientCaptureSlot(response.record))
+                  ?? readings?.slots.find(({ target }) => target.backing !== request.backing);
+                // Keep the serial receipt scope so a retransmission cannot fill the opposite backing.
+                if (next && scope) {
+                  const previous = draftRef.current;
+                  if (persistDraft({ ...previous, target: next.target, manualThickness: next.thickness.toFixed(2) })) {
+                    if (persistJournal({ ...journalRef.current, scope: { ...scope, target: next.target } })) inspectDraftTarget();
+                    else { persistDraft(previous); persistJournal({ ...journalRef.current, scope }); }
+                  }
+                } else if (!request.measurement || !request.overlay_mm ||
+                  persistDraft({ ...draftRef.current, manualThickness: request.overlay_mm.toFixed(2) })) {
+                  setInspectedSlot(backedGradientCaptureSlot(response.record));
+                  setInspectedRecordId("");
+                }
               }
             }
           }
