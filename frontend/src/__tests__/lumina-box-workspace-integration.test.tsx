@@ -121,6 +121,11 @@ describe("Lumina Box workspace with the real material panel", () => {
     await act(async () => { await new Promise((resolve) => setTimeout(resolve, 300)); });
     expect(screen.getByTestId("lumina-box-home")).toBeInTheDocument();
     expect(screen.queryByTestId("lumina-box-back-home")).not.toBeInTheDocument();
+    const resume = screen.getByTestId("lumina-box-home-resume");
+    expect(resume).toHaveTextContent("Other Material");
+    expect(resume).toHaveTextContent(/已测 \d+ \/ 14 片/);
+    fireEvent.click(resume);
+    expect(await screen.findByRole("heading", { name: "Other Material" })).toBeVisible();
   });
 
   it("loads a resume target requested while sitting on the home page", async () => {
@@ -152,18 +157,36 @@ describe("Lumina Box workspace with the real material panel", () => {
 
     fireEvent.click(backHome());
     await screen.findByTestId("lumina-box-home");
-    fireEvent.click(screen.getByTestId("lumina-box-home-backing"));
+    fireEvent.click(screen.getByTestId("lumina-box-home-resume"));
     await waitFor(() => expect(screen.getByTestId("box-material-measurements")).toBeVisible());
     expect(screen.getByRole("heading", { name: "采集背板" })).toBeInTheDocument();
   });
 
-  it("reaches a blank new-material form from a loaded capture through the task toolbar button", async () => {    useLuminaBoxMaterialNavigation.setState({ captureRequest: { datasetId: dataset.dataset_id, materialSymbol: "R" } });
+  it("separates resuming and starting another material on the task selection page", async () => {
+    useLuminaBoxMaterialNavigation.setState({ captureRequest: { datasetId: dataset.dataset_id, materialSymbol: "R" } });
     render(<LuminaBoxWorkspace />);
     await screen.findByRole("heading", { name: "PETG Red" });
-    fireEvent.click(within(screen.getByTestId("box-material-toolbar")).getByRole("button", { name: "新建耗材档案" }));
+    expect(screen.queryByRole("button", { name: "新建耗材档案" })).not.toBeInTheDocument();
+    fireEvent.click(backHome());
+    expect(await screen.findByTestId("lumina-box-home-resume")).toHaveTextContent("PETG Red");
+    fireEvent.click(screen.getByTestId("lumina-box-home-material"));
     const form = await screen.findByTestId("box-material-create-form");
     expect(form).toBeVisible();
     expect(within(form).getByLabelText("耗材名称")).toHaveValue("");
+    fireEvent.click(backHome());
+    expect(await screen.findByTestId("lumina-box-home-material")).not.toHaveTextContent("PETG Red");
+    expect(screen.queryByTestId("lumina-box-home-resume")).not.toBeInTheDocument();
+  });
+
+  it("keeps an unsaved manual entry on its sample and blocks starting another capture", async () => {
+    useLuminaBoxMaterialNavigation.setState({ captureRequest: { datasetId: dataset.dataset_id, materialSymbol: "R" } });
+    render(<LuminaBoxWorkspace />);
+    fireEvent.click(await screen.findByRole("button", { name: "手动输入" }));
+    fireEvent.change(screen.getByLabelText("X"), { target: { value: "22" } });
+    fireEvent.click(backHome());
+    expect(await screen.findByTestId("lumina-box-home-material")).toBeDisabled();
+    fireEvent.click(screen.getByTestId("lumina-box-home-resume"));
+    expect(screen.getByLabelText("X")).toHaveValue(22);
   });
 
   it("lands on the resumed material capture even when its load is slow", async () => {

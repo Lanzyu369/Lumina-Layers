@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useI18n } from "../i18n/context";
 import type { LuminaBoxSerialDiagnosticSnapshot } from "../stores/luminaBoxSerialStore";
 import { downloadLuminaBoxSerialDiagnostics, formatLuminaBoxSerialDiagnostics } from "../utils/luminaBoxSerialDiagnostics";
@@ -8,6 +8,7 @@ import { StatusBanner, wellClass } from "./ui/panelPrimitives";
 export default function LuminaBoxConnectionDiagnostics({ snapshot }: { snapshot: LuminaBoxSerialDiagnosticSnapshot }) {
   const { t } = useI18n();
   const [text, setText] = useState<string | null>(null);
+  const controls = useRef<HTMLDivElement>(null);
   const [saving, setSaving] = useState(false);
   const [result, setResult] = useState<"saved" | "failed" | "restart" | null>(null);
   const save = async () => {
@@ -22,9 +23,9 @@ export default function LuminaBoxConnectionDiagnostics({ snapshot }: { snapshot:
   };
   return (
     <div className="space-y-3" data-testid="lumina-box-connection-diagnostics">
-      <div className="flex flex-wrap gap-2">
-        <Button label={t("lumina_box_serial_diagnostics_view")} size="sm" variant="secondary"
-          onClick={() => setText(formatLuminaBoxSerialDiagnostics(snapshot))} data-testid="lumina-box-diagnostics-view" />
+      <div ref={controls} className="flex flex-wrap gap-2">
+        <Button label={t(text === null ? "lumina_box_serial_diagnostics_view" : "lumina_box_serial_diagnostics_hide")} size="sm" variant="secondary"
+          onClick={() => setText(text === null ? formatLuminaBoxSerialDiagnostics(snapshot) : null)} data-testid="lumina-box-diagnostics-view" />
         <Button label={t("lumina_box_serial_diagnostics")} size="sm" variant="secondary" loading={saving}
           onClick={() => void save()} data-testid="lumina-box-diagnostics-save" />
       </div>
@@ -35,6 +36,12 @@ export default function LuminaBoxConnectionDiagnostics({ snapshot }: { snapshot:
       {text !== null ? <div className="space-y-2">
         <p className="text-xs text-slate-500 dark:text-slate-400">{t("lumina_box_serial_diagnostics_copy_hint")}</p>
         <textarea readOnly value={text} rows={12} onFocus={(event) => event.currentTarget.select()}
+          onKeyDown={(event) => {
+            if (event.key !== "Escape") return;
+            event.preventDefault();
+            setText(null);
+            controls.current?.querySelector("button")?.focus();
+          }}
           aria-label={t("lumina_box_serial_diagnostics_view")} data-testid="lumina-box-diagnostics-text"
           className={`${wellClass} w-full resize-y px-3 py-2 font-mono text-xs text-slate-900 dark:text-slate-100`} />
       </div> : null}

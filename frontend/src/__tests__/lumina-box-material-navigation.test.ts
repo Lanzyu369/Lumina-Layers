@@ -9,6 +9,14 @@ beforeEach(() => {
 });
 
 describe("Lumina Box material navigation", () => {
+  it("switches to generic archives for a universal profile without mixing profile kinds", () => {
+    const { useForConversion } = useLuminaBoxMaterialNavigation.getState();
+    useForConversion("box/red", "R");
+    useForConversion("universal/white", "W", "material");
+    expect(useConverterStore.getState()).toMatchObject({
+      source_version: "material", selectedMaterialDirNames: ["universal/white"], materialBackingMaterialDirName: "universal/white",
+    });
+  });
   it("opens the Box library and restores the requested material collection", () => {
     useLuminaBoxMaterialNavigation.getState().showLibrary();
     expect(useWidgetStore.getState().activeTab).toBe("material-library");

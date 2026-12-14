@@ -6,11 +6,10 @@ calculations; Studio persists the readings and builds the material archive.
 
 ## Using the connection
 
-1. Use a data-capable USB cable and firmware supporting `lumina-box` version 1,
-   2 or reliable transport version 3. The v3 envelope retains v2 measurement rules;
-   older one-way firmware remains supported with an explicit compatibility status.
-   Close serial monitors before connecting; a serial port can be occupied by
-   another application.
+1. Use a data-capable cable and the native USB port with bidirectional
+   `lumina-box` v3 firmware. Close other serial monitors. Live capture requires a
+   handshake. The v1 and v2 measurement formats remain readable, but a one-way
+   UART connection cannot establish a capture session.
 2. Open the updated Lumina Studio desktop application, or use desktop Chrome
    or Edge at localhost or an HTTPS URL.
    On the Lumina Box page, enter the current material identity and select the
@@ -98,35 +97,72 @@ complete original device frame is retained alongside the saved reading.
 
 ## Reliable native USB transport, version 3
 
-Studio persists a capture UUID and applied receipts. Changing material or backing
-rotates the UUID after pending writes have settled. A v3 `hello` requests that scope, and only a matching
-`pong` establishes a healthy connection. Device identity must match a previous
-peer within the same batch. Older firmware falls back after 2.5 seconds to a
-visibly unverified compatibility mode; a known v3 peer never silently downgrades.
+Studio persists a capture UUID, device identity and applied receipts. Changing
+material or backing rotates the UUID after pending saves have settled. A v3
+`hello` requests that scope. Only a matching `pong` establishes a healthy
+connection. Studio sends a leading LF to terminate any partial command, then
+tries at approximately 0, 150, 400, 800, 1500 and 2400 ms until a response.
+The handshake deadline is 3 seconds after opening. A silent first connection
+ends with an error. Standalone v1/v2 readings cannot enter a v3 batch.
 
 Commands use `protocol: "lumina-box"`, `version: 3`, `type`, `capture_id`.
 The device accepts only hello/ping/ack/reject/replay, with bounded ASCII tokens.
 Delivery adds `type: "delivery"` and `measurement: <original v2 object>`.
 Pong includes boot_id, pending_count, dropped_count, tx_failures, last_measurement_id
-and last_ack_id. There is no remote sampling or calibration command.
+and last_ack_id. The device has no command for remote sampling or calibration.
+
+### Checked connections
+
+Each handshake uses a new `link_id` of up to 32 ASCII letters, numbers,
+underscores or hyphens. All retries of the same handshake share this ID.
+Both directions carry it with a final `,"crc32":"xxxxxxxx"}` suffix. The
+eight lowercase hex digits encode CRC-32/ISO-HDLC over the original UTF-8
+bytes from the opening brace up to but excluding that comma. Exclude line
+endings and preserve field order and number spelling. The check value for
+`123456789` is `cbf43926`. CRC detects damage and provides no authentication.
+
+The device echoes the link ID, checksum-protecting the complete envelope and
+diagnostics. A partial pair, bad checksum or stale link cannot confirm a
+reading. Reconnecting to the same capture reseals the original payload on
+the new link. Switching targets during sampling invalidates that measurement
+for USB delivery. The OLED prompts the operator to measure again.
+
+When resuming a known device, `hello` includes `device_id` (the prefix of
+`boot_id` before the first hyphen). A different updated Box replies with
+`wrong_device` before changing its queue. Older v3 firmware ignores extra
+fields, so Studio verifies the responding device in the pong. Studio remembers
+the checked mode with the batch and refuses subsequent unprotected frames.
+Updated firmware accepts a basic v3 client once any checked lease expires.
+
+### Saving and recovery
 
 The device retains up to 32 results in RAM, awaiting application ACK in completion
-order with 0.5/1/2/4-second retry spacing. Writes and USB flushes alone do not
-retire a result. Queue overflow evicts the oldest and increments a visible counter.
+order. It sends immediately and retries at intervals of 150, 250, 400, 700,
+1200, 2400 and then 4000 ms while leased. The first successful ACK ends
+retransmission. The last ACK on a checked connection triggers an immediate
+empty-queue pong. Queue overflow evicts the oldest and increments a visible counter.
 Power loss removes the RAM queue; calibration/NVS is untouched. No results from
 before the first capture handshake are automatically imported.
 
-Studio ACKs only after the backend durably saves the reading and Studio updates
-the local capture receipt. Previously applied IDs re-ACK without changing manually edited values.
-Missing or ambiguous thicknesses and storage failure send reject, keeping that
-result paused. After correcting the table, Retry pending results sends replay;
-this explicit action can replace that row. Reconnect alone does not resume rejects.
-Old-scope frames cannot restore cleared data or enter a new material.
+Studio freezes the request before the first HTTP call. The two save endpoints
+can retry one interrupted request after 500 ms using the same capture and
+measurement IDs and body. An in-flight save survives an automatic port reopen.
+Studio ACKs only after the backend saves the reading and local storage records
+the receipt. Repeated applied IDs only need an ACK. No duplicate row is added.
+Storage errors and invalid capture targets send `reject`, pausing that result.
+After storage recovers, retry the pending save and use **Retry pending readings**
+to request replay. Reconnecting alone leaves rejected results paused. Remeasure
+samples taken in an incompatible mode or without a valid recipe.
 
-One-second ping/pong maintains a six-second lease. Idle links remain healthy.
-Recoverable read faults adopt an actual replacement stream. Heartbeat loss permits
-at most two reopens of the same previously authorized port after successful cleanup;
-no background device scanning or permission chooser is used. The desktop native
+The six-second lease uses a two-second ping interval on healthy checked links
+and one second on older v3 links. Silence triggers an in-place hello before
+reopening the port. A renderer suspended through an entire lease tries a fresh
+handshake on the same handle. A changed boot ID with pending data prompts the
+operator to check for missing samples. Recoverable read faults adopt a
+replacement stream. A lost connection allows at most two attempts to reopen
+the same authorized port after cleanup. Thirty healthy seconds restore the retry
+budget. Manual disconnect cancels recovery. Studio never scans for other devices
+or opens a permission chooser during recovery. The desktop native
 worker has a two-second operation deadline and is terminated on a stalled native
 operation. The parent waits for process exit before completing cleanup or reopening
 that port. The frontend's 2.5-second deadline remains a boundary guard. Browser
@@ -134,8 +170,12 @@ Web Serial retains ownership until its platform operation finishes. Development
 module replacement disconnects stores; main-frame navigation or renderer loss
 also revokes desktop grants and terminates their workers.
 
-The independent `lumina-box-reliable-firmware.jsonl` C++ fixture covers pong and all
-36 v3-wrapped measurements, including zero transmission and reflection above 100.
+The historical `lumina-box-reliable-firmware.jsonl` C++ fixture covers the old
+twelve thicknesses. Run the firmware host binary `reliable_protocol_fixtures`
+without arguments to reproduce `lumina-box-seven-thickness-v3.jsonl` and with
+`fixture-link` to reproduce `lumina-box-checked-v3.jsonl`. Both contain a pong
+and 21 deliveries including zero transmission and reflection above 100.
+See the [fault-injection results and reproduction steps](usb-reliability-validation.md).
 
 ## Verification boundary
 

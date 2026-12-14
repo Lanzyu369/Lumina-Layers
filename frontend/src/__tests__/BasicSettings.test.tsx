@@ -7,7 +7,6 @@ import { act, fireEvent, render, screen, waitFor, within } from "@testing-librar
 import BasicSettings from "../components/sections/BasicSettings";
 import BedSizeSelector from "../components/sections/BedSizeSelector";
 import { useConverterStore } from "../stores/converter";
-import { useWidgetStore } from "../stores/widgetStore";
 import { DEFAULT_SETTINGS, useSettingsStore } from "../stores/settingsStore";
 import * as converterApi from "../api/converter";
 import * as lutApi from "../api/lut";

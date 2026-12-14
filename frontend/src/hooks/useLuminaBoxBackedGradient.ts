@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { useLuminaBoxCaptureJournal } from "./useLuminaBoxCaptureJournal";
 import {
   BACKED_GRADIENT_SYMBOLS,
   createBackedGradientDataset, deleteBackedGradientCapture, exportBackedGradientDataset,
@@ -18,7 +19,7 @@ import {
   compactBackedGradientJournal, isBackedGradientExport, materialReadings, restoreBackedGradientDraft,
   restoreBackedGradientJournal, routeBackedGradientMeasurement,
   savedBackedGradientMaterialSymbols,
-  type BackedGradientDraft, type BackedGradientJournal, type BackedGradientJournalEntry,
+  type BackedGradientDraft, type BackedGradientJournalEntry,
   type BackedGradientTarget,
 } from "../utils/luminaBoxBackedGradientCapture";
 import { useBackedGradientFits } from "./useBackedGradientFits";
@@ -68,15 +69,17 @@ export function useLuminaBoxBackedGradient(options: {
   });
   const [draft, setDraft] = useState(initialSelection.draft);
   const draftRef = useRef(draft);
-  const [journal, setJournal] = useState(restoreBackedGradientJournal);
-  const journalRef = useRef(journal);
+  const { journal, journalRef, persistJournal, journalAvailable } = useLuminaBoxCaptureJournal(
+    BACKED_GRADIENT_JOURNAL_KEY, restoreBackedGradientJournal, compactBackedGradientJournal,
+  );
   const [datasets, setDatasets] = useState<BackedGradientDataset[]>([]);
   const [dataset, setDataset] = useState<BackedGradientDataset | null>(null);
   const datasetRef = useRef(dataset);
   const [datasetBusy, setDatasetBusy] = useState<"load" | "create" | "import" | "export" | null>(null);
   const [savingCount, setSavingCount] = useState(0);
   const [recordBusy, setRecordBusy] = useState<string | null>(null);
-  const [storageAvailable, setStorageAvailable] = useState(true);
+  const [draftAvailable, setStorageAvailable] = useState(true);
+  const storageAvailable = draftAvailable && journalAvailable;
   const [error, setError] = useState<string | null>(null);
   const [captureNotice, setCaptureNotice] = useState<string | null>(initialSelection.blocked ? "lumina_box_bg_manual_unsaved" : null);
   const [lastCapture, setLastCapture] = useState<BackedGradientCapture | null>(null);
@@ -108,20 +111,6 @@ export function useLuminaBoxBackedGradient(options: {
       localStorage.setItem(BACKED_GRADIENT_DRAFT_KEY, JSON.stringify(next));
       draftRef.current = next;
       if (mountedRef.current) setDraft(next);
-      if (mountedRef.current) setStorageAvailable(true);
-      return true;
-    } catch {
-      if (mountedRef.current) setStorageAvailable(false);
-      return false;
-    }
-  };
-
-  const persistJournal = (value: BackedGradientJournal) => {
-    const next = compactBackedGradientJournal(value);
-    journalRef.current = next;
-    if (mountedRef.current) setJournal(next);
-    try {
-      localStorage.setItem(BACKED_GRADIENT_JOURNAL_KEY, JSON.stringify(next));
       if (mountedRef.current) setStorageAvailable(true);
       return true;
     } catch {
@@ -306,8 +295,9 @@ export function useLuminaBoxBackedGradient(options: {
       try {
         const response = await saveBackedGradientCapture(entry.datasetId, request);
         if (!current(epoch)) return "storage_unavailable";
-        persistJournal({ ...journalRef.current, entries: journalRef.current.entries.map((item) => item.key === entry.key
-          ? { ...item, outcome: "saved" as const, recordId: response.record.record_id } : item) });
+        // A lost local receipt must leave the frozen request available for idempotent retry.
+        if (!persistJournal({ ...journalRef.current, entries: journalRef.current.entries.map((item) => item.key === entry.key
+          ? { ...item, outcome: "saved" as const, recordId: response.record.record_id } : item) }, "commit")) return "storage_unavailable";
         if (!deletedIdsRef.current.has(response.record.record_id)) {
           applyDataset(response.dataset);
           if (draftRef.current.datasetId === entry.datasetId) {
@@ -331,8 +321,8 @@ export function useLuminaBoxBackedGradient(options: {
                 if (next && scope) {
                   const previous = draftRef.current;
                   if (persistDraft({ ...previous, target: next.target, manualThickness: next.thickness.toFixed(2) })) {
-                    if (persistJournal({ ...journalRef.current, scope: { ...scope, target: next.target } })) inspectDraftTarget();
-                    else { persistDraft(previous); persistJournal({ ...journalRef.current, scope }); }
+                    if (persistJournal({ ...journalRef.current, scope: { ...scope, target: next.target } }, "commit")) inspectDraftTarget();
+                    else persistDraft(previous);
                   }
                 } else if (!request.measurement || !request.overlay_mm ||
                   persistDraft({ ...draftRef.current, manualThickness: request.overlay_mm.toFixed(2) })) {
@@ -390,17 +380,17 @@ export function useLuminaBoxBackedGradient(options: {
     return saveEntry(entry);
   };
 
-  const connect = () => {
+  const connect = (newBatch = false) => {
     if (!datasetRef.current || datasetRef.current.dataset_id !== draftRef.current.datasetId) return;
     const old = journalRef.current.scope;
     const correctScope = old?.captureId === serial.captureId
       && backedGradientTargetKey(old.datasetId, old.target) === backedGradientTargetKey(draftRef.current.datasetId, draftRef.current.target);
-    if (!correctScope && contextBlocked()) { setCaptureNotice("lumina_box_bg_finish_pending"); return; }
-    if (!armScope(draftRef.current.datasetId, draftRef.current.target)) return;
+    if ((newBatch || !correctScope) && contextBlocked()) { setCaptureNotice("lumina_box_bg_finish_pending"); return; }
+    if (!armScope(draftRef.current.datasetId, draftRef.current.target, newBatch)) return;
     useLuminaBoxBackedGradientSerialStore.getState().connect(receiveMeasurement);
   };
 
-  const saveManual = async () => {
+  const saveManual = async (onSaved?: () => void) => {
     if (!datasetRef.current || inFlightRef.current.size > 0) return;
     const snapshot = draftRef.current;
     const xyz = backedGradientManualXYZ(snapshot.manualXYZ);
@@ -421,7 +411,9 @@ export function useLuminaBoxBackedGradient(options: {
     };
     if (!persistJournal({ ...journalRef.current, entries: [...journalRef.current.entries, entry] })) return;
     setCaptureNotice(null);
-    await saveEntry(entry);
+    const saved = await saveEntry(entry);
+    if (saved === "applied" && mountedRef.current && !hasUnsavedManual() && !contextBlocked()
+      && draftRef.current.datasetId === snapshot.datasetId) onSaved?.();
   };
 
   const retry = async (key: string) => {
@@ -432,7 +424,7 @@ export function useLuminaBoxBackedGradient(options: {
   const discardPending = () => {
     if (inFlightRef.current.size > 0) return;
     if (!persistJournal({ ...journalRef.current, entries: journalRef.current.entries.map((entry) => entry.outcome === "pending"
-      ? { ...entry, outcome: "abandoned" as const } : entry) })) return;
+      ? { ...entry, outcome: "abandoned" as const } : entry) }, "commit")) return;
     if (draftRef.current.datasetId) armScope(draftRef.current.datasetId, draftRef.current.target, true);
     setCaptureNotice(null);
     setError(null);
@@ -516,7 +508,7 @@ export function useLuminaBoxBackedGradient(options: {
   };
 
   const chooseCapture = async (record: BackedGradientCapture) => {
-    if (recordBusy) return;
+    if (recordBusy || !canChangeSelection()) return;
     const epoch = epochRef.current;
     setRecordBusy(record.record_id);
     setError(null);
@@ -554,7 +546,8 @@ export function useLuminaBoxBackedGradient(options: {
     ?? slotRecords.find((record) => record.record_id === dataset?.selected_capture_ids[inspectedSlot]) ?? slotRecords[0] ?? null;
 
   return {
-    draft, updateDraft, changeTarget, selectSlot, discardManual, hasUnsavedManual: hasUnsavedManual(), serial, connect, dataset, datasets, datasetBusy,
+    draft, updateDraft, changeTarget, selectSlot, discardManual, hasUnsavedManual: hasUnsavedManual(), serial, dataset, datasets, datasetBusy,
+    connect: () => connect(), connectNewBatch: () => connect(true),
     loadDataset, refresh, createDataset, importDataset, exportDataset,
     savingCount, pending, failedPending, retry, discardPending, contextBlocked: savingCount > 0 || pending.length > 0 || serial.pendingCount > 0,
     storageAvailable, error, captureNotice, lastCapture, saveManual,

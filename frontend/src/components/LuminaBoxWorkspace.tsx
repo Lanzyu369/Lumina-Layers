@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from "react";
+import { ArrowRightIcon } from "@heroicons/react/24/outline";
 import { useI18n } from "../i18n/context";
 import { useLuminaBoxBackedGradientSerialStore } from "../stores/luminaBoxBackedGradientSerialStore";
 import { useLuminaBoxMaterialNavigation } from "../stores/luminaBoxMaterialNavigation";
 import { useLuminaBoxStackSerialStore } from "../stores/luminaBoxStackSerialStore";
-import LuminaBoxMaterialPanel from "./LuminaBoxMaterialPanel";
+import LuminaBoxMaterialPanel, { type BoxCaptureSummary } from "./LuminaBoxMaterialPanel";
 import LuminaBoxStackSamplesPanel from "./LuminaBoxStackSamplesPanel";
 
 type WorkspaceView = "home" | "material" | "backing" | "stack";
@@ -57,6 +58,7 @@ export default function LuminaBoxWorkspace() {
   // Incremented on every entry into a task page so the panel re-lands on the
   // right view even when re-entering the same task after going home.
   const [taskEntry, setTaskEntry] = useState(0);
+  const [resume, setResume] = useState<BoxCaptureSummary | null>(null);
   const [visited, setVisited] = useState<WorkspaceView[]>(initialRequest.current ? ["material"] : []);
   const [switching, setSwitching] = useState(false);
   const [switchFailed, setSwitchFailed] = useState(false);
@@ -131,27 +133,44 @@ export default function LuminaBoxWorkspace() {
   ];
 
   const cardClassName =
-    "flex min-h-48 flex-1 flex-col rounded-2xl border border-[var(--surface-card-outline)] bg-[var(--surface-panel-strong)] p-6 text-left shadow-sm outline-none transition hover:shadow-md focus:ring-4 focus:ring-[var(--focus-ring)] disabled:cursor-wait disabled:opacity-60";
+    "group grid min-w-0 grid-cols-[auto_1fr_auto] items-center gap-x-4 gap-y-1.5 rounded-2xl border border-[var(--surface-card-outline)] bg-[var(--surface-card)] p-5 text-left transition-colors hover:bg-[var(--nav-chip-hover)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--focus-ring)] disabled:cursor-wait disabled:opacity-60 md:grid-cols-[1fr_auto] md:grid-rows-[auto_auto_1fr] md:items-start md:p-6";
 
   return (
     <div className="flex h-full min-h-0 flex-col" data-testid="lumina-box-workspace">
       {view === "home" ? (
         <section ref={homeRegionRef} tabIndex={-1} aria-label={t("lumina_box_workspace_tabs")}
-          className="flex min-h-0 flex-1 overflow-auto px-3 outline-none sm:px-6 lg:px-10" data-testid="lumina-box-home">
+          className="flex min-h-0 flex-1 overflow-auto overscroll-y-contain px-3 outline-none sm:px-6 lg:px-10" data-testid="lumina-box-home">
           {/* margin:auto centers the card group in the area below the nav
               rails; on short/narrow windows the auto margins collapse to 0
               and the section scrolls from the top instead of clipping. */}
           <div className="m-auto w-full max-w-6xl py-5">
-            <div className="flex flex-col gap-5 md:flex-row">
+            {resume ? <button type="button" disabled={switching} data-testid="lumina-box-home-resume"
+              className="mx-auto mb-4 flex w-full max-w-5xl items-center gap-4 rounded-2xl border border-[var(--surface-card-outline)] bg-[var(--surface-card)] px-5 py-4 text-left transition-colors hover:bg-[var(--nav-chip-hover)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--focus-ring)] md:px-6"
+              onClick={() => void chooseView(resume.task)}>
+              <span className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-4 gap-y-1">
+                <span className="font-semibold [overflow-wrap:anywhere]">{resume.name}</span>
+                <span className="text-sm text-slate-600 tabular-nums dark:text-slate-300">
+                  {t("lumina_box_home_sample_count").replace("{count}", String(resume.count)).replace("{total}", String(resume.total))}
+                </span>
+              </span>
+              <span className="text-sm font-medium text-blue-700 dark:text-blue-300">
+                {t(resume.task === "backing" ? "lumina_box_home_resume_backing" : "lumina_box_home_resume_material")}
+              </span>
+              <ArrowRightIcon aria-hidden="true" className="h-4 w-4 shrink-0 text-blue-700 dark:text-blue-300" />
+            </button> : null}
+            <div className="mx-auto grid max-w-5xl gap-4 md:grid-cols-3">
               {taskCards.map((card) => (
-                <button key={card.view} type="button" disabled={switching} data-testid={card.testId}
-                  onClick={() => void chooseView(card.view)} className={cardClassName}>
-                  <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-slate-100 text-slate-600 dark:bg-slate-700/60 dark:text-slate-300">
+                <button key={card.view} type="button" disabled={switching || (resume?.task === card.view && !resume.startAnother)} data-testid={card.testId}
+                  onClick={() => {
+                    if (resume?.task === card.view) resume.startAnother?.();
+                    void chooseView(card.view);
+                  }} className={cardClassName}>
+                  <span className="row-span-2 flex h-12 w-12 items-center justify-center rounded-[10px] bg-[var(--surface-well)] text-slate-700 md:row-span-1 md:mb-3 dark:text-slate-200">
                     <TaskIcon kind={card.view} />
                   </span>
-                  <span className="mt-4 text-lg font-bold">{t(card.titleKey)}</span>
-                  <span className="mt-2 flex-1 text-sm leading-6 text-slate-500 dark:text-slate-400">{t(card.descKey)}</span>
-                  <span aria-hidden="true" className="mt-4 self-end text-lg leading-none text-slate-400 dark:text-slate-500">→</span>
+                  <span className="self-end text-[15px] font-semibold md:col-span-2">{t(card.titleKey)}</span>
+                  <span className="min-w-0 self-start text-sm leading-6 text-slate-600 md:col-span-2 dark:text-slate-300">{t(card.descKey)}</span>
+                  <ArrowRightIcon aria-hidden="true" className="col-start-3 row-span-2 row-start-1 h-5 w-5 self-center text-slate-500 group-hover:text-current md:col-start-2 md:row-span-1 md:row-start-1 md:mb-3 dark:text-slate-400" />
                 </button>
               ))}
             </div>
@@ -159,10 +178,10 @@ export default function LuminaBoxWorkspace() {
         </section>
       ) : null}
       {view !== "home" ? (
-        <div className="shrink-0 px-3 pt-3 sm:px-5 lg:px-7">
+        <div className="mx-auto flex w-full max-w-[76rem] shrink-0 flex-wrap items-center gap-x-3 px-2 pt-1 sm:px-4">
           <button type="button" ref={backButtonRef} disabled={switching} data-testid="lumina-box-back-home"
             onClick={() => void chooseView("home")}
-            className="min-h-10 rounded-lg px-3 text-sm font-semibold text-blue-700 shadow-none outline-none transition hover:text-blue-800 hover:underline focus:shadow-none focus:outline-none focus:ring-0 focus-visible:shadow-none focus-visible:outline-none focus-visible:ring-0 focus-visible:text-blue-800 focus-visible:underline active:text-blue-900 disabled:cursor-wait disabled:opacity-60 dark:text-blue-300 dark:hover:text-blue-200 dark:focus-visible:text-blue-200 dark:active:text-blue-100">
+            className="min-h-8 rounded-lg px-3 text-sm font-medium text-blue-700 shadow-none outline-none transition hover:text-blue-800 hover:underline focus:shadow-none focus:outline-none focus:ring-0 focus-visible:shadow-none focus-visible:outline-none focus-visible:ring-0 focus-visible:text-blue-800 focus-visible:underline active:text-blue-900 disabled:cursor-wait disabled:opacity-60 dark:text-blue-300 dark:hover:text-blue-200 dark:focus-visible:text-blue-200 dark:active:text-blue-100">
             <span aria-hidden="true">← </span>{t("lumina_box_back_to_home")}
           </button>
           {switching || switchFailed ? <p className="mt-1 text-xs text-slate-500 dark:text-slate-400" role="status" data-testid="lumina-box-workspace-switch-status">
@@ -173,7 +192,7 @@ export default function LuminaBoxWorkspace() {
       {visited.includes("material") || visited.includes("backing") ? (
         <div className={view === "material" || view === "backing" ? "min-h-0 flex-1" : "hidden"}
           inert={switching || (view !== "material" && view !== "backing")} aria-busy={switching}>
-          <LuminaBoxMaterialPanel task={activeTask} taskEntry={taskEntry} />
+          <LuminaBoxMaterialPanel task={activeTask} taskEntry={taskEntry} onResumeChange={setResume} />
         </div>
       ) : null}
       {visited.includes("stack") ? (

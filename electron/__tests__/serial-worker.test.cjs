@@ -6,7 +6,7 @@ const { MAX_SERIAL_BYTES } = require("../serial-worker-client.cjs");
 const flush = async () => { for (let index = 0; index < 30; index++) await Promise.resolve(); };
 
 describe("isolated SerialPort worker", () => {
-  it("opens only the main-selected path with fixed settings, drains writes, chunks reads and closes in order", async () => {
+  it("opens the selected path, chunks reads and drains once after all writes on close", async () => {
     const messages = [];
     const parent = new EventEmitter();
     parent.postMessage = (message) => messages.push(message);
@@ -34,9 +34,26 @@ describe("isolated SerialPort worker", () => {
     parent.emit("message", { data: { requestId: 4, command: "write", bytes: new Uint8Array([2]) } });
     parent.emit("message", { data: { requestId: 5, command: "close" } });
     await flush();
-    assert.deepEqual(operations, ["open", "write:1", "drain", "write:2", "drain", "close"]);
+    assert.deepEqual(operations, ["open", "write:1", "write:2", "drain", "close"]);
     assert.equal(messages.some((message) => message.type === "closed"), false);
     assert.equal(messages.find((message) => message.requestId === 5).ok, true);
+  });
+
+  it("propagates read EOF without waiting for a heartbeat or reporting the close twice", async () => {
+    const messages = [];
+    const parent = new EventEmitter();
+    parent.postMessage = (message) => messages.push(message);
+    let port;
+    class Port extends EventEmitter {
+      open(callback) { port = this; callback(); }
+    }
+    installSerialWorker(parent, Port);
+    parent.emit("message", { data: { requestId: 1, command: "open", path: "COM25" } });
+    await flush();
+    port.emit("end");
+    assert.equal(messages.at(-1).type, "closed");
+    port.emit("close");
+    assert.equal(messages.filter(m => m.type === "closed").length, 1);
   });
 
   it("keeps native open failures bounded to an error code without paths or stacks", async () => {

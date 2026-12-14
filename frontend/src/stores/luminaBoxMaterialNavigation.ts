@@ -12,7 +12,7 @@ interface LuminaBoxMaterialNavigation {
   lastCaptureArchive: { datasetId: string; materialSymbol: BackedGradientSymbol; archive: LuminaBoxArchiveIdentity } | null;
   showLibrary: () => void;
   resumeCapture: (datasetId: string, materialSymbol: BackedGradientSymbol, archive?: LuminaBoxArchiveIdentity) => void;
-  useForConversion: (directoryName: string, materialSymbol?: BackedGradientSymbol) => void;
+  useForConversion: (directoryName: string, materialSymbol?: BackedGradientSymbol, source?: "lumina_box" | "material") => void;
 }
 
 export interface LuminaBoxArchiveIdentity {
@@ -42,9 +42,9 @@ export const useLuminaBoxMaterialNavigation = create<LuminaBoxMaterialNavigation
       lastCaptureArchive: archive ? { datasetId, materialSymbol, archive } : null });
     useWidgetStore.getState().setActiveTab("lumina-box");
   },
-  useForConversion: (directoryName, materialSymbol) => {
+  useForConversion: (directoryName, materialSymbol, source = "lumina_box") => {
     const converter = useConverterStore.getState();
-    converter.setSourceVersion("lumina_box");
+    converter.setSourceVersion(source);
     const selected = useConverterStore.getState().selectedMaterialDirNames;
     converter.setSelectedMaterialDirNames([...new Set([...selected, directoryName])]);
     if (materialSymbol === "W") converter.setMaterialBackingMaterialDirName(directoryName);

@@ -1,15 +1,17 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import LuminaBoxMaterialPanel from "../components/LuminaBoxMaterialPanel";
+import LuminaBoxWorkspace from "../components/LuminaBoxWorkspace";
 import * as captureApi from "../api/luminaBoxBackedGradient";
 import * as materialApi from "../api/luminaBoxMaterials";
 import { parseLuminaBoxFrame, type LuminaBoxCaptureResult, type LuminaBoxMeasurement } from "../api/luminaBoxSerial";
 import { useLuminaBoxBackedGradientSerialStore } from "../stores/luminaBoxBackedGradientSerialStore";
 import { createLuminaBoxSerialStore } from "../stores/luminaBoxSerialStore";
 import { useLuminaBoxMaterialNavigation } from "../stores/luminaBoxMaterialNavigation";
+import { useConverterStore } from "../stores/converter";
 import { DEFAULT_SETTINGS, useSettingsStore } from "../stores/settingsStore";
 import { translations } from "../i18n/translations";
-import { BACKED_GRADIENT_DRAFT_KEY } from "../utils/luminaBoxBackedGradientCapture";
+import { BACKED_GRADIENT_DRAFT_KEY, BACKED_GRADIENT_JOURNAL_KEY } from "../utils/luminaBoxBackedGradientCapture";
 import { appendGradientCapture, completeGradientDataset, gradientDataset, gradientRun } from "./fixtures/backedGradient";
 import wire from "./fixtures/lumina-box-seven-thickness-v3.jsonl?raw";
 
@@ -37,6 +39,13 @@ const chooseBackings = (white = "KYNIX PETG White", black = "KYNIX PETG Black") 
   fireEvent.click(screen.getByRole("option", { name: white }));
   fireEvent.click(screen.getByRole("combobox", { name: "黑色背板" }));
   fireEvent.click(screen.getByRole("option", { name: black }));
+};
+const mockScrollIntoView = () => {
+  const targets: string[] = [];
+  vi.spyOn(HTMLElement.prototype, "scrollIntoView").mockImplementation(function (this: HTMLElement) {
+    targets.push(this.dataset.testid ?? this.tagName);
+  });
+  return targets;
 };
 const singleMaterial = () => {
   const full = completeGradientDataset();
@@ -90,6 +99,140 @@ beforeEach(() => {
 afterEach(() => { cleanup(); vi.restoreAllMocks(); if (originalSerial) Object.defineProperty(navigator, "serial", originalSerial); else Reflect.deleteProperty(navigator, "serial"); });
 
 describe("Lumina Box material workflow", () => {
+  it("keeps keyboard focus separate from the armed USB backing and advances only after a saved XYZ triple", async () => {
+    delete dataset.selected_capture_ids["R:W:0.24"];
+    delete dataset.selected_capture_ids["R:K:0.16"];
+    render(<LuminaBoxMaterialPanel />);
+    const start = await screen.findByTestId("box-material-cell-R:W:0.08");
+    start.focus();
+    fireEvent.keyDown(start, { key: "ArrowRight" });
+    expect(screen.getByTestId("box-material-cell-R:K:0.08")).toHaveFocus();
+    expect(start).toHaveAttribute("aria-pressed", "true");
+    fireEvent.click(screen.getByRole("button", { name: "定位待测样片" }));
+    const selected = screen.getByTestId("box-material-cell-R:W:0.24");
+    expect(selected).toHaveFocus();
+    expect(selected).toHaveAttribute("aria-pressed", "true");
+    fireEvent.click(screen.getByRole("button", { name: "手动输入" }));
+    const x = screen.getByLabelText("X");
+    expect(x).toHaveFocus();
+    fireEvent.paste(x, { clipboardData: { getData: () => "5, -7, 12" } });
+    expect(x).toHaveValue(null);
+    expect(screen.getByRole("button", { name: "保存并下一片" })).toBeDisabled();
+    fireEvent.paste(x, { clipboardData: { getData: () => "0\t101.55\t6.8" } });
+    expect(screen.getByLabelText("Y")).toHaveValue(101.55);
+    fireEvent.click(screen.getByRole("button", { name: "保存并下一片" }));
+    await waitFor(() => expect(screen.getByTestId("box-material-cell-R:K:0.16")).toHaveAttribute("aria-pressed", "true"));
+    expect(captureApi.saveBackedGradientCapture).toHaveBeenCalledWith(dataset.dataset_id, expect.objectContaining({
+      backing: "W", overlay_mm: .24, reflectance_percent_xyz: [0, 101.55, 6.8],
+    }));
+    expect(x).toHaveFocus();
+    expect(x).toHaveValue(null);
+    expect(screen.queryByRole("button", { name: "保存并下一片" })).not.toBeInTheDocument();
+    expect(screen.getByTestId("lumina-box-progress-bar")).toHaveTextContent("13 / 14");
+  });
+
+  it("does not advance the sample or duplicate a manual save while a failed reading is pending", async () => {
+    delete dataset.selected_capture_ids["R:W:0.08"];
+    delete dataset.selected_capture_ids["R:W:0.16"];
+    vi.mocked(captureApi.saveBackedGradientCapture).mockRejectedValueOnce(new Error("offline"));
+    render(<LuminaBoxMaterialPanel />);
+    fireEvent.click(await screen.findByRole("button", { name: "手动输入" }));
+    fireEvent.paste(screen.getByLabelText("X"), { clipboardData: { getData: () => "1, 2, 3" } });
+    fireEvent.click(screen.getByRole("button", { name: "保存并下一片" }));
+    const retry = await screen.findByRole("button", { name: "重试" });
+    expect(screen.getByTestId("box-material-failed-samples")).toHaveTextContent("白底 · 0.08 mm");
+    expect(screen.getByLabelText("Y")).toHaveValue(2);
+    expect(screen.getByTestId("box-material-cell-R:W:0.08")).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("button", { name: "保存读数" })).toBeDisabled();
+    fireEvent.click(retry);
+    await waitFor(() => expect(screen.getByLabelText("X")).toHaveValue(null));
+    const requests = vi.mocked(captureApi.saveBackedGradientCapture).mock.calls;
+    expect(requests).toHaveLength(2);
+    expect(requests[0]).toEqual(requests[1]);
+    fireEvent.click(screen.getByRole("button", { name: "定位待测样片" }));
+    expect(screen.getByTestId("box-material-cell-R:W:0.16")).toHaveAttribute("aria-pressed", "true");
+  });
+
+  it("keeps an active manual draft on its own row when a device reading arrives at a different thickness", async () => {
+    render(<LuminaBoxMaterialPanel />);
+    fireEvent.click(await screen.findByRole("button", { name: "连接 Lumina Box" }));
+    fireEvent.click(screen.getByRole("button", { name: "手动输入" }));
+    fireEvent.change(screen.getByLabelText("X"), { target: { value: "35" } });
+    await act(async () => {
+      await receiver!({ protocol: "lumina-box", version: 2, type: "measurement", measurement_id: "device-other",
+        thickness_mm: .32, mode: "reflect", reflectance_xyz: [25, 26, 27] });
+    });
+    expect(screen.getByTestId("box-material-cell-R:W:0.32")).toHaveTextContent("25.00");
+    expect(screen.getByTestId("box-material-cell-R:W:0.08")).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByTestId("box-material-current-sample")).toHaveTextContent("白底 · 0.08 mm");
+    expect(screen.getByLabelText("X")).toHaveValue(35);
+  });
+
+  it("fills only blank identifiers on a pair and leaves the black filament name and brand untouched", async () => {
+    useLuminaBoxMaterialNavigation.setState({ captureRequest: null });
+    vi.mocked(materialApi.listLuminaBoxBackingMaterials).mockResolvedValue([]);
+    render(<LuminaBoxMaterialPanel />);
+    const white = within(await screen.findByRole("group", { name: "白色耗材" }));
+    const black = within(screen.getByRole("group", { name: "黑色耗材" }));
+    fireEvent.change(white.getByLabelText("品牌"), { target: { value: "First" } });
+    fireEvent.change(white.getByLabelText("材质"), { target: { value: "PETG" } });
+    fireEvent.change(black.getByLabelText("耗材名称"), { target: { value: "Graphite" } });
+    fireEvent.change(black.getByLabelText("品牌"), { target: { value: "Second" } });
+    fireEvent.click(black.getByRole("button", { name: translations.lumina_box_pair_copy.zh }));
+    expect(black.getByLabelText("材质")).toHaveValue("PETG");
+    expect(black.getByLabelText("品牌")).toHaveValue("Second");
+    expect(black.getByLabelText("耗材名称")).toHaveValue("Graphite");
+    expect(screen.getByRole("button", { name: "开始采集白色耗材" })).toBeDisabled();
+  });
+
+  it("stays in the Box flow after saving the universal profile, without a conversion jump", async () => {
+    const before = useConverterStore.getState();
+    render(<LuminaBoxMaterialPanel />);
+    fireEvent.click(await screen.findByRole("button", { name: "计算耗材数据" }));
+    fireEvent.click(await screen.findByTestId("box-material-save-universal"));
+    expect(await screen.findByText(translations.lumina_box_material_compat_saved.zh)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "使用通用档案转换" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "使用高精度档案转换" })).not.toBeInTheDocument();
+    // Still in the Box capture flow; saving must not jump to or reseat the
+    // image-conversion selection.
+    expect(screen.getByTestId("box-material-measurements")).toBeInTheDocument();
+    expect(useConverterStore.getState().selectedMaterialDirNames).toEqual(before.selectedMaterialDirNames);
+    expect(useConverterStore.getState().source_version).toBe(before.source_version);
+    expect(materialApi.generateLuminaBoxCompatArchive).toHaveBeenCalledWith(dataset.dataset_id);
+  });
+
+  it("stays in the Box flow after saving the high-precision profile, without a conversion jump", async () => {
+    const before = useConverterStore.getState();
+    render(<LuminaBoxMaterialPanel />);
+    fireEvent.click(await screen.findByRole("button", { name: "计算耗材数据" }));
+    fireEvent.click(await screen.findByRole("button", { name: "保存高精度耗材档案" }));
+    expect(await screen.findByText(translations.lumina_box_material_saved.zh)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "使用高精度档案转换" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "使用通用档案转换" })).not.toBeInTheDocument();
+    expect(screen.getByTestId("box-material-measurements")).toBeInTheDocument();
+    expect(useConverterStore.getState().selectedMaterialDirNames).toEqual(before.selectedMaterialDirNames);
+    expect(useConverterStore.getState().source_version).toBe(before.source_version);
+  });
+
+  it("ignores a late universal save after a device reading invalidates its calculation", async () => {
+    let resolve!: (value: materialApi.LuminaBoxCompatArchive) => void;
+    vi.mocked(materialApi.generateLuminaBoxCompatArchive).mockImplementationOnce(() => new Promise((done) => { resolve = done; }));
+    render(<LuminaBoxMaterialPanel />);
+    fireEvent.click(await screen.findByRole("button", { name: "连接 Lumina Box" }));
+    fireEvent.click(screen.getByRole("button", { name: "计算耗材数据" }));
+    fireEvent.click(await screen.findByTestId("box-material-save-universal"));
+    await act(async () => {
+      await receiver!({ protocol: "lumina-box", version: 2, type: "measurement", measurement_id: "changed",
+        thickness_mm: .32, mode: "reflect", reflectance_xyz: [25, 26, 27] });
+    });
+    await act(async () => resolve({ status: "ok", reused: false, material: {
+      material_name: "Old Red", directory_name: "old-red", material_file_url: null, estimated_rgb: [30, 10, 12],
+    } }));
+    expect(screen.getByText(translations.lumina_box_material_updated.zh)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "重新计算耗材数据" }));
+    await screen.findByTestId("box-material-save-universal");
+    expect(screen.queryByText(translations.lumina_box_material_compat_saved.zh)).not.toBeInTheDocument();
+  });
   it("defaults to a new profile even after restoring the previous material's selection", async () => {
     useLuminaBoxMaterialNavigation.setState({ captureRequest: null });
     localStorage.setItem(BACKED_GRADIENT_DRAFT_KEY, JSON.stringify({ datasetId: dataset.dataset_id,
@@ -252,6 +395,198 @@ describe("Lumina Box material workflow", () => {
     expect(screen.getByRole("button", { name: "保存通用耗材档案" })).toBeInTheDocument();
   });
 
+  it("returns to entered details from the save stage and back without rebuilding, recalculating, or saving", async () => {
+    const selectedBefore = { ...dataset.selected_capture_ids };
+    render(<LuminaBoxMaterialPanel />);
+    await screen.findByTestId("box-material-measurements");
+    fireEvent.click(screen.getByRole("button", { name: "计算耗材数据" }));
+    await screen.findByRole("button", { name: "保存高精度耗材档案" });
+    expect(screen.getByTestId("lumina-box-capture-step-4")).toHaveAttribute("data-state", "current");
+    const fitCalls = vi.mocked(materialApi.startLuminaBoxMaterialFit).mock.calls.length;
+    const stepButton = (step: number, name: RegExp) =>
+      within(screen.getByTestId(`lumina-box-capture-step-${step}`)).getByRole("button", { name });
+
+    // Step 1 takes the user back to the original form with its fields intact:
+    // entered name and bound backings are prefilled, not blank.
+    fireEvent.click(stepButton(1, /填写信息/));
+    const form = await screen.findByTestId("box-material-create-form");
+    await waitFor(() => expect(form).toBeVisible());
+    expect(screen.getByRole("heading", { name: translations.lumina_box_reconfigure_backing.zh })).toBeInTheDocument();
+    expect(within(form).getByLabelText("耗材名称")).toHaveValue("PETG Red");
+    expect(within(form).getByRole("combobox", { name: "白色背板" })).toHaveTextContent("KYNIX PETG White");
+    expect(within(form).getByRole("combobox", { name: "黑色背板" })).toHaveTextContent("KYNIX PETG Black");
+    expect(screen.getByTestId("lumina-box-capture-step-1")).toHaveAttribute("data-state", "current");
+    // Merely viewing the form rebuilt nothing and triggered nothing.
+    expect(materialApi.createLuminaBoxMaterialDataset).not.toHaveBeenCalled();
+    expect(vi.mocked(materialApi.startLuminaBoxMaterialFit).mock.calls.length).toBe(fitCalls);
+    expect(materialApi.saveLuminaBoxMaterialArchive).not.toHaveBeenCalled();
+    expect(materialApi.generateLuminaBoxCompatArchive).not.toHaveBeenCalled();
+    expect(dataset.selected_capture_ids).toEqual(selectedBefore);
+
+    // Editing then cancelling discards only the edits, never the readings,
+    // and the fresh result is still there to save afterwards.
+    fireEvent.change(within(form).getByLabelText("耗材名称"), { target: { value: "Discarded Edit" } });
+    fireEvent.click(within(form).getByRole("button", { name: "取消" }));
+    await waitFor(() => expect(screen.getByTestId("box-material-measurements")).toBeVisible());
+    expect(screen.getByTestId("lumina-box-progress-bar")).toHaveTextContent("14 / 14");
+    expect(materialApi.createLuminaBoxMaterialDataset).not.toHaveBeenCalled();
+    expect(screen.getByRole("button", { name: "保存高精度耗材档案" })).toBeInTheDocument();
+
+    // Step 2 likewise returns to the readings without side effects.
+    fireEvent.click(stepButton(1, /填写信息/));
+    await waitFor(() => expect(screen.getByTestId("box-material-create-form")).toBeVisible());
+    fireEvent.click(within(screen.getByTestId("lumina-box-capture-step-2")).getByRole("button", { name: /采集读数/ }));
+    await waitFor(() => expect(screen.getByTestId("box-material-measurements")).toBeVisible());
+    expect(screen.getByTestId("lumina-box-progress-bar")).toHaveTextContent("14 / 14");
+    expect(materialApi.createLuminaBoxMaterialDataset).not.toHaveBeenCalled();
+    expect(vi.mocked(materialApi.startLuminaBoxMaterialFit).mock.calls.length).toBe(fitCalls);
+    expect(materialApi.saveLuminaBoxMaterialArchive).not.toHaveBeenCalled();
+    expect(dataset.selected_capture_ids).toEqual(selectedBefore);
+  });
+
+  it("jumps from entered details straight to the save area and back, keeping unconfirmed edits", async () => {
+    const targets = mockScrollIntoView();
+    const selectedBefore = { ...dataset.selected_capture_ids };
+    render(<LuminaBoxMaterialPanel />);
+    await screen.findByTestId("box-material-measurements");
+    fireEvent.click(screen.getByRole("button", { name: "计算耗材数据" }));
+    await screen.findByRole("button", { name: "保存高精度耗材档案" });
+    const fitCalls = vi.mocked(materialApi.startLuminaBoxMaterialFit).mock.calls.length;
+    const stepButton = (step: number, name: RegExp) =>
+      within(screen.getByTestId(`lumina-box-capture-step-${step}`)).getByRole("button", { name });
+
+    fireEvent.click(stepButton(1, /填写信息/));
+    const form = await screen.findByTestId("box-material-create-form");
+    await waitFor(() => expect(form).toBeVisible());
+    fireEvent.change(within(form).getByLabelText("耗材名称"), { target: { value: "Edited Name" } });
+    targets.length = 0;
+
+    // Straight from step 1 to step 4: after rendering, the save area is
+    // scrolled into view without calculating or saving anything.
+    fireEvent.click(stepButton(4, /保存档案/));
+    await waitFor(() => expect(screen.getByTestId("box-material-measurements")).toBeVisible());
+    await waitFor(() => expect(targets).toContain("box-material-result"));
+    expect(screen.getByTestId("lumina-box-capture-step-4")).toHaveAttribute("data-state", "current");
+    expect(materialApi.createLuminaBoxMaterialDataset).not.toHaveBeenCalled();
+    expect(vi.mocked(materialApi.startLuminaBoxMaterialFit).mock.calls.length).toBe(fitCalls);
+    expect(materialApi.saveLuminaBoxMaterialArchive).not.toHaveBeenCalled();
+    expect(materialApi.generateLuminaBoxCompatArchive).not.toHaveBeenCalled();
+    expect(dataset.selected_capture_ids).toEqual(selectedBefore);
+    expect(screen.getByRole("button", { name: "保存高精度耗材档案" })).toBeInTheDocument();
+
+    // Returning to step 1 restores the unconfirmed edit instead of resetting it.
+    fireEvent.click(stepButton(1, /填写信息/));
+    await waitFor(() => expect(screen.getByTestId("box-material-create-form")).toBeVisible());
+    expect(within(screen.getByTestId("box-material-create-form")).getByLabelText("耗材名称")).toHaveValue("Edited Name");
+
+    // Back to step 4, then the explicit edit entry re-prefills the captured
+    // info (cancel semantics), discarding the unconfirmed edit.
+    fireEvent.click(stepButton(4, /保存档案/));
+    await waitFor(() => expect(screen.getByTestId("box-material-measurements")).toBeVisible());
+    fireEvent.click(screen.getByRole("button", { name: translations.lumina_box_reconfigure_backing.zh }));
+    await waitFor(() => expect(screen.getByTestId("box-material-create-form")).toBeVisible());
+    expect(within(screen.getByTestId("box-material-create-form")).getByLabelText("耗材名称")).toHaveValue("PETG Red");
+  });
+
+  it("jumps from entered details to the calculate area without calculating, and scrolls between areas on the capture page", async () => {
+    const targets = mockScrollIntoView();
+    render(<LuminaBoxMaterialPanel />);
+    await screen.findByTestId("box-material-measurements");
+    const stepButton = (step: number, name: RegExp) =>
+      within(screen.getByTestId(`lumina-box-capture-step-${step}`)).getByRole("button", { name });
+
+    // Complete readings but nothing calculated yet: step 3 is the current stage.
+    fireEvent.click(stepButton(1, /填写信息/));
+    const form = await screen.findByTestId("box-material-create-form");
+    await waitFor(() => expect(form).toBeVisible());
+    fireEvent.change(within(form).getByLabelText("耗材名称"), { target: { value: "Edited Name" } });
+    targets.length = 0;
+    fireEvent.click(stepButton(3, /计算数据/));
+    await waitFor(() => expect(screen.getByTestId("box-material-measurements")).toBeVisible());
+    await waitFor(() => expect(targets).toContain("box-material-calculate"));
+    expect(screen.getByTestId("lumina-box-capture-step-3")).toHaveAttribute("data-state", "current");
+    expect(materialApi.startLuminaBoxMaterialFit).not.toHaveBeenCalled();
+    expect(materialApi.createLuminaBoxMaterialDataset).not.toHaveBeenCalled();
+
+    // The unconfirmed edit survives the step round trip.
+    fireEvent.click(stepButton(1, /填写信息/));
+    await waitFor(() => expect(screen.getByTestId("box-material-create-form")).toBeVisible());
+    expect(within(screen.getByTestId("box-material-create-form")).getByLabelText("耗材名称")).toHaveValue("Edited Name");
+    fireEvent.click(within(screen.getByTestId("box-material-create-form")).getByRole("button", { name: "取消" }));
+    await waitFor(() => expect(screen.getByTestId("box-material-measurements")).toBeVisible());
+
+    // Calculate for real, then move between areas directly on the capture page.
+    fireEvent.click(screen.getByRole("button", { name: "计算耗材数据" }));
+    await screen.findByRole("button", { name: "保存高精度耗材档案" });
+    targets.length = 0;
+    fireEvent.click(stepButton(3, /计算数据/));
+    await waitFor(() => expect(targets).toContain("box-material-calculate"));
+    targets.length = 0;
+    fireEvent.click(stepButton(2, /采集读数/));
+    await waitFor(() => expect(targets).toContain("box-material-measurements"));
+    // Direct area jumps never recalculate or save on their own.
+    expect(vi.mocked(materialApi.startLuminaBoxMaterialFit).mock.calls.length).toBe(1);
+    expect(materialApi.saveLuminaBoxMaterialArchive).not.toHaveBeenCalled();
+    expect(materialApi.generateLuminaBoxCompatArchive).not.toHaveBeenCalled();
+  });
+
+  it("edits name, brand, and material type from step 1 while keeping the bound backings", async () => {
+    dataset = { ...dataset, brand: "KYNIX", material_type: "PETG" };
+    vi.mocked(materialApi.createLuminaBoxMaterialDataset).mockResolvedValue(dataset);
+    render(<LuminaBoxMaterialPanel />);
+    await screen.findByTestId("box-material-measurements");
+    fireEvent.click(within(screen.getByTestId("lumina-box-capture-step-1")).getByRole("button", { name: /填写信息/ }));
+    const form = await screen.findByTestId("box-material-create-form");
+    await waitFor(() => expect(form).toBeVisible());
+    // Every originally entered field is prefilled, not only the backings.
+    expect(within(form).getByLabelText("耗材名称")).toHaveValue("PETG Red");
+    expect(within(form).getByLabelText("品牌")).toHaveValue("KYNIX");
+    expect(within(form).getByRole("combobox", { name: "材质" })).toHaveTextContent("PETG");
+    expect(within(form).getByRole("combobox", { name: "白色背板" })).toHaveTextContent("KYNIX PETG White");
+    expect(within(form).getByRole("combobox", { name: "黑色背板" })).toHaveTextContent("KYNIX PETG Black");
+    fireEvent.change(within(form).getByLabelText("耗材名称"), { target: { value: "PETG Blue" } });
+    fireEvent.change(within(form).getByLabelText("品牌"), { target: { value: "NewBrand" } });
+    fireEvent.click(within(form).getByRole("combobox", { name: "材质" }));
+    fireEvent.click(screen.getByRole("option", { name: "PLA" }));
+    fireEvent.click(within(form).getByRole("button", { name: "开始采集" }));
+    await waitFor(() => expect(materialApi.createLuminaBoxMaterialDataset).toHaveBeenCalledWith({
+      name: "PETG Blue", brand: "NewBrand", material_type: "PLA",
+      white_backing_id: "white-1", black_backing_id: "black-1",
+    }));
+  });
+
+  it("keeps unreached steps non-clickable and locks going back while a manual reading is unsaved", async () => {
+    const partial = singleMaterial();
+    delete partial.selected_capture_ids["R:K:0.16"];
+    dataset = partial;
+    render(<LuminaBoxMaterialPanel />);
+    await screen.findByTestId("box-material-measurements");
+    // Steps 3 and 4 have not been reached: no buttons to bypass prerequisites.
+    expect(within(screen.getByTestId("lumina-box-capture-step-3")).queryByRole("button")).not.toBeInTheDocument();
+    expect(within(screen.getByTestId("lumina-box-capture-step-4")).queryByRole("button")).not.toBeInTheDocument();
+    const backToInfo = () => within(screen.getByTestId("lumina-box-capture-step-1")).getByRole("button", { name: /填写信息/ });
+    expect(backToInfo()).not.toBeDisabled();
+    fireEvent.click(screen.getByRole("button", { name: "手动输入" }));
+    fireEvent.change(screen.getByLabelText("X"), { target: { value: "12" } });
+    expect(backToInfo()).toBeDisabled();
+    expect(screen.getByRole("button", { name: translations.lumina_box_reconfigure_backing.zh })).toBeDisabled();
+    fireEvent.click(screen.getByRole("button", { name: translations.lumina_box_material_cancel_entry.zh }));
+    expect(backToInfo()).not.toBeDisabled();
+  });
+
+  it("keeps the edited-details submit blocked until required fields are valid again", async () => {
+    render(<LuminaBoxMaterialPanel />);
+    await screen.findByTestId("box-material-measurements");
+    fireEvent.click(screen.getByRole("button", { name: translations.lumina_box_reconfigure_backing.zh }));
+    const form = await screen.findByTestId("box-material-create-form");
+    await waitFor(() => expect(form).toBeVisible());
+    expect(within(form).getByLabelText("耗材名称")).toHaveValue("PETG Red");
+    expect(within(form).getByRole("button", { name: "开始采集" })).not.toBeDisabled();
+    fireEvent.change(within(form).getByLabelText("耗材名称"), { target: { value: "" } });
+    expect(within(form).getByRole("button", { name: "开始采集" })).toBeDisabled();
+    expect(materialApi.createLuminaBoxMaterialDataset).not.toHaveBeenCalled();
+  });
+
   it("shows step two while readings are still missing", async () => {
     const partial = singleMaterial();
     delete partial.selected_capture_ids["R:K:0.16"];
@@ -262,6 +597,24 @@ describe("Lumina Box material workflow", () => {
     expect(screen.getByTestId("lumina-box-capture-step-1")).toHaveAttribute("data-state", "completed");
     expect(screen.getByTestId("lumina-box-capture-step-3")).toHaveAttribute("data-state", "upcoming");
     expect(screen.getByTestId("box-material-remaining-hint")).toBeInTheDocument();
+  });
+
+  it("allows an explicit device change only after pending readings have been handled", async () => {
+    render(<LuminaBoxMaterialPanel />);
+    await screen.findByTestId("box-material-measurements");
+    const serial = useLuminaBoxBackedGradientSerialStore;
+    const previous = serial.getState().captureId;
+    act(() => serial.setState({ issue: "wrong_device", pendingCount: 1 }));
+    const change = screen.getByRole("button", { name: translations.lumina_box_serial_new_batch.zh });
+    expect(change).toBeDisabled();
+    expect(serial.getState().captureId).toBe(previous);
+    act(() => serial.setState({ pendingCount: 0 }));
+    fireEvent.click(change);
+    expect(serial.getState().captureId).not.toBe(previous);
+    expect(serial.getState().connect).toHaveBeenCalledOnce();
+    expect(JSON.parse(localStorage.getItem(BACKED_GRADIENT_JOURNAL_KEY)!).scope).toMatchObject({
+      datasetId: dataset.dataset_id, captureId: serial.getState().captureId,
+    });
   });
 
   it.each(["connection_failed", "connection_lost", "operation_timeout", "wrong_device", "device_not_functioning"] as const)(
@@ -282,6 +635,35 @@ describe("Lumina Box material workflow", () => {
       expect(screen.queryByTestId("lumina-box-connection-diagnostics")).not.toBeInTheDocument();
     },
   );
+
+  it("explains a missing response in plain terms without blaming firmware, keeping diagnostics", async () => {
+    render(<LuminaBoxMaterialPanel />);
+    await screen.findByTestId("box-material-measurements");
+    const lastError = "Native serial failure: handshake_timeout";
+    const trace = [{ at: 100, event: "open_failed", detail: lastError }];
+    act(() => useLuminaBoxBackedGradientSerialStore.setState({ issue: "no_response", lastError, trace }));
+    const message = translations.lumina_box_serial_no_response.zh;
+    expect(screen.getByText(message)).toBeInTheDocument();
+    for (const internal of ["原生", "双向", "v3", "固件", "串口已打开"]) expect(message).not.toContain(internal);
+    for (const internal of ["native", "two-way", "v3", "firmware"]) {
+      expect(translations.lumina_box_serial_no_response.en.toLowerCase()).not.toContain(internal);
+    }
+    // Diagnostic detail is preserved alongside the plain wording.
+    expect(screen.getByTestId("lumina-box-connection-diagnostics")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: translations.lumina_box_serial_diagnostics_view.zh }));
+    const diagnostics = JSON.parse((screen.getByTestId("lumina-box-diagnostics-text") as HTMLTextAreaElement).value);
+    expect(diagnostics).toEqual(expect.objectContaining({ issue: "no_response", lastError, trace }));
+  });
+
+  it("shows a plain connecting label while the connection is being established", async () => {
+    render(<LuminaBoxMaterialPanel />);
+    await screen.findByTestId("box-material-measurements");
+    act(() => useLuminaBoxBackedGradientSerialStore.setState({ status: "handshaking" }));
+    const label = translations.lumina_box_serial_handshaking.zh;
+    expect(screen.getByText(label)).toBeInTheDocument();
+    expect(label).not.toContain("串口已打开");
+    expect(translations.lumina_box_serial_handshaking.en.toLowerCase()).not.toContain("port open");
+  });
 
   it.each([null, "invalid_measurement", "storage_unavailable"] as const)(
     "keeps connection diagnostics hidden without a connection error: %s", async (issue) => {
@@ -316,8 +698,8 @@ describe("Lumina Box material workflow", () => {
     fireEvent.click(screen.getByRole("button", { name: "保存读数" }));
     const originalScope = useLuminaBoxBackedGradientSerialStore.getState().captureId;
     const originalRequest = vi.mocked(captureApi.saveBackedGradientCapture).mock.calls[0][1];
-    expect(screen.getByRole("button", { name: "放弃待读数…" })).toBeDisabled();
-    fireEvent.click(screen.getByRole("button", { name: "放弃待读数…" }));
+    expect(screen.getByText(translations.lumina_box_material_saving.zh)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "放弃待读数…" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "确认放弃待读数" })).not.toBeInTheDocument();
     expect(useLuminaBoxBackedGradientSerialStore.getState().captureId).toBe(originalScope);
     await act(async () => { rejectSave(new Error("offline")); });
@@ -518,7 +900,8 @@ describe("Lumina Box material workflow", () => {
     localStorage.setItem(BACKED_GRADIENT_DRAFT_KEY, JSON.stringify({ datasetId: dataset.dataset_id,
       target: { material_symbol: "R", backing: "W", sample_role: "coated" }, manualThickness: "0.08",
       manualXYZ: ["", "", ""], sampleName: "", notes: "" }));
-    render(<LuminaBoxMaterialPanel />);
+    render(<LuminaBoxWorkspace />);
+    fireEvent.click(screen.getByTestId("lumina-box-home-material"));
     await screen.findByTestId("box-material-create-form");
     const placeholder = translations.lumina_box_backing_select.zh;
     const white = screen.getByRole("combobox", { name: "白色背板" });
@@ -543,7 +926,8 @@ describe("Lumina Box material workflow", () => {
       name: "Blank Backings", white_backing_id: whiteBacking.material_id, black_backing_id: blackBacking.material_id }));
 
     // Starting another new material clears the selections again.
-    fireEvent.click(within(screen.getByTestId("box-material-toolbar")).getByRole("button", { name: "新建耗材档案" }));
+    fireEvent.click(screen.getByTestId("lumina-box-back-home"));
+    fireEvent.click(await screen.findByTestId("lumina-box-home-material"));
     const form = await screen.findByTestId("box-material-create-form");
     await waitFor(() => expect(form).toBeVisible());
     expect(within(form).getByLabelText("耗材名称")).toHaveValue("");
@@ -644,6 +1028,39 @@ describe("Lumina Box material workflow", () => {
     expect(materialApi.createLuminaBoxBackingMaterialDataset).not.toHaveBeenCalled();
   });
 
+  it("shows the brand captured for each backing, even with different brands and a renamed library entry", async () => {
+    dataset.workflow = { kind: "material", material_symbol: "R", reference_id: reference.reference_id,
+      backing_reference: { ...reference, brand: "Legacy" },
+      backing_materials: {
+        W: { ...whiteBacking, name: "PLA白色", brand: "Aster" },
+        K: { ...blackBacking, name: "Birch PLA黑色", brand: "Birch" },
+      } };
+    vi.mocked(materialApi.listLuminaBoxBackingMaterials).mockResolvedValue([{ ...whiteBacking, brand: "Updated" }, blackBacking]);
+    render(<LuminaBoxMaterialPanel />);
+    expect(await screen.findByTestId("box-material-backing-W")).toHaveTextContent("Aster PLA白色");
+    expect(screen.getByTestId("box-material-backing-K")).toHaveTextContent("Birch PLA黑色");
+    expect(screen.getByTestId("box-material-bound-backings")).not.toHaveTextContent(/Birch Birch|Legacy|Updated/);
+    await waitFor(() => expect(within(screen.getByTestId("box-material-capture")).getByText(/测量时请将外观面朝上/)).toBeVisible());
+    expect(screen.queryByText(/贴热床/)).not.toBeInTheDocument();
+  });
+
+  it("uses the shared brand of a legacy pair and never borrows a brand from a same-name material", async () => {
+    vi.mocked(materialApi.listLuminaBoxBackingReferences).mockResolvedValue([{ ...reference, brand: "Shared" }]);
+    const view = render(<LuminaBoxMaterialPanel />);
+    expect(await screen.findByTestId("box-material-backing-W")).toHaveTextContent("Shared KYNIX PETG White");
+    expect(screen.getByTestId("box-material-backing-K")).toHaveTextContent("Shared KYNIX PETG Black");
+    view.unmount();
+    useLuminaBoxMaterialNavigation.setState({ captureRequest: { datasetId: dataset.dataset_id, materialSymbol: "R" } });
+    dataset.workflow = { kind: "material", material_symbol: "R", reference_id: reference.reference_id,
+      backing_materials: { W: whiteBacking, K: blackBacking } };
+    vi.mocked(materialApi.listLuminaBoxBackingMaterials).mockResolvedValue([
+      { ...whiteBacking, material_id: "different", brand: "Unrelated" }, { ...blackBacking, brand: "KYNIX" },
+    ]);
+    render(<LuminaBoxMaterialPanel />);
+    expect(await screen.findByTestId("box-material-backing-W")).toHaveTextContent("品牌未记录");
+    expect(screen.getByTestId("box-material-bound-backings")).not.toHaveTextContent(/Shared|Unrelated|KYNIX KYNIX/);
+  });
+
   it("prefills the bound backings when reconfiguring a saved material, and permits cross-brand combinations", async () => {
     const alternative = { ...reference, reference_id: "reference-2", source_dataset_id: "other-backings", name: "Other PETG",
       white_name: "Brand B White", black_name: "Brand C Black" };
@@ -658,7 +1075,7 @@ describe("Lumina Box material workflow", () => {
     await screen.findByTestId("box-material-measurements");
     expect(screen.getByTestId("box-material-bound-backings")).toHaveTextContent("KYNIX PETG White");
     expect(screen.getByTestId("box-material-bound-backings")).not.toHaveTextContent("Brand B White");
-    fireEvent.click(screen.getByRole("button", { name: "放弃本次采集，返回耗材设置" }));
+    fireEvent.click(screen.getByRole("button", { name: translations.lumina_box_reconfigure_backing.zh }));
     fireEvent.change(screen.getByLabelText("耗材名称"), { target: { value: "Orange" } });
     expect(screen.getByRole("combobox", { name: "白色背板" })).toHaveTextContent("KYNIX PETG White");
     expect(screen.getByRole("combobox", { name: "黑色背板" })).toHaveTextContent("KYNIX PETG Black");
@@ -679,7 +1096,7 @@ describe("Lumina Box material workflow", () => {
     // Resuming the old capture keeps its bound backings untouched.
     expect(screen.getByTestId("box-material-bound-backings")).toHaveTextContent("KYNIX PETG White");
     expect(screen.getByTestId("box-material-bound-backings")).toHaveTextContent("KYNIX PETG Black");
-    fireEvent.click(screen.getByRole("button", { name: "放弃本次采集，返回耗材设置" }));
+    fireEvent.click(screen.getByRole("button", { name: translations.lumina_box_reconfigure_backing.zh }));
     expect(screen.getByLabelText("耗材名称")).toHaveValue("PETG Red");
     expect(screen.getByRole("combobox", { name: "白色背板" })).toHaveTextContent("KYNIX PETG White");
     expect(screen.getByRole("combobox", { name: "黑色背板" })).toHaveTextContent("KYNIX PETG Black");
@@ -705,7 +1122,7 @@ describe("Lumina Box material workflow", () => {
     render(<LuminaBoxMaterialPanel />);
     await screen.findByRole("button", { name: "保存高精度耗材档案" });
     await waitFor(() => expect(materialApi.listLuminaBoxBackingReferences).toHaveBeenCalledTimes(2));
-    fireEvent.click(screen.getByRole("button", { name: "放弃本次采集，返回耗材设置" }));
+    fireEvent.click(screen.getByRole("button", { name: translations.lumina_box_reconfigure_backing.zh }));
     await act(async () => { finishRefresh([whiteBacking, blackBacking]); });
     fireEvent.change(screen.getByLabelText("耗材名称"), { target: { value: "Purple" } });
     chooseBackings();
@@ -725,7 +1142,7 @@ describe("Lumina Box material workflow", () => {
     ]);
     render(<LuminaBoxMaterialPanel />);
     await screen.findByTestId("box-material-measurements");
-    fireEvent.click(screen.getByRole("button", { name: "放弃本次采集，返回耗材设置" }));
+    fireEvent.click(screen.getByRole("button", { name: translations.lumina_box_reconfigure_backing.zh }));
     fireEvent.click(screen.getByRole("combobox", { name: "白色背板" }));
     expect(screen.getByRole("option", { name: /White.*Brand A.*PLA/ })).toBeInTheDocument();
     expect(screen.getByRole("option", { name: /White.*Brand B.*PETG/ })).toBeInTheDocument();
@@ -843,7 +1260,7 @@ describe("Lumina Box material workflow", () => {
     await screen.findByTestId("box-material-measurements");
     expect(screen.queryByText(/更多|备份|导入|导出/)).not.toBeInTheDocument();
     expect(container.querySelector("input[type=file]")).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "放弃本次采集，返回耗材设置" }));
+    fireEvent.click(screen.getByRole("button", { name: translations.lumina_box_reconfigure_backing.zh }));
     expect(screen.queryByText(/更多|备份|导入|导出/)).not.toBeInTheDocument();
     expect(container.querySelector("input[type=file]")).toBeNull();
     expect(screen.getByRole("combobox", { name: "白色背板" })).toBeInTheDocument();
@@ -941,7 +1358,7 @@ describe("Lumina Box material workflow", () => {
   it("locks leaving the capture for settings while manual input is unsaved, then allows it after cancelling entry", async () => {
     render(<LuminaBoxMaterialPanel />);
     await screen.findByTestId("box-material-measurements");
-    const reconfigure = screen.getByRole("button", { name: "放弃本次采集，返回耗材设置" });
+    const reconfigure = screen.getByRole("button", { name: translations.lumina_box_reconfigure_backing.zh });
     expect(reconfigure).not.toBeDisabled();
 
     fireEvent.click(screen.getByRole("button", { name: "手动输入" }));
@@ -960,7 +1377,8 @@ describe("Lumina Box material workflow", () => {
     vi.mocked(materialApi.listLuminaBoxBackingMaterials).mockResolvedValue([whiteBacking, otherWhite, blackBacking, otherBlack]);
     vi.mocked(materialApi.createLuminaBoxMaterialDataset).mockResolvedValue(dataset);
     useLuminaBoxMaterialNavigation.setState({ captureRequest: null });
-    render(<LuminaBoxMaterialPanel />);
+    render(<LuminaBoxWorkspace />);
+    fireEvent.click(screen.getByTestId("lumina-box-home-material"));
     await screen.findByTestId("box-material-create-form");
     fireEvent.click(screen.getByRole("combobox", { name: "白色背板" }));
     fireEvent.click(screen.getByRole("option", { name: "Brand B White" }));
@@ -970,7 +1388,8 @@ describe("Lumina Box material workflow", () => {
     fireEvent.click(screen.getByRole("button", { name: "开始采集" }));
     await screen.findByTestId("box-material-measurements");
 
-    fireEvent.click(within(screen.getByTestId("box-material-toolbar")).getByRole("button", { name: "新建耗材档案" }));
+    fireEvent.click(screen.getByTestId("lumina-box-back-home"));
+    fireEvent.click(await screen.findByTestId("lumina-box-home-material"));
     const form = await screen.findByTestId("box-material-create-form");
     await waitFor(() => expect(form).toBeVisible());
     expect(within(form).getByLabelText("耗材名称")).toHaveValue("");
@@ -998,7 +1417,8 @@ describe("Lumina Box material workflow", () => {
     await screen.findByTestId("box-material-measurements");
     expect(screen.getByTestId("box-material-swatch-R:W:0.16")).toHaveStyle({ backgroundColor: "rgb(188, 188, 188)" });
     expect(screen.queryByTestId("box-material-swatch-R:W:0.08")).not.toBeInTheDocument();
-    expect(screen.getByTestId("box-material-remaining-hint")).toHaveTextContent("还剩 2 个样片未测 · 下一个：白底 · 0.08 mm");
+    expect(screen.getByTestId("box-material-cell-R:W:0.08")).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByTestId("box-material-remaining-hint")).toHaveTextContent("还剩 2 个样片未测 · 下一个：黑底 · 0.16 mm");
     expect(screen.getByRole("button", { name: "计算耗材数据" })).toBeDisabled();
 
     fireEvent.click(screen.getByTestId("box-material-cell-R:W:0.16"));
@@ -1163,10 +1583,15 @@ describe("Lumina Box material workflow", () => {
     expect(screen.queryByTestId("lumina-box-capture-steps")).not.toBeInTheDocument();
   });
 
-  it("opens a blank new-material form from a loaded material and cancel keeps the old capture", async () => {
+  it("offers another material after saving and cancel keeps the completed capture", async () => {
     render(<LuminaBoxMaterialPanel />);
     await screen.findByTestId("box-material-measurements");
-    fireEvent.click(within(screen.getByTestId("box-material-toolbar")).getByRole("button", { name: "新建耗材档案" }));
+    expect(screen.queryByRole("button", { name: "新建耗材档案" })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "计算耗材数据" }));
+    const save = await screen.findByTestId("box-material-save-high-precision");
+    expect(screen.queryByRole("button", { name: "采集下一种耗材" })).not.toBeInTheDocument();
+    fireEvent.click(save);
+    fireEvent.click(await screen.findByRole("button", { name: "采集下一种耗材" }));
     const form = await screen.findByTestId("box-material-create-form");
     expect(form).toBeVisible();
     expect(within(form).getByLabelText("耗材名称")).toHaveValue("");
@@ -1175,7 +1600,7 @@ describe("Lumina Box material workflow", () => {
     expect(materialApi.createLuminaBoxMaterialDataset).not.toHaveBeenCalled();
     fireEvent.click(within(form).getByRole("button", { name: "取消" }));
     await waitFor(() => expect(screen.getByTestId("box-material-measurements")).toBeVisible());
-    expect(screen.getByRole("heading", { name: "PETG Red" })).toBeInTheDocument();
+    expect(within(screen.getByTestId("box-material-toolbar")).getByRole("heading", { name: "PETG Red" })).toBeInTheDocument();
   });
 
   it("opens a new backing form from a loaded backing dataset and cancel keeps the old capture", async () => {

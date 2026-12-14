@@ -72,16 +72,16 @@ export function useLuminaBoxMaterialFit(
 
   const complete = run?.status === "complete";
   useEffect(() => {
-    if (!fitId || !complete) return;
+    if (!run || run.status !== "complete") return;
     let active = true;
     const revision = operationRevision.current;
-    void loadLuminaBoxMaterialFitResult(fitId).then((loaded) => {
+    void loadLuminaBoxMaterialFitResult(run.fit_id).then((loaded) => {
       if (active && operationRevision.current === revision) setResult(loaded);
     }).catch((cause: unknown) => {
       if (active && operationRevision.current === revision) setError(tRef.current(backedGradientErrorKey(cause, "lumina_box_material_load_failed")));
     });
     return () => { active = false; };
-  }, [fitId, complete]);
+  }, [run]);
 
   const start = async () => {
     if (!datasetId || busy || running) return;

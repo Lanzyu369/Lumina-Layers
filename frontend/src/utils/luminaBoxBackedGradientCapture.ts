@@ -179,13 +179,13 @@ export function isBackedGradientExport(value: unknown): value is BackedGradientE
     && isObject(value.dataset) && typeof value.dataset.dataset_id === "string" && Array.isArray(value.dataset.captures);
 }
 
-export const columnTarget = (symbol: BackedGradientSymbol, backing: "W" | "K", reference: boolean): BackedGradientTarget => ({
+const columnTarget = (symbol: BackedGradientSymbol, backing: "W" | "K", reference: boolean): BackedGradientTarget => ({
   material_symbol: reference ? (backing === "W" ? "K" : "W") : symbol,
   backing, sample_role: "coated",
 });
 
 /** Return the ordered slots required for the active material or backing workflow. */
-export function requiredSlots(dataset: BackedGradientDataset | null, symbol: BackedGradientSymbol, reference: boolean): { slot: string; target: BackedGradientTarget; thickness: number }[] {
+function requiredSlots(dataset: BackedGradientDataset | null, symbol: BackedGradientSymbol, reference: boolean): { slot: string; target: BackedGradientTarget; thickness: number }[] {
   const workflow = (dataset as LuminaBoxMaterialDataset | null)?.workflow;
   if (workflow?.kind === "backing_material") {
     const role = workflow.material_symbol;

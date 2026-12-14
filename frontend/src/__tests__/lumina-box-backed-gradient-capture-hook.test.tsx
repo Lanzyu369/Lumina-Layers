@@ -6,7 +6,7 @@ import { useLuminaBoxBackedGradient } from "../hooks/useLuminaBoxBackedGradient"
 import type { LuminaBoxMaterialDataset } from "../api/luminaBoxMaterials";
 import { useLuminaBoxBackedGradientSerialStore } from "../stores/luminaBoxBackedGradientSerialStore";
 import { useSettingsStore, DEFAULT_SETTINGS } from "../stores/settingsStore";
-import { BACKED_GRADIENT_MAX_IMPORT_BYTES, BACKED_GRADIENT_DRAFT_KEY } from "../utils/luminaBoxBackedGradientCapture";
+import { BACKED_GRADIENT_MAX_IMPORT_BYTES, BACKED_GRADIENT_DRAFT_KEY, BACKED_GRADIENT_JOURNAL_KEY } from "../utils/luminaBoxBackedGradientCapture";
 import { appendGradientCapture, gradientDataset } from "./fixtures/backedGradient";
 import wire from "./fixtures/lumina-box-seven-thickness-v3.jsonl?raw";
 
@@ -390,6 +390,29 @@ describe("backed-gradient user input protection", () => {
     expect(vi.mocked(api.saveBackedGradientCapture).mock.calls[1]).toEqual(request);
     expect(hook.result.current.draft.manualXYZ).toEqual(["", "", ""]);
     expect(hook.result.current.pending).toEqual([]);
+  });
+
+  it("leaves a failed post-commit receipt pending and retries the original body", async () => {
+    const hook = await ready();
+    act(() => hook.result.current.connect());
+    const parsed = parseLuminaBoxFrame(wire.trim().split("\n")[1]);
+    if (parsed.kind !== "delivery") throw new Error("Missing fixture");
+    const originalSet = localStorage.setItem.bind(localStorage);
+    const storage = vi.spyOn(localStorage, "setItem").mockImplementation((key, value) => {
+      if (key === BACKED_GRADIENT_JOURNAL_KEY && value.includes('"outcome":"saved"')) throw new Error("storage full");
+      originalSet(key, value);
+    });
+    await act(async () => { expect(await receiver!(parsed.measurement)).toBe("storage_unavailable"); });
+    expect(hook.result.current.pending).toHaveLength(1);
+    expect(hook.result.current.storageAvailable).toBe(false);
+    expect(storage.mock.calls.filter(([key]) => key === BACKED_GRADIENT_JOURNAL_KEY)).toHaveLength(2);
+    storage.mockRestore();
+    await act(async () => { await hook.result.current.retry(hook.result.current.pending[0].key); });
+    const requests = vi.mocked(api.saveBackedGradientCapture).mock.calls;
+    expect(requests).toHaveLength(2);
+    expect(requests[1]).toEqual(requests[0]);
+    expect(hook.result.current.pending).toHaveLength(0);
+    expect(hook.result.current.storageAvailable).toBe(true);
   });
 
   it("uses actual device thickness after choosing a different table cell", async () => {

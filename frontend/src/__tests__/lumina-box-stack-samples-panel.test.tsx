@@ -106,6 +106,55 @@ afterEach(() => {
 });
 
 describe("printed stack sample capture", () => {
+  it("starts a fresh stack batch on an explicit device change and keeps the recipe", async () => {
+    await ready("CCMMM");
+    act(() => useLuminaBoxStackSerialStore.setState({ status: "disconnected", mode: "unknown", issue: "wrong_device" }));
+    fireEvent.click(screen.getByRole("button", { name: "新建批次并连接" }));
+    expect(connect).toHaveBeenCalledTimes(2);
+    expect(await deliver(frame("new-box-1"))).toBe("applied");
+    const request = vi.mocked(saveLuminaBoxStackSample).mock.calls[0][0];
+    expect(request.capture_id).not.toBe("stack-session-1");
+    expect(request.recipe_top_to_bottom).toBe("CCMMM");
+  });
+
+  it("inserts and replaces layers at the caret and undoes clearing without touching metadata", async () => {
+    render(<LuminaBoxStackSamplesPanel />);
+    const recipe = screen.getByTestId("lumina-box-stack-recipe") as HTMLInputElement;
+    const name = screen.getByTestId("lumina-box-stack-name");
+    fireEvent.change(name, { target: { value: "Sample A" } });
+    fireEvent.change(recipe, { target: { value: "RGK" } });
+    recipe.setSelectionRange(1, 2);
+    fireEvent.click(screen.getByRole("button", { name: "B 蓝" }));
+    expect(recipe).toHaveValue("RBK");
+    expect(recipe).toHaveFocus();
+    expect(recipe.selectionStart).toBe(2);
+    fireEvent.click(screen.getByRole("button", { name: "Y 黄" }));
+    expect(recipe).toHaveValue("RBYK");
+    fireEvent.click(screen.getByRole("button", { name: "退格" }));
+    expect(recipe).toHaveValue("RBK");
+    fireEvent.click(screen.getByRole("button", { name: "清空配方" }));
+    expect(recipe).toHaveValue("");
+    expect(screen.getByTestId("lumina-box-stack-connect")).toBeDisabled();
+    fireEvent.click(screen.getByRole("button", { name: "撤销" }));
+    expect(recipe).toHaveValue("RBK");
+    expect(name).toHaveValue("Sample A");
+    await waitFor(() => expect(screen.getByTestId("lumina-box-stack-refresh")).not.toBeDisabled());
+  });
+
+  it("shows the invalid character or excess length without truncating the pasted recipe", async () => {
+    render(<LuminaBoxStackSamplesPanel />);
+    const recipe = screen.getByTestId("lumina-box-stack-recipe");
+    fireEvent.change(recipe, { target: { value: "w b q" } });
+    expect(screen.getByTestId("lumina-box-stack-recipe-validation")).toHaveTextContent("第 3 位的“Q”");
+    fireEvent.change(recipe, { target: { value: "R".repeat(36) } });
+    expect(recipe).toHaveValue("R".repeat(36));
+    expect(screen.getByTestId("lumina-box-stack-recipe-validation")).toHaveTextContent("多余的 1 层");
+    expect(screen.getByTestId("lumina-box-stack-connect")).toBeDisabled();
+    fireEvent.click(screen.getByRole("button", { name: "退格" }));
+    expect(screen.getByTestId("lumina-box-stack-connect")).not.toBeDisabled();
+    await waitFor(() => expect(screen.getByTestId("lumina-box-stack-refresh")).not.toBeDisabled());
+  });
+
   it("shows the top-to-bottom 3 mm geometry and validates all supported letters", async () => {
     render(<LuminaBoxStackSamplesPanel />);
     expect(screen.getByTestId("lumina-box-stack-connect")).toBeDisabled();
@@ -282,6 +331,57 @@ describe("printed stack sample capture", () => {
 });
 
 describe("saved stack records", () => {
+  it("searches the saved list, reuses only a recipe, and cancels record deletion with Escape", async () => {
+    const first = recordFor({ recipe_top_to_bottom: "CCMMM", sample_name: "Cerulean", material_batch: "A103",
+      capture_id: "old", measurement: frame("older") });
+    const second = recordFor({ recipe_top_to_bottom: "RYBWYY", sample_name: "Coral", material_batch: "B010",
+      capture_id: "old", measurement: frame("newer") });
+    vi.mocked(listLuminaBoxStackSamples).mockResolvedValue([second, first]);
+    vi.mocked(loadLuminaBoxStackSample).mockResolvedValue(first);
+    await ready("WCMYGK");
+    const recipe = screen.getByTestId("lumina-box-stack-recipe");
+    const search = screen.getByRole("searchbox");
+    fireEvent.change(screen.getByTestId("lumina-box-stack-batch"), { target: { value: "keep" } });
+    fireEvent.change(search, { target: { value: "a103" } });
+    const view = screen.getByTestId(`lumina-box-stack-view-${first.record_id}`);
+    expect(screen.queryByTestId(`lumina-box-stack-record-${second.record_id}`)).not.toBeInTheDocument();
+    fireEvent.click(view);
+    await screen.findByTestId("lumina-box-stack-selected-detail");
+    expect(recipe).toHaveValue("WCMYGK");
+    fireEvent.click(screen.getByRole("button", { name: "复用配方" }));
+    expect(recipe).toHaveValue("CCMMM");
+    expect(recipe).toHaveFocus();
+    expect(screen.getByTestId("lumina-box-stack-batch")).toHaveValue("keep");
+    expect(screen.getByTestId("lumina-box-stack-saved-recipe")).toHaveTextContent("RYBWYY");
+    fireEvent.click(screen.getByRole("button", { name: "撤销" }));
+    expect(recipe).toHaveValue("WCMYGK");
+    fireEvent.click(screen.getByTestId("lumina-box-stack-delete-selected"));
+    const confirm = screen.getByTestId("lumina-box-stack-confirm-delete");
+    expect(deleteLuminaBoxStackSample).not.toHaveBeenCalled();
+    fireEvent.keyDown(confirm, { key: "Escape" });
+    expect(screen.queryByTestId("lumina-box-stack-confirm-delete")).not.toBeInTheDocument();
+    fireEvent.keyDown(screen.getByTestId("lumina-box-stack-delete-selected"), { key: "Escape" });
+    expect(screen.queryByTestId("lumina-box-stack-selected-detail")).not.toBeInTheDocument();
+    expect(view).toHaveFocus();
+    expect(deleteLuminaBoxStackSample).not.toHaveBeenCalled();
+    fireEvent.change(search, { target: { value: "missing" } });
+    fireEvent.click(screen.getByRole("button", { name: "清空搜索" }));
+    expect(screen.getByTestId(`lumina-box-stack-record-${second.record_id}`)).toBeInTheDocument();
+  });
+
+  it("does not reopen a stale detail or arm a different row for deletion after a filter change", async () => {
+    const record = recordFor({ recipe_top_to_bottom: "RRW", capture_id: "old", measurement: frame() });
+    const pending = deferred<LuminaBoxStackSampleRecord>();
+    vi.mocked(listLuminaBoxStackSamples).mockResolvedValue([record]);
+    vi.mocked(loadLuminaBoxStackSample).mockReturnValueOnce(pending.promise);
+    await ready();
+    fireEvent.click(screen.getByTestId(`lumina-box-stack-view-${record.record_id}`));
+    fireEvent.change(screen.getByRole("searchbox"), { target: { value: "rrw" } });
+    await act(async () => { pending.resolve(record); });
+    expect(screen.queryByTestId("lumina-box-stack-selected-detail")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("lumina-box-stack-delete-selected")).not.toBeInTheDocument();
+  });
+
   it("views and deletes only the selected record while preserving the current recipe", async () => {
     const older = recordFor({ recipe_top_to_bottom: "CCMMM", capture_id: "old", measurement: frame("older") });
     const newer = recordFor({ recipe_top_to_bottom: "RYBWYY", capture_id: "old", measurement: frame("newer") });
@@ -296,6 +396,7 @@ describe("saved stack records", () => {
     expect(screen.getByTestId("lumina-box-stack-detail-transmitted-xyz")).toHaveTextContent("Y 13.000000");
     expect(screen.getByTestId("lumina-box-stack-detail-transmitted-xyz")).toHaveTextContent("Z 14.000000");
     fireEvent.click(screen.getByTestId("lumina-box-stack-delete-selected"));
+    fireEvent.click(screen.getByTestId("lumina-box-stack-confirm-delete"));
     await waitFor(() => expect(screen.queryByTestId(`lumina-box-stack-record-${older.record_id}`)).not.toBeInTheDocument());
     expect(deleteLuminaBoxStackSample).toHaveBeenCalledExactlyOnceWith(older.record_id);
     expect(screen.getByTestId(`lumina-box-stack-record-${newer.record_id}`)).toBeInTheDocument();
@@ -303,6 +404,7 @@ describe("saved stack records", () => {
     fireEvent.click(screen.getByTestId(`lumina-box-stack-view-${newer.record_id}`));
     await screen.findByTestId("lumina-box-stack-selected-detail");
     fireEvent.click(screen.getByTestId("lumina-box-stack-delete-selected"));
+    fireEvent.click(screen.getByTestId("lumina-box-stack-confirm-delete"));
     await screen.findByTestId("lumina-box-stack-no-reading");
   });
 
@@ -331,6 +433,7 @@ describe("saved stack records", () => {
     fireEvent.click(screen.getByTestId(`lumina-box-stack-view-${committed.record_id}`));
     await screen.findByTestId("lumina-box-stack-selected-detail");
     fireEvent.click(screen.getByTestId("lumina-box-stack-delete-selected"));
+    fireEvent.click(screen.getByTestId("lumina-box-stack-confirm-delete"));
     await waitFor(() => expect(screen.queryByTestId(`lumina-box-stack-record-${committed.record_id}`)).not.toBeInTheDocument());
     await act(async () => { saving.resolve({ status: "success", record: committed, deduplicated: false }); await delivery; });
     expect(screen.queryByTestId(`lumina-box-stack-record-${committed.record_id}`)).not.toBeInTheDocument();

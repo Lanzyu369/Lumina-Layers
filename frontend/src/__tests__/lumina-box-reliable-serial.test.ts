@@ -130,6 +130,54 @@ describe("reliable LuminaBox delivery", () => {
     expect(d.store.getState().trace.some(t => t.event === "reader_recovered")).toBe(true);
   });
 
+  it("uses its second authorized retry if USB enumeration is still pending on the first reopen", async () => {
+    vi.useFakeTimers();
+    const d = device();
+    d.store.getState().connect(() => "applied"); await flush(); d.pong(); await flush();
+    d.port.open.mockRejectedValueOnce(new DOMException("still enumerating", "NotFoundError"));
+    await vi.advanceTimersByTimeAsync(7000);
+    expect(d.store.getState().status).toBe("recovering");
+    expect(d.port.open).toHaveBeenCalledTimes(2);
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(d.port.open).toHaveBeenCalledTimes(3);
+    expect(d.port.close).toHaveBeenCalledTimes(1);
+    d.pong(); await flush();
+    expect(d.store.getState()).toMatchObject({ status: "connected", issue: null, lastError: null });
+  });
+
+  it("cancels scheduled retries immediately on disconnect", async () => {
+    vi.useFakeTimers();
+    const d = device();
+    d.store.getState().connect(() => "applied"); await flush(); d.pong(); await flush();
+    await vi.advanceTimersByTimeAsync(6100);
+    expect(d.store.getState().status).toBe("recovering");
+    await d.store.getState().disconnect();
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(d.store.getState().status).toBe("disconnected");
+    expect(d.port.open).toHaveBeenCalledTimes(1);
+  });
+
+  it("shares an in-flight database save across a reopen without acknowledging on the old link", async () => {
+    vi.useFakeTimers();
+    const d = device();
+    let commit!: (result: LuminaBoxCaptureResult) => void;
+    const receive = vi.fn(() => new Promise<LuminaBoxCaptureResult>(resolve => { commit = resolve; }));
+    d.store.getState().connect(receive); await flush(); d.pong(); d.deliver(); await flush();
+    await vi.advanceTimersByTimeAsync(7000);
+    d.send('old line'); d.send({ protocol: "lumina-box", version: 3, type: "delivery" });
+    d.pong(); d.deliver(); await flush();
+    expect(d.store.getState()).toMatchObject({ status: "connected", issue: null, lastError: null });
+    expect(receive).toHaveBeenCalledTimes(1);
+    expect(d.commands.some(c => c.type === "ack")).toBe(false);
+    commit("applied"); await flush();
+    const lastHello = d.commands.filter(c => c.type === "hello").at(-1)!;
+    expect(lastHello.link_id).not.toBe(d.commands[0].link_id);
+    expect(d.commands.filter(c => c.type === "ack")).toEqual([
+      expect.objectContaining({ measurement_id: measurement.measurement_id, link_id: lastHello.link_id }),
+    ]);
+    expect(d.store.getState().receivedCount).toBe(1);
+  });
+
   it("limits automatic recovery after a known Box stops answering", async () => {
     vi.useFakeTimers(); const d = device();
     d.store.getState().connect(vi.fn().mockReturnValue("applied"));
@@ -162,7 +210,9 @@ describe("reliable LuminaBox delivery", () => {
     d.store.getState().connect(vi.fn().mockReturnValue("applied"));
     await flush();
     await vi.advanceTimersByTimeAsync(5000); await flush();
-    expect(d.commands.filter(c => c.type === "hello")).toHaveLength(2);
+    const attempts = d.commands.filter(c => c.type === "hello");
+    expect(attempts).toHaveLength(6);
+    expect(new Set(attempts.map(c => c.link_id)).size).toBe(1);
     expect(statuses).not.toContain("connected");
     expect(d.store.getState().status).toBe("disconnected");
     expect(d.store.getState().issue).toBe("no_response");

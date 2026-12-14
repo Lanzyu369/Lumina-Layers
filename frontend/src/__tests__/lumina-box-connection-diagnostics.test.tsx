@@ -27,6 +27,9 @@ describe("connection diagnostics", () => {
     expect(JSON.parse(text)).toMatchObject({ version: 1, lastError: "serial_operation_timeout", trace: snapshot.trace });
     expect(text).not.toContain("reflectance_xyz");
     expect(save).not.toHaveBeenCalled();
+    fireEvent.keyDown(screen.getByTestId("lumina-box-diagnostics-text"), { key: "Escape" });
+    expect(screen.queryByTestId("lumina-box-diagnostics-text")).not.toBeInTheDocument();
+    expect(screen.getByTestId("lumina-box-diagnostics-view")).toHaveFocus();
   });
 
   it("saves the exact snapshot through the desktop bridge and shows a result", async () => {

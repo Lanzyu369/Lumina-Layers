@@ -9,10 +9,17 @@ const CATALOG_PATHS = new Set([
 ]);
 const STATELESS_IMAGE_PATHS = new Set(["/convert/crop", "/convert/auto-detect-colors"]);
 
-function hasBatchCommitIdentity(config: InternalAxiosRequestConfig): boolean {
-  if (config.method?.toLowerCase() !== "post" || config.url !== "/convert/replace-colors-batch") return false;
+function hasCommitIdentity(config: InternalAxiosRequestConfig): boolean {
+  const url = config.url ?? "";
+  const batch = url === "/convert/replace-colors-batch";
+  if (!batch && url !== "/extractor/lumina-box/stack-samples"
+    && !/^\/extractor\/lumina-box\/backed-gradient\/datasets\/[^/]+\/captures$/.test(url)) return false;
   try {
     const data = typeof config.data === "string" ? JSON.parse(config.data) : config.data;
+    if (!batch) {
+      const id = data?.measurement?.measurement_id;
+      return typeof data?.capture_id === "string" && !!data.capture_id.trim() && typeof id === "string" && !!id.trim();
+    }
     return typeof data?.session_id === "string" && data.session_id.trim().length > 0
       && typeof data?.operation_id === "string" && data.operation_id.trim().length > 0;
   } catch {
@@ -34,12 +41,12 @@ export function createRequestRetryAdapter(baseAdapter: AxiosAdapter): AxiosAdapt
     const method = config.method?.toLowerCase() ?? "get";
     const path = config.url ?? "";
     const canRetry = (method === "get" && CATALOG_PATHS.has(path))
-      || (method === "post" && STATELESS_IMAGE_PATHS.has(path))
-      || hasBatchCommitIdentity(config);
+      || (method === "post" && (STATELESS_IMAGE_PATHS.has(path) || hasCommitIdentity(config)));
     if (!canRetry) return baseAdapter(config);
     // Catalog reads and independent image processing do not edit sessions.
     // Batch edits retain the exact body/operation id; the backend rejects a
     // duplicate commit with 409 for the store's existing receipt reconciliation.
+    // Both Box stores return the original record on an identical capture/measurement replay.
     return retryAsync(() => {
       config.cancelToken?.throwIfRequested();
       if (config.signal?.aborted) throw new axios.CanceledError(undefined, config);

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { useLuminaBoxCaptureJournal } from "./useLuminaBoxCaptureJournal";
 import { apiErrorToVisibleMessage } from "../api/client";
 import { listLuminaBoxMaterials } from "../api/extractor";
 import {
@@ -29,11 +30,13 @@ export function useLuminaBoxStackSamples() {
   const backingText = useSettingsStore((state) => state.luminaBoxMeasurementBackingPercentXYZ);
   const [draft, setDraft] = useState(restoreStackDraft);
   const draftRef = useRef(draft);
-  const [journal, setJournal] = useState(restoreStackCaptureJournal);
-  const journalRef = useRef(journal);
+  const { journal, journalRef, persistJournal, journalAvailable } = useLuminaBoxCaptureJournal(
+    LUMINA_BOX_STACK_CAPTURE_KEY, restoreStackCaptureJournal, compactStackCaptureJournal,
+  );
   const inFlightRef = useRef(new Map<string, Promise<LuminaBoxCaptureResult>>());
   const [savingCount, setSavingCount] = useState(0);
-  const [storageAvailable, setStorageAvailable] = useState(true);
+  const [draftAvailable, setStorageAvailable] = useState(true);
+  const storageAvailable = draftAvailable && journalAvailable;
   const [captureError, setCaptureError] = useState<string | null>(null);
   const [captureIssue, setCaptureIssue] = useState<"invalid_recipe" | "unsupported_mode" | null>(null);
   const [lastSaved, setLastSaved] = useState<LuminaBoxStackSampleRecord | null>(null);
@@ -62,20 +65,6 @@ export function useLuminaBoxStackSamples() {
   const referenceRef = useRef(referenceDirectoryName);
   referenceRef.current = referenceDirectoryName;
   const current = (epoch: number) => mountedRef.current && epochRef.current === epoch;
-
-  const persistJournal = (entries: LuminaBoxStackCaptureEntry[]) => {
-    const next = compactStackCaptureJournal(entries);
-    journalRef.current = next;
-    if (mountedRef.current) setJournal(next);
-    try {
-      localStorage.setItem(LUMINA_BOX_STACK_CAPTURE_KEY, JSON.stringify(next));
-      if (mountedRef.current) setStorageAvailable(true);
-      return true;
-    } catch {
-      if (mountedRef.current) setStorageAvailable(false);
-      return false;
-    }
-  };
 
   const updateDraft = (field: keyof LuminaBoxStackDraft, value: string) => {
     if (!mountedRef.current || inFlightRef.current.size > 0) return;
@@ -111,7 +100,7 @@ export function useLuminaBoxStackSamples() {
       const ordered = orderedRecords(loaded.filter((record) => !deletedRecordIdsRef.current.has(record.record_id)));
       recordsRef.current = ordered;
       setRecords(ordered);
-      setLastSaved((previous) => ordered.find((record) => record.record_id === previous?.record_id) ?? ordered[0] ?? null);
+      setLastSaved(ordered[0] ?? null);
       setSelectedId((previous) => ordered.some((record) => record.record_id === previous) ? previous : "");
       setSelectedRecord((previous) => ordered.find((record) => record.record_id === previous?.record_id) ?? null);
     } catch (error: unknown) {
@@ -163,9 +152,9 @@ export function useLuminaBoxStackSamples() {
         ]);
         recordsRef.current = nextRecords;
         setRecords(nextRecords);
-        setLastSaved(result.record);
+        setLastSaved(nextRecords[0]);
         const next = journalRef.current.map((item) => item.key === entry.key ? { ...item, outcome: "saved" as const } : item);
-        persistJournal(next);
+        if (!persistJournal(next, "commit")) return "storage_unavailable";
         if (!next.some((item) => item.outcome === "pending")) setCaptureError(null);
         return "applied";
       } catch (error: unknown) {
@@ -246,6 +235,14 @@ export function useLuminaBoxStackSamples() {
     }
   };
 
+  const closeRecord = () => {
+    if (recordAction === "delete") return;
+    detailRequestRef.current += 1;
+    setSelectedId("");
+    setSelectedRecord(null);
+    setRecordAction(null);
+  };
+
   const deleteSelected = async () => {
     if (!selectedRecord || recordAction) return;
     const epoch = epochRef.current;
@@ -297,13 +294,14 @@ export function useLuminaBoxStackSamples() {
   return {
     draft, updateDraft, validRecipe: isValidStackRecipe(draft.recipe),
     serial, connect: () => serial.connect(receiveMeasurement),
+    connectNewBatch: () => { serial.resetCapture(); serial.connect(receiveMeasurement); },
     savingCount, pendingCaptures: journal.filter((entry) => entry.outcome === "pending"), retryCapture,
     storageAvailable, captureError, captureIssue, lastSaved,
     lastSavedReceivedAt: lastSaved ? journal.find((entry) => entry.key === stackCaptureKey(
       lastSaved.capture_id, lastSaved.device_measurement.measurement_id,
     ))?.receivedAt : undefined,
     records, recordsLoading, recordsError, refreshRecords,
-    selectedId, selectedRecord, recordAction, viewRecord, deleteSelected,
+    selectedId, selectedRecord, recordAction, viewRecord, closeRecord, deleteSelected,
     exporting, exportRecords, referenceMaterials, referenceDirectoryName, backingText,
   };
 }

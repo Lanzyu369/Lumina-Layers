@@ -9,8 +9,8 @@ export default function LuminaBoxProgressBar({ current, total, label }: {
   const percentage = total > 0 ? (current / total) * 100 : 0;
 
   return (
-    <div className="space-y-2" data-testid="lumina-box-progress-bar">
-      <div className="flex items-center justify-between text-sm">
+    <div className="flex items-center gap-3" data-testid="lumina-box-progress-bar">
+      <div className="flex shrink-0 items-center gap-2 text-xs">
         <span className="font-medium text-slate-700 dark:text-slate-300">
           {label || t("lumina_box_progress_bar_label")}
         </span>
@@ -18,9 +18,9 @@ export default function LuminaBoxProgressBar({ current, total, label }: {
           {current} / {total}
         </span>
       </div>
-      <div className="h-2 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-slate-700">
+      <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-slate-700">
         <div
-          className="h-full rounded-full bg-blue-500 transition-all duration-300 ease-out"
+          className="h-full rounded-full bg-blue-500 transition-[width] duration-300 ease-out"
           style={{ width: `${percentage}%` }}
           role="progressbar"
           aria-valuenow={current}

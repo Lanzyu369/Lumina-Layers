@@ -33,7 +33,7 @@ const apiClient = axios.create({
 });
 
 // Preview/generate use polling. Independent image processing, catalog reads,
-// and identified batch edits can recover once from an interrupted request.
+// identified batch edits and Box device captures can recover once from an interrupted request.
 apiClient.defaults.adapter = createAsyncJobAdapter(
   createRequestRetryAdapter(axios.getAdapter(axios.defaults.adapter)),
 );

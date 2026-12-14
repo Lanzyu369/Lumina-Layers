@@ -1,5 +1,6 @@
 import type { LuminaBoxPercentXYZ, LuminaBoxXYZ } from "./types";
 import { getLuminaBoxDesktopSerialApi } from "./luminaBoxDesktopSerial";
+import { crc32 } from "../utils/crc32";
 
 /** Captured reflection percentages; wire v2 permits values above the current fit range.
  * 采集的反射百分数；v2 可保留超过当前拟合范围的原始读数。 */
@@ -20,8 +21,9 @@ export type LuminaBoxMeasurement = {
 
 export type LuminaBoxFrame =
   | { kind: "measurement"; measurement: LuminaBoxMeasurement }
-  | { kind: "delivery"; captureId: string; measurement: LuminaBoxMeasurement }
-  | { kind: "pong"; captureId: string; bootId: string; pendingCount: number; droppedCount: number;
+  | { kind: "wrong_device"; captureId: string; linkId: string }
+  | { kind: "delivery"; captureId: string; linkId?: string; measurement: LuminaBoxMeasurement }
+  | { kind: "pong"; captureId: string; linkId?: string; bootId: string; pendingCount: number; droppedCount: number;
       lastMeasurementId?: string; lastAckId?: string; txFailures?: number; rxStats?: Record<string, number> }
   | { kind: "invalid" }
   | { kind: "ignored" };
@@ -37,6 +39,21 @@ const isNonnegativeXYZ = (value: unknown): value is LuminaBoxXYZ =>
 const isPercentXYZ = (value: unknown): value is LuminaBoxPercentXYZ =>
   isNonnegativeXYZ(value) && value.every((channel) => channel <= 100);
 const RECEIVER_COUNTER_FIELDS = ["rx_bytes", "rx_dropped_lines", "rx_overlong_lines", "rx_invalid_lines", "rx_expired_lines"] as const;
+const encoder = new TextEncoder();
+const checksum = (prefix: string) => crc32(encoder.encode(prefix)).toString(16).padStart(8, "0");
+const token = (item: unknown, max = 64): item is string =>
+  typeof item === "string" && item.length > 0 && item.length <= max && /^[A-Za-z0-9_-]+$/.test(item);
+
+export type LuminaBoxCommand = "hello" | "ping" | "ack" | "reject" | "replay";
+
+/** Old v3 firmware ignores the extra members. LF before hello also ends a stale partial command. */
+export function encodeLuminaBoxCommand(type: LuminaBoxCommand, captureId: string, linkId: string,
+  deviceId: string | null, measurementId?: string): Uint8Array {
+  const prefix = JSON.stringify({ protocol: "lumina-box", version: 3, type, capture_id: captureId,
+    ...(type === "hello" && deviceId ? { device_id: deviceId } : {}),
+    ...(measurementId ? { measurement_id: measurementId } : {}), link_id: linkId }).slice(0, -1);
+  return encoder.encode(`${type === "hello" ? "\n" : ""}${prefix},"crc32":"${checksum(prefix)}"}\n`);
+}
 
 /** Validate complete JSONL frames without interpreting console output as measurements. */
 export function parseLuminaBoxFrame(line: string): LuminaBoxFrame {
@@ -50,10 +67,16 @@ export function parseLuminaBoxFrame(line: string): LuminaBoxFrame {
   const frame = value as Record<string, unknown>;
   if (frame.protocol !== "lumina-box") return { kind: "ignored" };
   if (frame.version === 3) {
-    const token = (item: unknown, max = 64): item is string =>
-      typeof item === "string" && item.length > 0 && item.length <= max && /^[A-Za-z0-9_-]+$/.test(item);
     if (!token(frame.capture_id)) return { kind: "invalid" };
+    const linkId = frame.link_id;
+    if (linkId !== undefined || frame.crc32 !== undefined) {
+      const suffix = /,"crc32":"([0-9a-f]{8})"}$/.exec(line);
+      // Validate the exact wire bytes, preserving the firmware's float spelling and field order.
+      if (!token(linkId, 32) || !suffix || checksum(line.slice(0, suffix.index)) !== suffix[1]) return { kind: "invalid" };
+    }
+    if (frame.type === "wrong_device" && linkId) return { kind: "wrong_device", captureId: frame.capture_id, linkId };
     if (frame.type === "pong" && token(frame.boot_id, 80)
+      && token(frame.boot_id.split("-")[0], 32)
       && Number.isSafeInteger(frame.pending_count) && Number(frame.pending_count) >= 0 && Number(frame.pending_count) <= 32
       && Number.isSafeInteger(frame.dropped_count) && Number(frame.dropped_count) >= 0) {
       const receiverStats: Record<string, number> = {};
@@ -62,7 +85,7 @@ export function parseLuminaBoxFrame(line: string): LuminaBoxFrame {
         if (!Number.isSafeInteger(frame[field]) || Number(frame[field]) < 0) return { kind: "invalid" };
         receiverStats[field] = Number(frame[field]);
       }
-      return { kind: "pong", captureId: frame.capture_id, bootId: frame.boot_id,
+      return { kind: "pong", captureId: frame.capture_id, linkId, bootId: frame.boot_id,
         pendingCount: Number(frame.pending_count), droppedCount: Number(frame.dropped_count),
         ...(typeof frame.last_measurement_id === "string" && frame.last_measurement_id.length <= 128
           ? { lastMeasurementId: frame.last_measurement_id } : {}),
@@ -71,14 +94,19 @@ export function parseLuminaBoxFrame(line: string): LuminaBoxFrame {
         ...(Object.keys(receiverStats).length ? { rxStats: receiverStats } : {}),
       };
     }
-    if (frame.type === "delivery" && frame.measurement && typeof frame.measurement === "object"
-      && (frame.measurement as Record<string, unknown>).type === "measurement") {
-      const nested = parseLuminaBoxFrame(JSON.stringify(frame.measurement));
-      if (nested.kind === "measurement") return { kind: "delivery", captureId: frame.capture_id, measurement: nested.measurement };
+    if (frame.type === "delivery" && frame.measurement && typeof frame.measurement === "object") {
+      const nested = parseMeasurement(frame.measurement as Record<string, unknown>);
+      if (nested.kind === "measurement" && token(nested.measurement.measurement_id, 128)) {
+        return { kind: "delivery", captureId: frame.capture_id, linkId, measurement: nested.measurement };
+      }
     }
     return { kind: "invalid" };
   }
-  if ((frame.version !== 1 && frame.version !== 2) || frame.type !== "measurement"
+  return parseMeasurement(frame);
+}
+
+function parseMeasurement(frame: Record<string, unknown>): LuminaBoxFrame {
+  if (frame.protocol !== "lumina-box" || (frame.version !== 1 && frame.version !== 2) || frame.type !== "measurement"
     || typeof frame.measurement_id !== "string" || !frame.measurement_id.trim()
     || frame.measurement_id.length > 128
     || typeof frame.thickness_mm !== "number" || !Number.isFinite(frame.thickness_mm)

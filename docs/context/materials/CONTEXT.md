@@ -9,7 +9,8 @@ remain readable; public Box lists show current profiles.
 
 One filament has seven overlay thicknesses: 0.08, 0.16, 0.24, 0.32, 0.64, 1.28,
 2.00 mm, on both W/K backings. Each card totals 3 mm and uses its real 3-d backing.
-Measure the bed-contact face. Layer height is not an acquisition form field.
+Measure with the visible face up and the backing down, regardless of print orientation.
+Layer height is not an acquisition form field.
 Zero and finite above-100 readings are retained. Only reflection enters fitting.
 
 A shared backing setup contains W/K material parameters and bare 3 mm anchors.

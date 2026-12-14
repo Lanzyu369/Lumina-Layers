@@ -22,6 +22,7 @@ function isMissingDeviceError(error) {
 function installSerialWorker(parentPort, SerialPort, { platform = process.platform } = {}) {
   let port = null;
   let closing = false;
+  let wrote = false;
   let writes = Promise.resolve();
   const send = (message) => parentPort.postMessage(message);
   const callbackOperation = (start) => new Promise((resolve, reject) => {
@@ -76,15 +77,24 @@ function installSerialWorker(parentPort, SerialPort, { platform = process.platfo
             send({ type: "data", data: new Uint8Array(bytes.subarray(offset, offset + MAX_SERIAL_BYTES)) });
           }
         });
-        port.on("error", () => send({ type: "error", error: "serial_write_failed" }));
-        port.on("close", () => { if (!closing) send({ type: "closed" }); });
+        const ended = () => {
+          if (closing) return;
+          closing = true;
+          send({ type: "closed" });
+        };
+        port.on("error", () => send({ type: "error", error: "serial_stream_failed" }));
+        port.on("end", ended);
+        port.on("close", ended);
       } else if (command === "write") {
         if (!port?.isOpen || !(message.bytes instanceof Uint8Array) || !message.bytes.byteLength
           || message.bytes.byteLength > MAX_SERIAL_BYTES) throw new Error("invalid_write");
         await callbackOperation((callback) => port.write(Buffer.from(message.bytes), callback));
-        await callbackOperation((callback) => port.drain(callback));
+        wrote = true;
       } else if (command === "close") {
         closing = true;
+        // Write callbacks preserve order. Device replies verify delivery. A native
+        // drain can block on a stalled USB driver, so use it only at orderly close.
+        if (wrote && port?.isOpen) await callbackOperation((callback) => port.drain(callback));
         if (port?.isOpen) await callbackOperation((callback) => port.close(callback));
       } else throw new Error("invalid_command");
       send({ requestId, ok: true, value });
