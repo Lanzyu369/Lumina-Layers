@@ -1,0 +1,3468 @@
+{
+  "schema_version": "1.0",
+  "kind": "lumina_box_stack_samples_export",
+  "exported_at": "2026-12-16T11:05:39.028541+00:00",
+  "records": [
+    {
+      "schema_version": "1.0",
+      "kind": "lumina_box_stack_sample",
+      "data_role": "actual_measured_multimaterial_reflectance",
+      "record_id": "371f3865-eba2-4ff7-aa9a-e7f4f6c225d8",
+      "created_at": "2026-12-08T18:27:21.192573+00:00",
+      "recipe_top_to_bottom": "YKYYY",
+      "capture_id": "06d40d42-7ebf-49a8-a66c-aaa986e753ad",
+      "received_at": "2026-12-08T18:27:21.180000+00:00",
+      "sample_name": "Inslogic X 无境",
+      "notes": "",
+      "material_batch": "",
+      "reference_directory_name": "LuminaBox/白色耗材",
+      "measurement_backing_percent_xyz": [
+        19.8,
+        19.7,
+        24.7
+      ],
+      "geometry": {
+        "upper_layer_count": 5,
+        "upper_layer_height_mm": 0.08,
+        "first_layer_height_mm": 0.2,
+        "total_layer_count": 36,
+        "upper_mm": 0.4,
+        "white_base_mm": 2.6,
+        "total_mm": 3.0,
+        "full_recipe_top_to_bottom": "YKYYYWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW",
+        "layer_heights_mm_top_to_bottom": [
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.2
+        ]
+      },
+      "reflectance_percent_xyz": [
+        13.133732,
+        13.380393,
+        6.59629
+      ],
+      "reflectance_relative_xyz": [
+        0.13133732,
+        0.13380393,
+        0.06596289999999999
+      ],
+      "display_rgb": [
+        112,
+        102,
+        67
+      ],
+      "display_hex": "#706643",
+      "device_measurement": {
+        "protocol": "lumina-box",
+        "version": 2,
+        "type": "measurement",
+        "measurement_id": "1cdbd42d2a58-43d77011-52",
+        "thickness_mm": 2,
+        "mode": "reflect",
+        "thickness_schedule_id": "backed_gradient_7/v1",
+        "reflectance_xyz": [
+          13.133732,
+          13.380393,
+          6.59629
+        ]
+      },
+      "reference_context": {
+        "status": "captured",
+        "archive_id": "c20f3f29-5887-43de-a8c5-53c977cb503b",
+        "revision_id": "fe13faee-4425-47a6-b366-2cf38d3c63fc",
+        "reference_id": "7b063ffb429e5fe07e5f91e844e155ee4fe5d44194380984f741be2e4af3f6c5",
+        "sidecar_sha256": {
+          "material.json": "baf428d71f19b96f3d0f5371b7af09f5fcdcad1caf9ac990e8ad43d76b1d7881",
+          "lumina_box_measurements.json": "df17e8f21758cc5867fd4d1758bf7696822cb4f2c07881f1c907a40f3affa35c",
+          "lumina_box_spectral_parameters.json": "24572dd3b9f2f81534b724ec6935de6df55f7f28994f46fb2596faca40cb286b"
+        }
+      }
+    },
+    {
+      "schema_version": "1.0",
+      "kind": "lumina_box_stack_sample",
+      "data_role": "actual_measured_multimaterial_reflectance",
+      "record_id": "0b5f031c-851c-4e3a-a287-845a0ad97498",
+      "created_at": "2026-12-08T18:27:00.780417+00:00",
+      "recipe_top_to_bottom": "RKWWW",
+      "capture_id": "06d40d42-7ebf-49a8-a66c-aaa986e753ad",
+      "received_at": "2026-12-08T18:27:00.761000+00:00",
+      "sample_name": "Inslogic X 无境",
+      "notes": "",
+      "material_batch": "",
+      "reference_directory_name": "LuminaBox/白色耗材",
+      "measurement_backing_percent_xyz": [
+        19.8,
+        19.7,
+        24.7
+      ],
+      "geometry": {
+        "upper_layer_count": 5,
+        "upper_layer_height_mm": 0.08,
+        "first_layer_height_mm": 0.2,
+        "total_layer_count": 36,
+        "upper_mm": 0.4,
+        "white_base_mm": 2.6,
+        "total_mm": 3.0,
+        "full_recipe_top_to_bottom": "RKWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW",
+        "layer_heights_mm_top_to_bottom": [
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.2
+        ]
+      },
+      "reflectance_percent_xyz": [
+        7.807143,
+        6.43789,
+        4.582903
+      ],
+      "reflectance_relative_xyz": [
+        0.07807143,
+        0.0643789,
+        0.04582903
+      ],
+      "display_rgb": [
+        96,
+        64,
+        59
+      ],
+      "display_hex": "#60403B",
+      "device_measurement": {
+        "protocol": "lumina-box",
+        "version": 2,
+        "type": "measurement",
+        "measurement_id": "1cdbd42d2a58-43d77011-51",
+        "thickness_mm": 2,
+        "mode": "reflect",
+        "thickness_schedule_id": "backed_gradient_7/v1",
+        "reflectance_xyz": [
+          7.807143,
+          6.43789,
+          4.582903
+        ]
+      },
+      "reference_context": {
+        "status": "captured",
+        "archive_id": "c20f3f29-5887-43de-a8c5-53c977cb503b",
+        "revision_id": "fe13faee-4425-47a6-b366-2cf38d3c63fc",
+        "reference_id": "7b063ffb429e5fe07e5f91e844e155ee4fe5d44194380984f741be2e4af3f6c5",
+        "sidecar_sha256": {
+          "material.json": "baf428d71f19b96f3d0f5371b7af09f5fcdcad1caf9ac990e8ad43d76b1d7881",
+          "lumina_box_measurements.json": "df17e8f21758cc5867fd4d1758bf7696822cb4f2c07881f1c907a40f3affa35c",
+          "lumina_box_spectral_parameters.json": "24572dd3b9f2f81534b724ec6935de6df55f7f28994f46fb2596faca40cb286b"
+        }
+      }
+    },
+    {
+      "schema_version": "1.0",
+      "kind": "lumina_box_stack_sample",
+      "data_role": "actual_measured_multimaterial_reflectance",
+      "record_id": "8c2cc0ae-f2e4-4340-a11e-89e501356533",
+      "created_at": "2026-12-08T18:25:47.082850+00:00",
+      "recipe_top_to_bottom": "WWWKW",
+      "capture_id": "06d40d42-7ebf-49a8-a66c-aaa986e753ad",
+      "received_at": "2026-12-08T18:25:47.057000+00:00",
+      "sample_name": "Inslogic X 无境",
+      "notes": "",
+      "material_batch": "",
+      "reference_directory_name": "LuminaBox/白色耗材",
+      "measurement_backing_percent_xyz": [
+        19.8,
+        19.7,
+        24.7
+      ],
+      "geometry": {
+        "upper_layer_count": 5,
+        "upper_layer_height_mm": 0.08,
+        "first_layer_height_mm": 0.2,
+        "total_layer_count": 36,
+        "upper_mm": 0.4,
+        "white_base_mm": 2.6,
+        "total_mm": 3.0,
+        "full_recipe_top_to_bottom": "WWWKWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW",
+        "layer_heights_mm_top_to_bottom": [
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.2
+        ]
+      },
+      "reflectance_percent_xyz": [
+        38.116772,
+        39.25584,
+        46.912651
+      ],
+      "reflectance_relative_xyz": [
+        0.38116772,
+        0.3925584,
+        0.46912650999999994
+      ],
+      "display_rgb": [
+        152,
+        171,
+        184
+      ],
+      "display_hex": "#98ABB8",
+      "device_measurement": {
+        "protocol": "lumina-box",
+        "version": 2,
+        "type": "measurement",
+        "measurement_id": "1cdbd42d2a58-43d77011-50",
+        "thickness_mm": 2,
+        "mode": "reflect",
+        "thickness_schedule_id": "backed_gradient_7/v1",
+        "reflectance_xyz": [
+          38.116772,
+          39.25584,
+          46.912651
+        ]
+      },
+      "reference_context": {
+        "status": "captured",
+        "archive_id": "c20f3f29-5887-43de-a8c5-53c977cb503b",
+        "revision_id": "fe13faee-4425-47a6-b366-2cf38d3c63fc",
+        "reference_id": "7b063ffb429e5fe07e5f91e844e155ee4fe5d44194380984f741be2e4af3f6c5",
+        "sidecar_sha256": {
+          "material.json": "baf428d71f19b96f3d0f5371b7af09f5fcdcad1caf9ac990e8ad43d76b1d7881",
+          "lumina_box_measurements.json": "df17e8f21758cc5867fd4d1758bf7696822cb4f2c07881f1c907a40f3affa35c",
+          "lumina_box_spectral_parameters.json": "24572dd3b9f2f81534b724ec6935de6df55f7f28994f46fb2596faca40cb286b"
+        }
+      }
+    },
+    {
+      "schema_version": "1.0",
+      "kind": "lumina_box_stack_sample",
+      "data_role": "actual_measured_multimaterial_reflectance",
+      "record_id": "71412884-0453-4d28-8e82-3bc861ca5367",
+      "created_at": "2026-12-08T18:24:34.596467+00:00",
+      "recipe_top_to_bottom": "WWKWW",
+      "capture_id": "06d40d42-7ebf-49a8-a66c-aaa986e753ad",
+      "received_at": "2026-12-08T18:24:34.555000+00:00",
+      "sample_name": "Inslogic X 无境",
+      "notes": "",
+      "material_batch": "",
+      "reference_directory_name": "LuminaBox/白色耗材",
+      "measurement_backing_percent_xyz": [
+        19.8,
+        19.7,
+        24.7
+      ],
+      "geometry": {
+        "upper_layer_count": 5,
+        "upper_layer_height_mm": 0.08,
+        "first_layer_height_mm": 0.2,
+        "total_layer_count": 36,
+        "upper_mm": 0.4,
+        "white_base_mm": 2.6,
+        "total_mm": 3.0,
+        "full_recipe_top_to_bottom": "WWKWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW",
+        "layer_heights_mm_top_to_bottom": [
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.2
+        ]
+      },
+      "reflectance_percent_xyz": [
+        29.563892,
+        30.429539,
+        36.372688
+      ],
+      "reflectance_relative_xyz": [
+        0.29563891999999997,
+        0.30429539,
+        0.36372688
+      ],
+      "display_rgb": [
+        136,
+        152,
+        164
+      ],
+      "display_hex": "#8898A4",
+      "device_measurement": {
+        "protocol": "lumina-box",
+        "version": 2,
+        "type": "measurement",
+        "measurement_id": "1cdbd42d2a58-43d77011-49",
+        "thickness_mm": 2,
+        "mode": "reflect",
+        "thickness_schedule_id": "backed_gradient_7/v1",
+        "reflectance_xyz": [
+          29.563892,
+          30.429539,
+          36.372688
+        ]
+      },
+      "reference_context": {
+        "status": "captured",
+        "archive_id": "c20f3f29-5887-43de-a8c5-53c977cb503b",
+        "revision_id": "fe13faee-4425-47a6-b366-2cf38d3c63fc",
+        "reference_id": "7b063ffb429e5fe07e5f91e844e155ee4fe5d44194380984f741be2e4af3f6c5",
+        "sidecar_sha256": {
+          "material.json": "baf428d71f19b96f3d0f5371b7af09f5fcdcad1caf9ac990e8ad43d76b1d7881",
+          "lumina_box_measurements.json": "df17e8f21758cc5867fd4d1758bf7696822cb4f2c07881f1c907a40f3affa35c",
+          "lumina_box_spectral_parameters.json": "24572dd3b9f2f81534b724ec6935de6df55f7f28994f46fb2596faca40cb286b"
+        }
+      }
+    },
+    {
+      "schema_version": "1.0",
+      "kind": "lumina_box_stack_sample",
+      "data_role": "actual_measured_multimaterial_reflectance",
+      "record_id": "4850b068-7b56-4c1c-ab8a-546047140a15",
+      "created_at": "2026-12-08T18:22:53.515701+00:00",
+      "recipe_top_to_bottom": "WKWWW",
+      "capture_id": "06d40d42-7ebf-49a8-a66c-aaa986e753ad",
+      "received_at": "2026-12-08T18:22:53.484000+00:00",
+      "sample_name": "Inslogic X 无境",
+      "notes": "",
+      "material_batch": "",
+      "reference_directory_name": "LuminaBox/白色耗材",
+      "measurement_backing_percent_xyz": [
+        19.8,
+        19.7,
+        24.7
+      ],
+      "geometry": {
+        "upper_layer_count": 5,
+        "upper_layer_height_mm": 0.08,
+        "first_layer_height_mm": 0.2,
+        "total_layer_count": 36,
+        "upper_mm": 0.4,
+        "white_base_mm": 2.6,
+        "total_mm": 3.0,
+        "full_recipe_top_to_bottom": "WKWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW",
+        "layer_heights_mm_top_to_bottom": [
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.2
+        ]
+      },
+      "reflectance_percent_xyz": [
+        19.351812,
+        19.653294,
+        23.171749
+      ],
+      "reflectance_relative_xyz": [
+        0.19351812,
+        0.19653294,
+        0.23171748999999997
+      ],
+      "display_rgb": [
+        114,
+        124,
+        134
+      ],
+      "display_hex": "#727C86",
+      "device_measurement": {
+        "protocol": "lumina-box",
+        "version": 2,
+        "type": "measurement",
+        "measurement_id": "1cdbd42d2a58-43d77011-48",
+        "thickness_mm": 2,
+        "mode": "reflect",
+        "thickness_schedule_id": "backed_gradient_7/v1",
+        "reflectance_xyz": [
+          19.351812,
+          19.653294,
+          23.171749
+        ]
+      },
+      "reference_context": {
+        "status": "captured",
+        "archive_id": "c20f3f29-5887-43de-a8c5-53c977cb503b",
+        "revision_id": "fe13faee-4425-47a6-b366-2cf38d3c63fc",
+        "reference_id": "7b063ffb429e5fe07e5f91e844e155ee4fe5d44194380984f741be2e4af3f6c5",
+        "sidecar_sha256": {
+          "material.json": "baf428d71f19b96f3d0f5371b7af09f5fcdcad1caf9ac990e8ad43d76b1d7881",
+          "lumina_box_measurements.json": "df17e8f21758cc5867fd4d1758bf7696822cb4f2c07881f1c907a40f3affa35c",
+          "lumina_box_spectral_parameters.json": "24572dd3b9f2f81534b724ec6935de6df55f7f28994f46fb2596faca40cb286b"
+        }
+      }
+    },
+    {
+      "schema_version": "1.0",
+      "kind": "lumina_box_stack_sample",
+      "data_role": "actual_measured_multimaterial_reflectance",
+      "record_id": "b0bf027b-ace5-48b8-bffb-609700477d94",
+      "created_at": "2026-12-08T18:21:19.037827+00:00",
+      "recipe_top_to_bottom": "KWWWW",
+      "capture_id": "06d40d42-7ebf-49a8-a66c-aaa986e753ad",
+      "received_at": "2026-12-08T18:21:19.007000+00:00",
+      "sample_name": "Inslogic X 无境",
+      "notes": "",
+      "material_batch": "",
+      "reference_directory_name": "LuminaBox/白色耗材",
+      "measurement_backing_percent_xyz": [
+        19.8,
+        19.7,
+        24.7
+      ],
+      "geometry": {
+        "upper_layer_count": 5,
+        "upper_layer_height_mm": 0.08,
+        "first_layer_height_mm": 0.2,
+        "total_layer_count": 36,
+        "upper_mm": 0.4,
+        "white_base_mm": 2.6,
+        "total_mm": 3.0,
+        "full_recipe_top_to_bottom": "KWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW",
+        "layer_heights_mm_top_to_bottom": [
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.2
+        ]
+      },
+      "reflectance_percent_xyz": [
+        9.448169,
+        8.967391,
+        6.571306
+      ],
+      "reflectance_relative_xyz": [
+        0.09448169000000001,
+        0.08967391,
+        0.06571306
+      ],
+      "display_rgb": [
+        96,
+        82,
+        71
+      ],
+      "display_hex": "#605247",
+      "device_measurement": {
+        "protocol": "lumina-box",
+        "version": 2,
+        "type": "measurement",
+        "measurement_id": "1cdbd42d2a58-43d77011-47",
+        "thickness_mm": 2,
+        "mode": "reflect",
+        "thickness_schedule_id": "backed_gradient_7/v1",
+        "reflectance_xyz": [
+          9.448169,
+          8.967391,
+          6.571306
+        ]
+      },
+      "reference_context": {
+        "status": "captured",
+        "archive_id": "c20f3f29-5887-43de-a8c5-53c977cb503b",
+        "revision_id": "fe13faee-4425-47a6-b366-2cf38d3c63fc",
+        "reference_id": "7b063ffb429e5fe07e5f91e844e155ee4fe5d44194380984f741be2e4af3f6c5",
+        "sidecar_sha256": {
+          "material.json": "baf428d71f19b96f3d0f5371b7af09f5fcdcad1caf9ac990e8ad43d76b1d7881",
+          "lumina_box_measurements.json": "df17e8f21758cc5867fd4d1758bf7696822cb4f2c07881f1c907a40f3affa35c",
+          "lumina_box_spectral_parameters.json": "24572dd3b9f2f81534b724ec6935de6df55f7f28994f46fb2596faca40cb286b"
+        }
+      }
+    },
+    {
+      "schema_version": "1.0",
+      "kind": "lumina_box_stack_sample",
+      "data_role": "actual_measured_multimaterial_reflectance",
+      "record_id": "d07b9596-ddd4-4df4-af67-a4ef96675d6c",
+      "created_at": "2026-12-08T18:20:08.234797+00:00",
+      "recipe_top_to_bottom": "KYYYY",
+      "capture_id": "06d40d42-7ebf-49a8-a66c-aaa986e753ad",
+      "received_at": "2026-12-08T18:20:08.197000+00:00",
+      "sample_name": "Inslogic X 无境",
+      "notes": "",
+      "material_batch": "",
+      "reference_directory_name": "LuminaBox/白色耗材",
+      "measurement_backing_percent_xyz": [
+        19.8,
+        19.7,
+        24.7
+      ],
+      "geometry": {
+        "upper_layer_count": 5,
+        "upper_layer_height_mm": 0.08,
+        "first_layer_height_mm": 0.2,
+        "total_layer_count": 36,
+        "upper_mm": 0.4,
+        "white_base_mm": 2.6,
+        "total_mm": 3.0,
+        "full_recipe_top_to_bottom": "KYYYYWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW",
+        "layer_heights_mm_top_to_bottom": [
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.2
+        ]
+      },
+      "reflectance_percent_xyz": [
+        7.891791,
+        7.228646,
+        1.789762
+      ],
+      "reflectance_relative_xyz": [
+        0.07891791,
+        0.07228646,
+        0.01789762
+      ],
+      "display_rgb": [
+        98,
+        71,
+        26
+      ],
+      "display_hex": "#62471A",
+      "device_measurement": {
+        "protocol": "lumina-box",
+        "version": 2,
+        "type": "measurement",
+        "measurement_id": "1cdbd42d2a58-43d77011-46",
+        "thickness_mm": 2,
+        "mode": "reflect",
+        "thickness_schedule_id": "backed_gradient_7/v1",
+        "reflectance_xyz": [
+          7.891791,
+          7.228646,
+          1.789762
+        ]
+      },
+      "reference_context": {
+        "status": "captured",
+        "archive_id": "c20f3f29-5887-43de-a8c5-53c977cb503b",
+        "revision_id": "fe13faee-4425-47a6-b366-2cf38d3c63fc",
+        "reference_id": "7b063ffb429e5fe07e5f91e844e155ee4fe5d44194380984f741be2e4af3f6c5",
+        "sidecar_sha256": {
+          "material.json": "baf428d71f19b96f3d0f5371b7af09f5fcdcad1caf9ac990e8ad43d76b1d7881",
+          "lumina_box_measurements.json": "df17e8f21758cc5867fd4d1758bf7696822cb4f2c07881f1c907a40f3affa35c",
+          "lumina_box_spectral_parameters.json": "24572dd3b9f2f81534b724ec6935de6df55f7f28994f46fb2596faca40cb286b"
+        }
+      }
+    },
+    {
+      "schema_version": "1.0",
+      "kind": "lumina_box_stack_sample",
+      "data_role": "actual_measured_multimaterial_reflectance",
+      "record_id": "58079870-bdf5-4dfc-b017-ecd480534d49",
+      "created_at": "2026-12-08T18:17:55.600115+00:00",
+      "recipe_top_to_bottom": "WKWKW",
+      "capture_id": "06d40d42-7ebf-49a8-a66c-aaa986e753ad",
+      "received_at": "2026-12-08T18:17:55.587000+00:00",
+      "sample_name": "Inslogic X 无境",
+      "notes": "",
+      "material_batch": "",
+      "reference_directory_name": "LuminaBox/白色耗材",
+      "measurement_backing_percent_xyz": [
+        19.8,
+        19.7,
+        24.7
+      ],
+      "geometry": {
+        "upper_layer_count": 5,
+        "upper_layer_height_mm": 0.08,
+        "first_layer_height_mm": 0.2,
+        "total_layer_count": 36,
+        "upper_mm": 0.4,
+        "white_base_mm": 2.6,
+        "total_mm": 3.0,
+        "full_recipe_top_to_bottom": "WKWKWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW",
+        "layer_heights_mm_top_to_bottom": [
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.2
+        ]
+      },
+      "reflectance_percent_xyz": [
+        15.341264,
+        15.947725,
+        20.529478
+      ],
+      "reflectance_relative_xyz": [
+        0.15341264000000002,
+        0.15947725000000001,
+        0.20529478
+      ],
+      "display_rgb": [
+        96,
+        114,
+        127
+      ],
+      "display_hex": "#60727F",
+      "device_measurement": {
+        "protocol": "lumina-box",
+        "version": 2,
+        "type": "measurement",
+        "measurement_id": "1cdbd42d2a58-43d77011-44",
+        "thickness_mm": 2,
+        "mode": "reflect",
+        "thickness_schedule_id": "backed_gradient_7/v1",
+        "reflectance_xyz": [
+          15.341264,
+          15.947725,
+          20.529478
+        ]
+      },
+      "reference_context": {
+        "status": "captured",
+        "archive_id": "c20f3f29-5887-43de-a8c5-53c977cb503b",
+        "revision_id": "fe13faee-4425-47a6-b366-2cf38d3c63fc",
+        "reference_id": "7b063ffb429e5fe07e5f91e844e155ee4fe5d44194380984f741be2e4af3f6c5",
+        "sidecar_sha256": {
+          "material.json": "baf428d71f19b96f3d0f5371b7af09f5fcdcad1caf9ac990e8ad43d76b1d7881",
+          "lumina_box_measurements.json": "df17e8f21758cc5867fd4d1758bf7696822cb4f2c07881f1c907a40f3affa35c",
+          "lumina_box_spectral_parameters.json": "24572dd3b9f2f81534b724ec6935de6df55f7f28994f46fb2596faca40cb286b"
+        }
+      }
+    },
+    {
+      "schema_version": "1.0",
+      "kind": "lumina_box_stack_sample",
+      "data_role": "actual_measured_multimaterial_reflectance",
+      "record_id": "d1d9ad73-449f-4c51-92df-b004d0067237",
+      "created_at": "2026-12-08T18:15:47.593847+00:00",
+      "recipe_top_to_bottom": "KWKWW",
+      "capture_id": "06d40d42-7ebf-49a8-a66c-aaa986e753ad",
+      "received_at": "2026-12-08T18:15:47.580000+00:00",
+      "sample_name": "Inslogic X 无境",
+      "notes": "",
+      "material_batch": "",
+      "reference_directory_name": "LuminaBox/白色耗材",
+      "measurement_backing_percent_xyz": [
+        19.8,
+        19.7,
+        24.7
+      ],
+      "geometry": {
+        "upper_layer_count": 5,
+        "upper_layer_height_mm": 0.08,
+        "first_layer_height_mm": 0.2,
+        "total_layer_count": 36,
+        "upper_mm": 0.4,
+        "white_base_mm": 2.6,
+        "total_mm": 3.0,
+        "full_recipe_top_to_bottom": "KWKWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW",
+        "layer_heights_mm_top_to_bottom": [
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.2
+        ]
+      },
+      "reflectance_percent_xyz": [
+        3.249935,
+        3.199479,
+        2.640962
+      ],
+      "reflectance_relative_xyz": [
+        0.032499349999999996,
+        0.03199479,
+        0.02640962
+      ],
+      "display_rgb": [
+        54,
+        49,
+        44
+      ],
+      "display_hex": "#36312C",
+      "device_measurement": {
+        "protocol": "lumina-box",
+        "version": 2,
+        "type": "measurement",
+        "measurement_id": "1cdbd42d2a58-43d77011-43",
+        "thickness_mm": 2,
+        "mode": "reflect",
+        "thickness_schedule_id": "backed_gradient_7/v1",
+        "reflectance_xyz": [
+          3.249935,
+          3.199479,
+          2.640962
+        ]
+      },
+      "reference_context": {
+        "status": "captured",
+        "archive_id": "c20f3f29-5887-43de-a8c5-53c977cb503b",
+        "revision_id": "fe13faee-4425-47a6-b366-2cf38d3c63fc",
+        "reference_id": "7b063ffb429e5fe07e5f91e844e155ee4fe5d44194380984f741be2e4af3f6c5",
+        "sidecar_sha256": {
+          "material.json": "baf428d71f19b96f3d0f5371b7af09f5fcdcad1caf9ac990e8ad43d76b1d7881",
+          "lumina_box_measurements.json": "df17e8f21758cc5867fd4d1758bf7696822cb4f2c07881f1c907a40f3affa35c",
+          "lumina_box_spectral_parameters.json": "24572dd3b9f2f81534b724ec6935de6df55f7f28994f46fb2596faca40cb286b"
+        }
+      }
+    },
+    {
+      "schema_version": "1.0",
+      "kind": "lumina_box_stack_sample",
+      "data_role": "actual_measured_multimaterial_reflectance",
+      "record_id": "9bfe888e-ac95-4422-8e9d-83380119a80d",
+      "created_at": "2026-12-08T18:15:04.064448+00:00",
+      "recipe_top_to_bottom": "WWWWK",
+      "capture_id": "06d40d42-7ebf-49a8-a66c-aaa986e753ad",
+      "received_at": "2026-12-08T18:15:04.034000+00:00",
+      "sample_name": "Inslogic X 无境",
+      "notes": "",
+      "material_batch": "",
+      "reference_directory_name": "LuminaBox/白色耗材",
+      "measurement_backing_percent_xyz": [
+        19.8,
+        19.7,
+        24.7
+      ],
+      "geometry": {
+        "upper_layer_count": 5,
+        "upper_layer_height_mm": 0.08,
+        "first_layer_height_mm": 0.2,
+        "total_layer_count": 36,
+        "upper_mm": 0.4,
+        "white_base_mm": 2.6,
+        "total_mm": 3.0,
+        "full_recipe_top_to_bottom": "WWWWKWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW",
+        "layer_heights_mm_top_to_bottom": [
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.2
+        ]
+      },
+      "reflectance_percent_xyz": [
+        46.263905,
+        47.625484,
+        55.771603
+      ],
+      "reflectance_relative_xyz": [
+        0.46263905,
+        0.47625484,
+        0.55771603
+      ],
+      "display_rgb": [
+        168,
+        186,
+        199
+      ],
+      "display_hex": "#A8BAC7",
+      "device_measurement": {
+        "protocol": "lumina-box",
+        "version": 2,
+        "type": "measurement",
+        "measurement_id": "1cdbd42d2a58-43d77011-42",
+        "thickness_mm": 2,
+        "mode": "reflect",
+        "thickness_schedule_id": "backed_gradient_7/v1",
+        "reflectance_xyz": [
+          46.263905,
+          47.625484,
+          55.771603
+        ]
+      },
+      "reference_context": {
+        "status": "captured",
+        "archive_id": "c20f3f29-5887-43de-a8c5-53c977cb503b",
+        "revision_id": "fe13faee-4425-47a6-b366-2cf38d3c63fc",
+        "reference_id": "7b063ffb429e5fe07e5f91e844e155ee4fe5d44194380984f741be2e4af3f6c5",
+        "sidecar_sha256": {
+          "material.json": "baf428d71f19b96f3d0f5371b7af09f5fcdcad1caf9ac990e8ad43d76b1d7881",
+          "lumina_box_measurements.json": "df17e8f21758cc5867fd4d1758bf7696822cb4f2c07881f1c907a40f3affa35c",
+          "lumina_box_spectral_parameters.json": "24572dd3b9f2f81534b724ec6935de6df55f7f28994f46fb2596faca40cb286b"
+        }
+      }
+    },
+    {
+      "schema_version": "1.0",
+      "kind": "lumina_box_stack_sample",
+      "data_role": "actual_measured_multimaterial_reflectance",
+      "record_id": "e1702ece-1188-4e57-bd39-78d9bb807fca",
+      "created_at": "2026-12-08T18:14:42.453656+00:00",
+      "recipe_top_to_bottom": "YKRWW",
+      "capture_id": "06d40d42-7ebf-49a8-a66c-aaa986e753ad",
+      "received_at": "2026-12-08T18:14:42.422000+00:00",
+      "sample_name": "Inslogic X 无境",
+      "notes": "",
+      "material_batch": "",
+      "reference_directory_name": "LuminaBox/白色耗材",
+      "measurement_backing_percent_xyz": [
+        19.8,
+        19.7,
+        24.7
+      ],
+      "geometry": {
+        "upper_layer_count": 5,
+        "upper_layer_height_mm": 0.08,
+        "first_layer_height_mm": 0.2,
+        "total_layer_count": 36,
+        "upper_mm": 0.4,
+        "white_base_mm": 2.6,
+        "total_mm": 3.0,
+        "full_recipe_top_to_bottom": "YKRWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW",
+        "layer_heights_mm_top_to_bottom": [
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.2
+        ]
+      },
+      "reflectance_percent_xyz": [
+        12.906509,
+        12.706667,
+        7.169542
+      ],
+      "reflectance_relative_xyz": [
+        0.12906509,
+        0.12706667,
+        0.07169542
+      ],
+      "display_rgb": [
+        112,
+        98,
+        71
+      ],
+      "display_hex": "#706247",
+      "device_measurement": {
+        "protocol": "lumina-box",
+        "version": 2,
+        "type": "measurement",
+        "measurement_id": "1cdbd42d2a58-43d77011-41",
+        "thickness_mm": 2,
+        "mode": "reflect",
+        "thickness_schedule_id": "backed_gradient_7/v1",
+        "reflectance_xyz": [
+          12.906509,
+          12.706667,
+          7.169542
+        ]
+      },
+      "reference_context": {
+        "status": "captured",
+        "archive_id": "c20f3f29-5887-43de-a8c5-53c977cb503b",
+        "revision_id": "fe13faee-4425-47a6-b366-2cf38d3c63fc",
+        "reference_id": "7b063ffb429e5fe07e5f91e844e155ee4fe5d44194380984f741be2e4af3f6c5",
+        "sidecar_sha256": {
+          "material.json": "baf428d71f19b96f3d0f5371b7af09f5fcdcad1caf9ac990e8ad43d76b1d7881",
+          "lumina_box_measurements.json": "df17e8f21758cc5867fd4d1758bf7696822cb4f2c07881f1c907a40f3affa35c",
+          "lumina_box_spectral_parameters.json": "24572dd3b9f2f81534b724ec6935de6df55f7f28994f46fb2596faca40cb286b"
+        }
+      }
+    },
+    {
+      "schema_version": "1.0",
+      "kind": "lumina_box_stack_sample",
+      "data_role": "actual_measured_multimaterial_reflectance",
+      "record_id": "ecd14f5f-f3d2-4dfb-bdf0-81171acf90b0",
+      "created_at": "2026-12-08T18:14:03.446927+00:00",
+      "recipe_top_to_bottom": "KRRRR",
+      "capture_id": "06d40d42-7ebf-49a8-a66c-aaa986e753ad",
+      "received_at": "2026-12-08T18:14:03.416000+00:00",
+      "sample_name": "Inslogic X 无境",
+      "notes": "",
+      "material_batch": "",
+      "reference_directory_name": "LuminaBox/白色耗材",
+      "measurement_backing_percent_xyz": [
+        19.8,
+        19.7,
+        24.7
+      ],
+      "geometry": {
+        "upper_layer_count": 5,
+        "upper_layer_height_mm": 0.08,
+        "first_layer_height_mm": 0.2,
+        "total_layer_count": 36,
+        "upper_mm": 0.4,
+        "white_base_mm": 2.6,
+        "total_mm": 3.0,
+        "full_recipe_top_to_bottom": "KRRRRWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW",
+        "layer_heights_mm_top_to_bottom": [
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.2
+        ]
+      },
+      "reflectance_percent_xyz": [
+        5.377937,
+        3.261899,
+        0.948506
+      ],
+      "reflectance_relative_xyz": [
+        0.05377937,
+        0.03261899,
+        0.00948506
+      ],
+      "display_rgb": [
+        93,
+        29,
+        20
+      ],
+      "display_hex": "#5D1D14",
+      "device_measurement": {
+        "protocol": "lumina-box",
+        "version": 2,
+        "type": "measurement",
+        "measurement_id": "1cdbd42d2a58-43d77011-40",
+        "thickness_mm": 2,
+        "mode": "reflect",
+        "thickness_schedule_id": "backed_gradient_7/v1",
+        "reflectance_xyz": [
+          5.377937,
+          3.261899,
+          0.948506
+        ]
+      },
+      "reference_context": {
+        "status": "captured",
+        "archive_id": "c20f3f29-5887-43de-a8c5-53c977cb503b",
+        "revision_id": "fe13faee-4425-47a6-b366-2cf38d3c63fc",
+        "reference_id": "7b063ffb429e5fe07e5f91e844e155ee4fe5d44194380984f741be2e4af3f6c5",
+        "sidecar_sha256": {
+          "material.json": "baf428d71f19b96f3d0f5371b7af09f5fcdcad1caf9ac990e8ad43d76b1d7881",
+          "lumina_box_measurements.json": "df17e8f21758cc5867fd4d1758bf7696822cb4f2c07881f1c907a40f3affa35c",
+          "lumina_box_spectral_parameters.json": "24572dd3b9f2f81534b724ec6935de6df55f7f28994f46fb2596faca40cb286b"
+        }
+      }
+    },
+    {
+      "schema_version": "1.0",
+      "kind": "lumina_box_stack_sample",
+      "data_role": "actual_measured_multimaterial_reflectance",
+      "record_id": "c4c07bc9-3c63-4ad0-83fd-1c5664f6ea48",
+      "created_at": "2026-12-08T06:09:35.285647+00:00",
+      "recipe_top_to_bottom": "BBBYB",
+      "capture_id": "06d40d42-7ebf-49a8-a66c-aaa986e753ad",
+      "received_at": "2026-12-08T06:09:35.254000+00:00",
+      "sample_name": "",
+      "notes": "",
+      "material_batch": "",
+      "reference_directory_name": "LuminaBox/白色耗材",
+      "measurement_backing_percent_xyz": [
+        19.8,
+        19.7,
+        24.7
+      ],
+      "geometry": {
+        "upper_layer_count": 5,
+        "upper_layer_height_mm": 0.08,
+        "first_layer_height_mm": 0.2,
+        "total_layer_count": 36,
+        "upper_mm": 0.4,
+        "white_base_mm": 2.6,
+        "total_mm": 3.0,
+        "full_recipe_top_to_bottom": "BBBYBWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW",
+        "layer_heights_mm_top_to_bottom": [
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.2
+        ]
+      },
+      "reflectance_percent_xyz": [
+        9.496639,
+        11.91605,
+        34.033134
+      ],
+      "reflectance_relative_xyz": [
+        0.09496639,
+        0.1191605,
+        0.34033134
+      ],
+      "display_rgb": [
+        0,
+        109,
+        164
+      ],
+      "display_hex": "#006DA4",
+      "device_measurement": {
+        "protocol": "lumina-box",
+        "version": 2,
+        "type": "measurement",
+        "measurement_id": "1cdbd42d2a58-b92895be-14",
+        "thickness_mm": 2,
+        "mode": "reflect",
+        "thickness_schedule_id": "backed_gradient_7/v1",
+        "reflectance_xyz": [
+          9.496639,
+          11.91605,
+          34.033134
+        ]
+      },
+      "reference_context": {
+        "status": "captured",
+        "archive_id": "c20f3f29-5887-43de-a8c5-53c977cb503b",
+        "revision_id": "fe13faee-4425-47a6-b366-2cf38d3c63fc",
+        "reference_id": "7b063ffb429e5fe07e5f91e844e155ee4fe5d44194380984f741be2e4af3f6c5",
+        "sidecar_sha256": {
+          "material.json": "baf428d71f19b96f3d0f5371b7af09f5fcdcad1caf9ac990e8ad43d76b1d7881",
+          "lumina_box_measurements.json": "df17e8f21758cc5867fd4d1758bf7696822cb4f2c07881f1c907a40f3affa35c",
+          "lumina_box_spectral_parameters.json": "24572dd3b9f2f81534b724ec6935de6df55f7f28994f46fb2596faca40cb286b"
+        }
+      }
+    },
+    {
+      "schema_version": "1.0",
+      "kind": "lumina_box_stack_sample",
+      "data_role": "actual_measured_multimaterial_reflectance",
+      "record_id": "7590b5be-2b7e-40b1-b902-781bfed60f09",
+      "created_at": "2026-12-08T06:08:05.269282+00:00",
+      "recipe_top_to_bottom": "RRRBBB",
+      "capture_id": "06d40d42-7ebf-49a8-a66c-aaa986e753ad",
+      "received_at": "2026-12-08T06:08:05.242000+00:00",
+      "sample_name": "",
+      "notes": "",
+      "material_batch": "",
+      "reference_directory_name": "LuminaBox/白色耗材",
+      "measurement_backing_percent_xyz": [
+        19.8,
+        19.7,
+        24.7
+      ],
+      "geometry": {
+        "upper_layer_count": 6,
+        "upper_layer_height_mm": 0.08,
+        "first_layer_height_mm": 0.2,
+        "total_layer_count": 36,
+        "upper_mm": 0.48,
+        "white_base_mm": 2.52,
+        "total_mm": 3.0,
+        "full_recipe_top_to_bottom": "RRRBBBWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW",
+        "layer_heights_mm_top_to_bottom": [
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.2
+        ]
+      },
+      "reflectance_percent_xyz": [
+        7.589701,
+        4.860329,
+        3.773221
+      ],
+      "reflectance_relative_xyz": [
+        0.07589701,
+        0.04860329,
+        0.03773221
+      ],
+      "display_rgb": [
+        104,
+        42,
+        54
+      ],
+      "display_hex": "#682A36",
+      "device_measurement": {
+        "protocol": "lumina-box",
+        "version": 2,
+        "type": "measurement",
+        "measurement_id": "1cdbd42d2a58-b92895be-13",
+        "thickness_mm": 2,
+        "mode": "reflect",
+        "thickness_schedule_id": "backed_gradient_7/v1",
+        "reflectance_xyz": [
+          7.589701,
+          4.860329,
+          3.773221
+        ]
+      },
+      "reference_context": {
+        "status": "captured",
+        "archive_id": "c20f3f29-5887-43de-a8c5-53c977cb503b",
+        "revision_id": "fe13faee-4425-47a6-b366-2cf38d3c63fc",
+        "reference_id": "7b063ffb429e5fe07e5f91e844e155ee4fe5d44194380984f741be2e4af3f6c5",
+        "sidecar_sha256": {
+          "material.json": "baf428d71f19b96f3d0f5371b7af09f5fcdcad1caf9ac990e8ad43d76b1d7881",
+          "lumina_box_measurements.json": "df17e8f21758cc5867fd4d1758bf7696822cb4f2c07881f1c907a40f3affa35c",
+          "lumina_box_spectral_parameters.json": "24572dd3b9f2f81534b724ec6935de6df55f7f28994f46fb2596faca40cb286b"
+        }
+      }
+    },
+    {
+      "schema_version": "1.0",
+      "kind": "lumina_box_stack_sample",
+      "data_role": "actual_measured_multimaterial_reflectance",
+      "record_id": "8d41b4c3-aabb-4eb7-9a7a-1de3076994c7",
+      "created_at": "2026-12-08T06:06:36.668290+00:00",
+      "recipe_top_to_bottom": "YYBBB",
+      "capture_id": "06d40d42-7ebf-49a8-a66c-aaa986e753ad",
+      "received_at": "2026-12-08T06:06:36.636000+00:00",
+      "sample_name": "",
+      "notes": "",
+      "material_batch": "",
+      "reference_directory_name": "LuminaBox/白色耗材",
+      "measurement_backing_percent_xyz": [
+        19.8,
+        19.7,
+        24.7
+      ],
+      "geometry": {
+        "upper_layer_count": 5,
+        "upper_layer_height_mm": 0.08,
+        "first_layer_height_mm": 0.2,
+        "total_layer_count": 36,
+        "upper_mm": 0.4,
+        "white_base_mm": 2.6,
+        "total_mm": 3.0,
+        "full_recipe_top_to_bottom": "YYBBBWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW",
+        "layer_heights_mm_top_to_bottom": [
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.2
+        ]
+      },
+      "reflectance_percent_xyz": [
+        30.608013,
+        37.05246,
+        25.197182
+      ],
+      "reflectance_relative_xyz": [
+        0.30608013,
+        0.37052460000000004,
+        0.25197182
+      ],
+      "display_rgb": [
+        133,
+        174,
+        132
+      ],
+      "display_hex": "#85AE84",
+      "device_measurement": {
+        "protocol": "lumina-box",
+        "version": 2,
+        "type": "measurement",
+        "measurement_id": "1cdbd42d2a58-b92895be-12",
+        "thickness_mm": 2,
+        "mode": "reflect",
+        "thickness_schedule_id": "backed_gradient_7/v1",
+        "reflectance_xyz": [
+          30.608013,
+          37.05246,
+          25.197182
+        ]
+      },
+      "reference_context": {
+        "status": "captured",
+        "archive_id": "c20f3f29-5887-43de-a8c5-53c977cb503b",
+        "revision_id": "fe13faee-4425-47a6-b366-2cf38d3c63fc",
+        "reference_id": "7b063ffb429e5fe07e5f91e844e155ee4fe5d44194380984f741be2e4af3f6c5",
+        "sidecar_sha256": {
+          "material.json": "baf428d71f19b96f3d0f5371b7af09f5fcdcad1caf9ac990e8ad43d76b1d7881",
+          "lumina_box_measurements.json": "df17e8f21758cc5867fd4d1758bf7696822cb4f2c07881f1c907a40f3affa35c",
+          "lumina_box_spectral_parameters.json": "24572dd3b9f2f81534b724ec6935de6df55f7f28994f46fb2596faca40cb286b"
+        }
+      }
+    },
+    {
+      "schema_version": "1.0",
+      "kind": "lumina_box_stack_sample",
+      "data_role": "actual_measured_multimaterial_reflectance",
+      "record_id": "2d601d0a-ec25-42a8-a149-5e6472b53a05",
+      "created_at": "2026-12-08T06:05:23.303704+00:00",
+      "recipe_top_to_bottom": "WWRRWWBB",
+      "capture_id": "06d40d42-7ebf-49a8-a66c-aaa986e753ad",
+      "received_at": "2026-12-08T06:05:23.270000+00:00",
+      "sample_name": "",
+      "notes": "",
+      "material_batch": "",
+      "reference_directory_name": "LuminaBox/白色耗材",
+      "measurement_backing_percent_xyz": [
+        19.8,
+        19.7,
+        24.7
+      ],
+      "geometry": {
+        "upper_layer_count": 8,
+        "upper_layer_height_mm": 0.08,
+        "first_layer_height_mm": 0.2,
+        "total_layer_count": 36,
+        "upper_mm": 0.64,
+        "white_base_mm": 2.36,
+        "total_mm": 3.0,
+        "full_recipe_top_to_bottom": "WWRRWWBBWWWWWWWWWWWWWWWWWWWWWWWWWWWW",
+        "layer_heights_mm_top_to_bottom": [
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.2
+        ]
+      },
+      "reflectance_percent_xyz": [
+        32.822533,
+        27.840591,
+        28.685003
+      ],
+      "reflectance_relative_xyz": [
+        0.32822533,
+        0.27840591,
+        0.28685003
+      ],
+      "display_rgb": [
+        175,
+        133,
+        147
+      ],
+      "display_hex": "#AF8593",
+      "device_measurement": {
+        "protocol": "lumina-box",
+        "version": 2,
+        "type": "measurement",
+        "measurement_id": "1cdbd42d2a58-b92895be-11",
+        "thickness_mm": 2,
+        "mode": "reflect",
+        "thickness_schedule_id": "backed_gradient_7/v1",
+        "reflectance_xyz": [
+          32.822533,
+          27.840591,
+          28.685003
+        ]
+      },
+      "reference_context": {
+        "status": "captured",
+        "archive_id": "c20f3f29-5887-43de-a8c5-53c977cb503b",
+        "revision_id": "fe13faee-4425-47a6-b366-2cf38d3c63fc",
+        "reference_id": "7b063ffb429e5fe07e5f91e844e155ee4fe5d44194380984f741be2e4af3f6c5",
+        "sidecar_sha256": {
+          "material.json": "baf428d71f19b96f3d0f5371b7af09f5fcdcad1caf9ac990e8ad43d76b1d7881",
+          "lumina_box_measurements.json": "df17e8f21758cc5867fd4d1758bf7696822cb4f2c07881f1c907a40f3affa35c",
+          "lumina_box_spectral_parameters.json": "24572dd3b9f2f81534b724ec6935de6df55f7f28994f46fb2596faca40cb286b"
+        }
+      }
+    },
+    {
+      "schema_version": "1.0",
+      "kind": "lumina_box_stack_sample",
+      "data_role": "actual_measured_multimaterial_reflectance",
+      "record_id": "c74270a7-7c03-4b05-ad88-dfe86a3bc316",
+      "created_at": "2026-12-08T06:02:14.482633+00:00",
+      "recipe_top_to_bottom": "RRRYYY",
+      "capture_id": "06d40d42-7ebf-49a8-a66c-aaa986e753ad",
+      "received_at": "2026-12-08T06:02:14.453000+00:00",
+      "sample_name": "",
+      "notes": "",
+      "material_batch": "",
+      "reference_directory_name": "LuminaBox/白色耗材",
+      "measurement_backing_percent_xyz": [
+        19.8,
+        19.7,
+        24.7
+      ],
+      "geometry": {
+        "upper_layer_count": 6,
+        "upper_layer_height_mm": 0.08,
+        "first_layer_height_mm": 0.2,
+        "total_layer_count": 36,
+        "upper_mm": 0.48,
+        "white_base_mm": 2.52,
+        "total_mm": 3.0,
+        "full_recipe_top_to_bottom": "RRRYYYWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW",
+        "layer_heights_mm_top_to_bottom": [
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.2
+        ]
+      },
+      "reflectance_percent_xyz": [
+        36.889034,
+        18.183578,
+        3.409682
+      ],
+      "reflectance_relative_xyz": [
+        0.36889034000000004,
+        0.18183578,
+        0.03409682
+      ],
+      "display_rgb": [
+        236,
+        9,
+        40
+      ],
+      "display_hex": "#EC0928",
+      "device_measurement": {
+        "protocol": "lumina-box",
+        "version": 2,
+        "type": "measurement",
+        "measurement_id": "1cdbd42d2a58-b92895be-10",
+        "thickness_mm": 2,
+        "mode": "reflect",
+        "thickness_schedule_id": "backed_gradient_7/v1",
+        "reflectance_xyz": [
+          36.889034,
+          18.183578,
+          3.409682
+        ]
+      },
+      "reference_context": {
+        "status": "captured",
+        "archive_id": "c20f3f29-5887-43de-a8c5-53c977cb503b",
+        "revision_id": "fe13faee-4425-47a6-b366-2cf38d3c63fc",
+        "reference_id": "7b063ffb429e5fe07e5f91e844e155ee4fe5d44194380984f741be2e4af3f6c5",
+        "sidecar_sha256": {
+          "material.json": "baf428d71f19b96f3d0f5371b7af09f5fcdcad1caf9ac990e8ad43d76b1d7881",
+          "lumina_box_measurements.json": "df17e8f21758cc5867fd4d1758bf7696822cb4f2c07881f1c907a40f3affa35c",
+          "lumina_box_spectral_parameters.json": "24572dd3b9f2f81534b724ec6935de6df55f7f28994f46fb2596faca40cb286b"
+        }
+      }
+    },
+    {
+      "schema_version": "1.0",
+      "kind": "lumina_box_stack_sample",
+      "data_role": "actual_measured_multimaterial_reflectance",
+      "record_id": "42482b34-ee25-4d9d-949e-31a0b451c2bb",
+      "created_at": "2026-12-08T06:01:05.218104+00:00",
+      "recipe_top_to_bottom": "BYBRYR",
+      "capture_id": "06d40d42-7ebf-49a8-a66c-aaa986e753ad",
+      "received_at": "2026-12-08T06:01:05.191000+00:00",
+      "sample_name": "",
+      "notes": "",
+      "material_batch": "",
+      "reference_directory_name": "LuminaBox/白色耗材",
+      "measurement_backing_percent_xyz": [
+        19.8,
+        19.7,
+        24.7
+      ],
+      "geometry": {
+        "upper_layer_count": 6,
+        "upper_layer_height_mm": 0.08,
+        "first_layer_height_mm": 0.2,
+        "total_layer_count": 36,
+        "upper_mm": 0.48,
+        "white_base_mm": 2.52,
+        "total_mm": 3.0,
+        "full_recipe_top_to_bottom": "BYBRYRWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW",
+        "layer_heights_mm_top_to_bottom": [
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.2
+        ]
+      },
+      "reflectance_percent_xyz": [
+        9.852478,
+        12.140013,
+        19.960522
+      ],
+      "reflectance_relative_xyz": [
+        0.09852477999999999,
+        0.12140013,
+        0.19960522
+      ],
+      "display_rgb": [
+        23,
+        107,
+        126
+      ],
+      "display_hex": "#176B7E",
+      "device_measurement": {
+        "protocol": "lumina-box",
+        "version": 2,
+        "type": "measurement",
+        "measurement_id": "1cdbd42d2a58-b92895be-9",
+        "thickness_mm": 2,
+        "mode": "reflect",
+        "thickness_schedule_id": "backed_gradient_7/v1",
+        "reflectance_xyz": [
+          9.852478,
+          12.140013,
+          19.960522
+        ]
+      },
+      "reference_context": {
+        "status": "captured",
+        "archive_id": "c20f3f29-5887-43de-a8c5-53c977cb503b",
+        "revision_id": "fe13faee-4425-47a6-b366-2cf38d3c63fc",
+        "reference_id": "7b063ffb429e5fe07e5f91e844e155ee4fe5d44194380984f741be2e4af3f6c5",
+        "sidecar_sha256": {
+          "material.json": "baf428d71f19b96f3d0f5371b7af09f5fcdcad1caf9ac990e8ad43d76b1d7881",
+          "lumina_box_measurements.json": "df17e8f21758cc5867fd4d1758bf7696822cb4f2c07881f1c907a40f3affa35c",
+          "lumina_box_spectral_parameters.json": "24572dd3b9f2f81534b724ec6935de6df55f7f28994f46fb2596faca40cb286b"
+        }
+      }
+    },
+    {
+      "schema_version": "1.0",
+      "kind": "lumina_box_stack_sample",
+      "data_role": "actual_measured_multimaterial_reflectance",
+      "record_id": "c9f5800a-44e6-4da4-96e1-297ffde6475b",
+      "created_at": "2026-12-08T06:00:22.075254+00:00",
+      "recipe_top_to_bottom": "YYWWYYRRBB",
+      "capture_id": "06d40d42-7ebf-49a8-a66c-aaa986e753ad",
+      "received_at": "2026-12-08T06:00:22.045000+00:00",
+      "sample_name": "",
+      "notes": "",
+      "material_batch": "",
+      "reference_directory_name": "LuminaBox/白色耗材",
+      "measurement_backing_percent_xyz": [
+        19.8,
+        19.7,
+        24.7
+      ],
+      "geometry": {
+        "upper_layer_count": 10,
+        "upper_layer_height_mm": 0.08,
+        "first_layer_height_mm": 0.2,
+        "total_layer_count": 36,
+        "upper_mm": 0.8,
+        "white_base_mm": 2.2,
+        "total_mm": 3.0,
+        "full_recipe_top_to_bottom": "YYWWYYRRBBWWWWWWWWWWWWWWWWWWWWWWWWWW",
+        "layer_heights_mm_top_to_bottom": [
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.2
+        ]
+      },
+      "reflectance_percent_xyz": [
+        60.010983,
+        63.842945,
+        25.269011
+      ],
+      "reflectance_relative_xyz": [
+        0.6001098300000001,
+        0.63842945,
+        0.25269010999999997
+      ],
+      "display_rgb": [
+        222,
+        212,
+        121
+      ],
+      "display_hex": "#DED479",
+      "device_measurement": {
+        "protocol": "lumina-box",
+        "version": 2,
+        "type": "measurement",
+        "measurement_id": "1cdbd42d2a58-b92895be-8",
+        "thickness_mm": 2,
+        "mode": "reflect",
+        "thickness_schedule_id": "backed_gradient_7/v1",
+        "reflectance_xyz": [
+          60.010983,
+          63.842945,
+          25.269011
+        ]
+      },
+      "reference_context": {
+        "status": "captured",
+        "archive_id": "c20f3f29-5887-43de-a8c5-53c977cb503b",
+        "revision_id": "fe13faee-4425-47a6-b366-2cf38d3c63fc",
+        "reference_id": "7b063ffb429e5fe07e5f91e844e155ee4fe5d44194380984f741be2e4af3f6c5",
+        "sidecar_sha256": {
+          "material.json": "baf428d71f19b96f3d0f5371b7af09f5fcdcad1caf9ac990e8ad43d76b1d7881",
+          "lumina_box_measurements.json": "df17e8f21758cc5867fd4d1758bf7696822cb4f2c07881f1c907a40f3affa35c",
+          "lumina_box_spectral_parameters.json": "24572dd3b9f2f81534b724ec6935de6df55f7f28994f46fb2596faca40cb286b"
+        }
+      }
+    },
+    {
+      "schema_version": "1.0",
+      "kind": "lumina_box_stack_sample",
+      "data_role": "actual_measured_multimaterial_reflectance",
+      "record_id": "5126e9d9-f0cc-4515-9e9d-b3f9d28c76b0",
+      "created_at": "2026-12-08T05:59:25.715768+00:00",
+      "recipe_top_to_bottom": "YYWBBB",
+      "capture_id": "06d40d42-7ebf-49a8-a66c-aaa986e753ad",
+      "received_at": "2026-12-08T05:59:25.687000+00:00",
+      "sample_name": "",
+      "notes": "",
+      "material_batch": "",
+      "reference_directory_name": "LuminaBox/白色耗材",
+      "measurement_backing_percent_xyz": [
+        19.8,
+        19.7,
+        24.7
+      ],
+      "geometry": {
+        "upper_layer_count": 6,
+        "upper_layer_height_mm": 0.08,
+        "first_layer_height_mm": 0.2,
+        "total_layer_count": 36,
+        "upper_mm": 0.48,
+        "white_base_mm": 2.52,
+        "total_mm": 3.0,
+        "full_recipe_top_to_bottom": "YYWBBBWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW",
+        "layer_heights_mm_top_to_bottom": [
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.2
+        ]
+      },
+      "reflectance_percent_xyz": [
+        37.552094,
+        43.959461,
+        26.412279
+      ],
+      "reflectance_relative_xyz": [
+        0.37552093999999997,
+        0.43959461,
+        0.26412279
+      ],
+      "display_rgb": [
+        157,
+        186,
+        133
+      ],
+      "display_hex": "#9DBA85",
+      "device_measurement": {
+        "protocol": "lumina-box",
+        "version": 2,
+        "type": "measurement",
+        "measurement_id": "1cdbd42d2a58-b92895be-7",
+        "thickness_mm": 2,
+        "mode": "reflect",
+        "thickness_schedule_id": "backed_gradient_7/v1",
+        "reflectance_xyz": [
+          37.552094,
+          43.959461,
+          26.412279
+        ]
+      },
+      "reference_context": {
+        "status": "captured",
+        "archive_id": "c20f3f29-5887-43de-a8c5-53c977cb503b",
+        "revision_id": "fe13faee-4425-47a6-b366-2cf38d3c63fc",
+        "reference_id": "7b063ffb429e5fe07e5f91e844e155ee4fe5d44194380984f741be2e4af3f6c5",
+        "sidecar_sha256": {
+          "material.json": "baf428d71f19b96f3d0f5371b7af09f5fcdcad1caf9ac990e8ad43d76b1d7881",
+          "lumina_box_measurements.json": "df17e8f21758cc5867fd4d1758bf7696822cb4f2c07881f1c907a40f3affa35c",
+          "lumina_box_spectral_parameters.json": "24572dd3b9f2f81534b724ec6935de6df55f7f28994f46fb2596faca40cb286b"
+        }
+      }
+    },
+    {
+      "schema_version": "1.0",
+      "kind": "lumina_box_stack_sample",
+      "data_role": "actual_measured_multimaterial_reflectance",
+      "record_id": "99b7358b-83ea-4f3a-bde0-9fafcd70c0d5",
+      "created_at": "2026-12-08T05:57:27.185530+00:00",
+      "recipe_top_to_bottom": "YYYYBBBBBB",
+      "capture_id": "06d40d42-7ebf-49a8-a66c-aaa986e753ad",
+      "received_at": "2026-12-08T05:57:27.157000+00:00",
+      "sample_name": "",
+      "notes": "",
+      "material_batch": "",
+      "reference_directory_name": "LuminaBox/白色耗材",
+      "measurement_backing_percent_xyz": [
+        19.8,
+        19.7,
+        24.7
+      ],
+      "geometry": {
+        "upper_layer_count": 10,
+        "upper_layer_height_mm": 0.08,
+        "first_layer_height_mm": 0.2,
+        "total_layer_count": 36,
+        "upper_mm": 0.8,
+        "white_base_mm": 2.2,
+        "total_mm": 3.0,
+        "full_recipe_top_to_bottom": "YYYYBBBBBBWWWWWWWWWWWWWWWWWWWWWWWWWW",
+        "layer_heights_mm_top_to_bottom": [
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.2
+        ]
+      },
+      "reflectance_percent_xyz": [
+        45.446053,
+        51.279102,
+        22.404985
+      ],
+      "reflectance_relative_xyz": [
+        0.45446053,
+        0.51279102,
+        0.22404985
+      ],
+      "display_rgb": [
+        186,
+        196,
+        117
+      ],
+      "display_hex": "#BAC475",
+      "device_measurement": {
+        "protocol": "lumina-box",
+        "version": 2,
+        "type": "measurement",
+        "measurement_id": "1cdbd42d2a58-b92895be-6",
+        "thickness_mm": 2,
+        "mode": "reflect",
+        "thickness_schedule_id": "backed_gradient_7/v1",
+        "reflectance_xyz": [
+          45.446053,
+          51.279102,
+          22.404985
+        ]
+      },
+      "reference_context": {
+        "status": "captured",
+        "archive_id": "c20f3f29-5887-43de-a8c5-53c977cb503b",
+        "revision_id": "fe13faee-4425-47a6-b366-2cf38d3c63fc",
+        "reference_id": "7b063ffb429e5fe07e5f91e844e155ee4fe5d44194380984f741be2e4af3f6c5",
+        "sidecar_sha256": {
+          "material.json": "baf428d71f19b96f3d0f5371b7af09f5fcdcad1caf9ac990e8ad43d76b1d7881",
+          "lumina_box_measurements.json": "df17e8f21758cc5867fd4d1758bf7696822cb4f2c07881f1c907a40f3affa35c",
+          "lumina_box_spectral_parameters.json": "24572dd3b9f2f81534b724ec6935de6df55f7f28994f46fb2596faca40cb286b"
+        }
+      }
+    },
+    {
+      "schema_version": "1.0",
+      "kind": "lumina_box_stack_sample",
+      "data_role": "actual_measured_multimaterial_reflectance",
+      "record_id": "92d6a59a-9427-4a78-9849-b74039cc1677",
+      "created_at": "2026-12-08T05:56:32.037225+00:00",
+      "recipe_top_to_bottom": "BBYYRR",
+      "capture_id": "06d40d42-7ebf-49a8-a66c-aaa986e753ad",
+      "received_at": "2026-12-08T05:56:32.009000+00:00",
+      "sample_name": "",
+      "notes": "",
+      "material_batch": "",
+      "reference_directory_name": "LuminaBox/白色耗材",
+      "measurement_backing_percent_xyz": [
+        19.8,
+        19.7,
+        24.7
+      ],
+      "geometry": {
+        "upper_layer_count": 6,
+        "upper_layer_height_mm": 0.08,
+        "first_layer_height_mm": 0.2,
+        "total_layer_count": 36,
+        "upper_mm": 0.48,
+        "white_base_mm": 2.52,
+        "total_mm": 3.0,
+        "full_recipe_top_to_bottom": "BBYYRRWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW",
+        "layer_heights_mm_top_to_bottom": [
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.2
+        ]
+      },
+      "reflectance_percent_xyz": [
+        9.858612,
+        12.21273,
+        24.29203
+      ],
+      "reflectance_relative_xyz": [
+        0.09858612000000001,
+        0.12212730000000001,
+        0.2429203
+      ],
+      "display_rgb": [
+        0,
+        108,
+        139
+      ],
+      "display_hex": "#006C8B",
+      "device_measurement": {
+        "protocol": "lumina-box",
+        "version": 2,
+        "type": "measurement",
+        "measurement_id": "1cdbd42d2a58-b92895be-5",
+        "thickness_mm": 2,
+        "mode": "reflect",
+        "thickness_schedule_id": "backed_gradient_7/v1",
+        "reflectance_xyz": [
+          9.858612,
+          12.21273,
+          24.29203
+        ]
+      },
+      "reference_context": {
+        "status": "captured",
+        "archive_id": "c20f3f29-5887-43de-a8c5-53c977cb503b",
+        "revision_id": "fe13faee-4425-47a6-b366-2cf38d3c63fc",
+        "reference_id": "7b063ffb429e5fe07e5f91e844e155ee4fe5d44194380984f741be2e4af3f6c5",
+        "sidecar_sha256": {
+          "material.json": "baf428d71f19b96f3d0f5371b7af09f5fcdcad1caf9ac990e8ad43d76b1d7881",
+          "lumina_box_measurements.json": "df17e8f21758cc5867fd4d1758bf7696822cb4f2c07881f1c907a40f3affa35c",
+          "lumina_box_spectral_parameters.json": "24572dd3b9f2f81534b724ec6935de6df55f7f28994f46fb2596faca40cb286b"
+        }
+      }
+    },
+    {
+      "schema_version": "1.0",
+      "kind": "lumina_box_stack_sample",
+      "data_role": "actual_measured_multimaterial_reflectance",
+      "record_id": "27955a2c-fb2f-48ed-b7e8-f8806440e608",
+      "created_at": "2026-12-08T05:54:05.459174+00:00",
+      "recipe_top_to_bottom": "WWWWRRBB",
+      "capture_id": "06d40d42-7ebf-49a8-a66c-aaa986e753ad",
+      "received_at": "2026-12-08T05:54:05.438000+00:00",
+      "sample_name": "",
+      "notes": "",
+      "material_batch": "",
+      "reference_directory_name": "LuminaBox/白色耗材",
+      "measurement_backing_percent_xyz": [
+        19.8,
+        19.7,
+        24.7
+      ],
+      "geometry": {
+        "upper_layer_count": 8,
+        "upper_layer_height_mm": 0.08,
+        "first_layer_height_mm": 0.2,
+        "total_layer_count": 36,
+        "upper_mm": 0.64,
+        "white_base_mm": 2.36,
+        "total_mm": 3.0,
+        "full_recipe_top_to_bottom": "WWWWRRBBWWWWWWWWWWWWWWWWWWWWWWWWWWWW",
+        "layer_heights_mm_top_to_bottom": [
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.2
+        ]
+      },
+      "reflectance_percent_xyz": [
+        42.125301,
+        41.795696,
+        46.985825
+      ],
+      "reflectance_relative_xyz": [
+        0.42125301,
+        0.41795696,
+        0.46985825
+      ],
+      "display_rgb": [
+        170,
+        173,
+        184
+      ],
+      "display_hex": "#AAADB8",
+      "device_measurement": {
+        "protocol": "lumina-box",
+        "version": 2,
+        "type": "measurement",
+        "measurement_id": "1cdbd42d2a58-b92895be-4",
+        "thickness_mm": 2,
+        "mode": "reflect",
+        "thickness_schedule_id": "backed_gradient_7/v1",
+        "reflectance_xyz": [
+          42.125301,
+          41.795696,
+          46.985825
+        ]
+      },
+      "reference_context": {
+        "status": "captured",
+        "archive_id": "c20f3f29-5887-43de-a8c5-53c977cb503b",
+        "revision_id": "fe13faee-4425-47a6-b366-2cf38d3c63fc",
+        "reference_id": "7b063ffb429e5fe07e5f91e844e155ee4fe5d44194380984f741be2e4af3f6c5",
+        "sidecar_sha256": {
+          "material.json": "baf428d71f19b96f3d0f5371b7af09f5fcdcad1caf9ac990e8ad43d76b1d7881",
+          "lumina_box_measurements.json": "df17e8f21758cc5867fd4d1758bf7696822cb4f2c07881f1c907a40f3affa35c",
+          "lumina_box_spectral_parameters.json": "24572dd3b9f2f81534b724ec6935de6df55f7f28994f46fb2596faca40cb286b"
+        }
+      }
+    },
+    {
+      "schema_version": "1.0",
+      "kind": "lumina_box_stack_sample",
+      "data_role": "actual_measured_multimaterial_reflectance",
+      "record_id": "2ca91103-e302-4f96-9531-393c26e01526",
+      "created_at": "2026-12-08T05:51:55.422633+00:00",
+      "recipe_top_to_bottom": "YYYRRR",
+      "capture_id": "06d40d42-7ebf-49a8-a66c-aaa986e753ad",
+      "received_at": "2026-12-08T05:51:55.393000+00:00",
+      "sample_name": "",
+      "notes": "",
+      "material_batch": "",
+      "reference_directory_name": "LuminaBox/白色耗材",
+      "measurement_backing_percent_xyz": [
+        19.8,
+        19.7,
+        24.7
+      ],
+      "geometry": {
+        "upper_layer_count": 6,
+        "upper_layer_height_mm": 0.08,
+        "first_layer_height_mm": 0.2,
+        "total_layer_count": 36,
+        "upper_mm": 0.48,
+        "white_base_mm": 2.52,
+        "total_mm": 3.0,
+        "full_recipe_top_to_bottom": "YYYRRRWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW",
+        "layer_heights_mm_top_to_bottom": [
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.2
+        ]
+      },
+      "reflectance_percent_xyz": [
+        59.339863,
+        50.191391,
+        20.052858
+      ],
+      "reflectance_relative_xyz": [
+        0.59339863,
+        0.5019139100000001,
+        0.20052858
+      ],
+      "display_rgb": [
+        249,
+        170,
+        111
+      ],
+      "display_hex": "#F9AA6F",
+      "device_measurement": {
+        "protocol": "lumina-box",
+        "version": 2,
+        "type": "measurement",
+        "measurement_id": "1cdbd42d2a58-b92895be-3",
+        "thickness_mm": 2,
+        "mode": "reflect",
+        "thickness_schedule_id": "backed_gradient_7/v1",
+        "reflectance_xyz": [
+          59.339863,
+          50.191391,
+          20.052858
+        ]
+      },
+      "reference_context": {
+        "status": "captured",
+        "archive_id": "c20f3f29-5887-43de-a8c5-53c977cb503b",
+        "revision_id": "fe13faee-4425-47a6-b366-2cf38d3c63fc",
+        "reference_id": "7b063ffb429e5fe07e5f91e844e155ee4fe5d44194380984f741be2e4af3f6c5",
+        "sidecar_sha256": {
+          "material.json": "baf428d71f19b96f3d0f5371b7af09f5fcdcad1caf9ac990e8ad43d76b1d7881",
+          "lumina_box_measurements.json": "df17e8f21758cc5867fd4d1758bf7696822cb4f2c07881f1c907a40f3affa35c",
+          "lumina_box_spectral_parameters.json": "24572dd3b9f2f81534b724ec6935de6df55f7f28994f46fb2596faca40cb286b"
+        }
+      }
+    },
+    {
+      "schema_version": "1.0",
+      "kind": "lumina_box_stack_sample",
+      "data_role": "actual_measured_multimaterial_reflectance",
+      "record_id": "31fb68cb-74af-43c9-8d88-47325e9f4475",
+      "created_at": "2026-12-08T05:51:16.904894+00:00",
+      "recipe_top_to_bottom": "WYYBBB",
+      "capture_id": "06d40d42-7ebf-49a8-a66c-aaa986e753ad",
+      "received_at": "2026-12-08T05:51:16.890000+00:00",
+      "sample_name": "",
+      "notes": "",
+      "material_batch": "",
+      "reference_directory_name": "LuminaBox/白色耗材",
+      "measurement_backing_percent_xyz": [
+        19.8,
+        19.7,
+        24.7
+      ],
+      "geometry": {
+        "upper_layer_count": 6,
+        "upper_layer_height_mm": 0.08,
+        "first_layer_height_mm": 0.2,
+        "total_layer_count": 36,
+        "upper_mm": 0.48,
+        "white_base_mm": 2.52,
+        "total_mm": 3.0,
+        "full_recipe_top_to_bottom": "WYYBBBWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW",
+        "layer_heights_mm_top_to_bottom": [
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.2
+        ]
+      },
+      "reflectance_percent_xyz": [
+        37.293777,
+        42.852016,
+        34.310917
+      ],
+      "reflectance_relative_xyz": [
+        0.37293777,
+        0.42852016,
+        0.34310917
+      ],
+      "display_rgb": [
+        150,
+        183,
+        155
+      ],
+      "display_hex": "#96B79B",
+      "device_measurement": {
+        "protocol": "lumina-box",
+        "version": 2,
+        "type": "measurement",
+        "measurement_id": "1cdbd42d2a58-b92895be-2",
+        "thickness_mm": 2,
+        "mode": "reflect",
+        "thickness_schedule_id": "backed_gradient_7/v1",
+        "reflectance_xyz": [
+          37.293777,
+          42.852016,
+          34.310917
+        ]
+      },
+      "reference_context": {
+        "status": "captured",
+        "archive_id": "c20f3f29-5887-43de-a8c5-53c977cb503b",
+        "revision_id": "fe13faee-4425-47a6-b366-2cf38d3c63fc",
+        "reference_id": "7b063ffb429e5fe07e5f91e844e155ee4fe5d44194380984f741be2e4af3f6c5",
+        "sidecar_sha256": {
+          "material.json": "baf428d71f19b96f3d0f5371b7af09f5fcdcad1caf9ac990e8ad43d76b1d7881",
+          "lumina_box_measurements.json": "df17e8f21758cc5867fd4d1758bf7696822cb4f2c07881f1c907a40f3affa35c",
+          "lumina_box_spectral_parameters.json": "24572dd3b9f2f81534b724ec6935de6df55f7f28994f46fb2596faca40cb286b"
+        }
+      }
+    },
+    {
+      "schema_version": "1.0",
+      "kind": "lumina_box_stack_sample",
+      "data_role": "actual_measured_multimaterial_reflectance",
+      "record_id": "32a4c1c1-3488-44b6-bce5-06924fe7b3ea",
+      "created_at": "2026-12-08T05:50:25.416205+00:00",
+      "recipe_top_to_bottom": "BYRBYRBYR",
+      "capture_id": "06d40d42-7ebf-49a8-a66c-aaa986e753ad",
+      "received_at": "2026-12-08T05:50:25.364000+00:00",
+      "sample_name": "",
+      "notes": "",
+      "material_batch": "",
+      "reference_directory_name": "LuminaBox/白色耗材",
+      "measurement_backing_percent_xyz": [
+        19.8,
+        19.7,
+        24.7
+      ],
+      "geometry": {
+        "upper_layer_count": 9,
+        "upper_layer_height_mm": 0.08,
+        "first_layer_height_mm": 0.2,
+        "total_layer_count": 36,
+        "upper_mm": 0.72,
+        "white_base_mm": 2.28,
+        "total_mm": 3.0,
+        "full_recipe_top_to_bottom": "BYRBYRBYRWWWWWWWWWWWWWWWWWWWWWWWWWWW",
+        "layer_heights_mm_top_to_bottom": [
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.2
+        ]
+      },
+      "reflectance_percent_xyz": [
+        8.807479,
+        10.385416,
+        17.060032
+      ],
+      "reflectance_relative_xyz": [
+        0.08807479000000001,
+        0.10385415999999999,
+        0.17060032
+      ],
+      "display_rgb": [
+        38,
+        98,
+        118
+      ],
+      "display_hex": "#266276",
+      "device_measurement": {
+        "protocol": "lumina-box",
+        "version": 2,
+        "type": "measurement",
+        "measurement_id": "1cdbd42d2a58-b92895be-1",
+        "thickness_mm": 0.08,
+        "mode": "auto",
+        "thickness_schedule_id": "backed_gradient_7/v1",
+        "reflectance_xyz": [
+          8.807479,
+          10.385416,
+          17.060032
+        ],
+        "transmittance_xyz": [
+          0.232537,
+          0.152145,
+          0.055542
+        ]
+      },
+      "reference_context": {
+        "status": "captured",
+        "archive_id": "c20f3f29-5887-43de-a8c5-53c977cb503b",
+        "revision_id": "fe13faee-4425-47a6-b366-2cf38d3c63fc",
+        "reference_id": "7b063ffb429e5fe07e5f91e844e155ee4fe5d44194380984f741be2e4af3f6c5",
+        "sidecar_sha256": {
+          "material.json": "baf428d71f19b96f3d0f5371b7af09f5fcdcad1caf9ac990e8ad43d76b1d7881",
+          "lumina_box_measurements.json": "df17e8f21758cc5867fd4d1758bf7696822cb4f2c07881f1c907a40f3affa35c",
+          "lumina_box_spectral_parameters.json": "24572dd3b9f2f81534b724ec6935de6df55f7f28994f46fb2596faca40cb286b"
+        }
+      }
+    },
+    {
+      "schema_version": "1.0",
+      "kind": "lumina_box_stack_sample",
+      "data_role": "actual_measured_multimaterial_reflectance",
+      "record_id": "8c3727e6-a7f5-458b-b594-6bb6f2af476c",
+      "created_at": "2026-12-07T16:18:16.948830+00:00",
+      "recipe_top_to_bottom": "YWYRB",
+      "capture_id": "06d40d42-7ebf-49a8-a66c-aaa986e753ad",
+      "received_at": "2026-12-07T16:18:16.924000+00:00",
+      "sample_name": "",
+      "notes": "",
+      "material_batch": "",
+      "reference_directory_name": "LuminaBox/白色耗材",
+      "measurement_backing_percent_xyz": [
+        19.8,
+        19.7,
+        24.7
+      ],
+      "geometry": {
+        "upper_layer_count": 5,
+        "upper_layer_height_mm": 0.08,
+        "first_layer_height_mm": 0.2,
+        "total_layer_count": 36,
+        "upper_mm": 0.4,
+        "white_base_mm": 2.6,
+        "total_mm": 3.0,
+        "full_recipe_top_to_bottom": "YWYRBWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW",
+        "layer_heights_mm_top_to_bottom": [
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.2
+        ]
+      },
+      "reflectance_percent_xyz": [
+        39.731361,
+        41.510345,
+        24.158581
+      ],
+      "reflectance_relative_xyz": [
+        0.39731361,
+        0.41510345,
+        0.24158581
+      ],
+      "display_rgb": [
+        180,
+        174,
+        128
+      ],
+      "display_hex": "#B4AE80",
+      "device_measurement": {
+        "protocol": "lumina-box",
+        "version": 2,
+        "type": "measurement",
+        "measurement_id": "1cdbd42d2a58-7595eba0-6",
+        "thickness_mm": 2,
+        "mode": "reflect",
+        "thickness_schedule_id": "backed_gradient_7/v1",
+        "reflectance_xyz": [
+          39.731361,
+          41.510345,
+          24.158581
+        ]
+      },
+      "reference_context": {
+        "status": "captured",
+        "archive_id": "c20f3f29-5887-43de-a8c5-53c977cb503b",
+        "revision_id": "fe13faee-4425-47a6-b366-2cf38d3c63fc",
+        "reference_id": "7b063ffb429e5fe07e5f91e844e155ee4fe5d44194380984f741be2e4af3f6c5",
+        "sidecar_sha256": {
+          "material.json": "baf428d71f19b96f3d0f5371b7af09f5fcdcad1caf9ac990e8ad43d76b1d7881",
+          "lumina_box_measurements.json": "df17e8f21758cc5867fd4d1758bf7696822cb4f2c07881f1c907a40f3affa35c",
+          "lumina_box_spectral_parameters.json": "24572dd3b9f2f81534b724ec6935de6df55f7f28994f46fb2596faca40cb286b"
+        }
+      }
+    },
+    {
+      "schema_version": "1.0",
+      "kind": "lumina_box_stack_sample",
+      "data_role": "actual_measured_multimaterial_reflectance",
+      "record_id": "1db04314-228d-4e50-810a-dd28d86d244b",
+      "created_at": "2026-12-07T16:17:41.649592+00:00",
+      "recipe_top_to_bottom": "BBBRRR",
+      "capture_id": "06d40d42-7ebf-49a8-a66c-aaa986e753ad",
+      "received_at": "2026-12-07T16:17:41.628000+00:00",
+      "sample_name": "",
+      "notes": "",
+      "material_batch": "",
+      "reference_directory_name": "LuminaBox/白色耗材",
+      "measurement_backing_percent_xyz": [
+        19.8,
+        19.7,
+        24.7
+      ],
+      "geometry": {
+        "upper_layer_count": 6,
+        "upper_layer_height_mm": 0.08,
+        "first_layer_height_mm": 0.2,
+        "total_layer_count": 36,
+        "upper_mm": 0.48,
+        "white_base_mm": 2.52,
+        "total_mm": 3.0,
+        "full_recipe_top_to_bottom": "BBBRRRWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW",
+        "layer_heights_mm_top_to_bottom": [
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.2
+        ]
+      },
+      "reflectance_percent_xyz": [
+        6.464842,
+        7.111786,
+        19.776304
+      ],
+      "reflectance_relative_xyz": [
+        0.06464842,
+        0.07111786,
+        0.19776304
+      ],
+      "display_rgb": [
+        0,
+        81,
+        128
+      ],
+      "display_hex": "#005180",
+      "device_measurement": {
+        "protocol": "lumina-box",
+        "version": 2,
+        "type": "measurement",
+        "measurement_id": "1cdbd42d2a58-7595eba0-5",
+        "thickness_mm": 2,
+        "mode": "reflect",
+        "thickness_schedule_id": "backed_gradient_7/v1",
+        "reflectance_xyz": [
+          6.464842,
+          7.111786,
+          19.776304
+        ]
+      },
+      "reference_context": {
+        "status": "captured",
+        "archive_id": "c20f3f29-5887-43de-a8c5-53c977cb503b",
+        "revision_id": "fe13faee-4425-47a6-b366-2cf38d3c63fc",
+        "reference_id": "7b063ffb429e5fe07e5f91e844e155ee4fe5d44194380984f741be2e4af3f6c5",
+        "sidecar_sha256": {
+          "material.json": "baf428d71f19b96f3d0f5371b7af09f5fcdcad1caf9ac990e8ad43d76b1d7881",
+          "lumina_box_measurements.json": "df17e8f21758cc5867fd4d1758bf7696822cb4f2c07881f1c907a40f3affa35c",
+          "lumina_box_spectral_parameters.json": "24572dd3b9f2f81534b724ec6935de6df55f7f28994f46fb2596faca40cb286b"
+        }
+      }
+    },
+    {
+      "schema_version": "1.0",
+      "kind": "lumina_box_stack_sample",
+      "data_role": "actual_measured_multimaterial_reflectance",
+      "record_id": "17bdb2ef-753e-48bc-b82e-b21881a61278",
+      "created_at": "2026-12-07T16:17:19.713094+00:00",
+      "recipe_top_to_bottom": "BBBYY",
+      "capture_id": "06d40d42-7ebf-49a8-a66c-aaa986e753ad",
+      "received_at": "2026-12-07T16:17:19.691000+00:00",
+      "sample_name": "",
+      "notes": "",
+      "material_batch": "",
+      "reference_directory_name": "LuminaBox/白色耗材",
+      "measurement_backing_percent_xyz": [
+        19.8,
+        19.7,
+        24.7
+      ],
+      "geometry": {
+        "upper_layer_count": 5,
+        "upper_layer_height_mm": 0.08,
+        "first_layer_height_mm": 0.2,
+        "total_layer_count": 36,
+        "upper_mm": 0.4,
+        "white_base_mm": 2.6,
+        "total_mm": 3.0,
+        "full_recipe_top_to_bottom": "BBBYYWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW",
+        "layer_heights_mm_top_to_bottom": [
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.2
+        ]
+      },
+      "reflectance_percent_xyz": [
+        10.57907,
+        14.333519,
+        30.461428
+      ],
+      "reflectance_relative_xyz": [
+        0.1057907,
+        0.14333519,
+        0.30461428
+      ],
+      "display_rgb": [
+        0,
+        119,
+        155
+      ],
+      "display_hex": "#00779B",
+      "device_measurement": {
+        "protocol": "lumina-box",
+        "version": 2,
+        "type": "measurement",
+        "measurement_id": "1cdbd42d2a58-7595eba0-4",
+        "thickness_mm": 2,
+        "mode": "reflect",
+        "thickness_schedule_id": "backed_gradient_7/v1",
+        "reflectance_xyz": [
+          10.57907,
+          14.333519,
+          30.461428
+        ]
+      },
+      "reference_context": {
+        "status": "captured",
+        "archive_id": "c20f3f29-5887-43de-a8c5-53c977cb503b",
+        "revision_id": "fe13faee-4425-47a6-b366-2cf38d3c63fc",
+        "reference_id": "7b063ffb429e5fe07e5f91e844e155ee4fe5d44194380984f741be2e4af3f6c5",
+        "sidecar_sha256": {
+          "material.json": "baf428d71f19b96f3d0f5371b7af09f5fcdcad1caf9ac990e8ad43d76b1d7881",
+          "lumina_box_measurements.json": "df17e8f21758cc5867fd4d1758bf7696822cb4f2c07881f1c907a40f3affa35c",
+          "lumina_box_spectral_parameters.json": "24572dd3b9f2f81534b724ec6935de6df55f7f28994f46fb2596faca40cb286b"
+        }
+      }
+    },
+    {
+      "schema_version": "1.0",
+      "kind": "lumina_box_stack_sample",
+      "data_role": "actual_measured_multimaterial_reflectance",
+      "record_id": "9b34cd53-32c4-4f09-a03b-c552c2a3f11b",
+      "created_at": "2026-12-07T16:16:40.746070+00:00",
+      "recipe_top_to_bottom": "BBBYYYRRR",
+      "capture_id": "06d40d42-7ebf-49a8-a66c-aaa986e753ad",
+      "received_at": "2026-12-07T16:16:40.723000+00:00",
+      "sample_name": "",
+      "notes": "",
+      "material_batch": "",
+      "reference_directory_name": "LuminaBox/白色耗材",
+      "measurement_backing_percent_xyz": [
+        19.8,
+        19.7,
+        24.7
+      ],
+      "geometry": {
+        "upper_layer_count": 9,
+        "upper_layer_height_mm": 0.08,
+        "first_layer_height_mm": 0.2,
+        "total_layer_count": 36,
+        "upper_mm": 0.72,
+        "white_base_mm": 2.28,
+        "total_mm": 3.0,
+        "full_recipe_top_to_bottom": "BBBYYYRRRWWWWWWWWWWWWWWWWWWWWWWWWWWW",
+        "layer_heights_mm_top_to_bottom": [
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.2
+        ]
+      },
+      "reflectance_percent_xyz": [
+        8.957633,
+        11.186334,
+        27.09099
+      ],
+      "reflectance_relative_xyz": [
+        0.08957633,
+        0.11186334,
+        0.27090990000000004
+      ],
+      "display_rgb": [
+        0,
+        104,
+        147
+      ],
+      "display_hex": "#006893",
+      "device_measurement": {
+        "protocol": "lumina-box",
+        "version": 2,
+        "type": "measurement",
+        "measurement_id": "1cdbd42d2a58-7595eba0-3",
+        "thickness_mm": 2,
+        "mode": "reflect",
+        "thickness_schedule_id": "backed_gradient_7/v1",
+        "reflectance_xyz": [
+          8.957633,
+          11.186334,
+          27.09099
+        ]
+      },
+      "reference_context": {
+        "status": "captured",
+        "archive_id": "c20f3f29-5887-43de-a8c5-53c977cb503b",
+        "revision_id": "fe13faee-4425-47a6-b366-2cf38d3c63fc",
+        "reference_id": "7b063ffb429e5fe07e5f91e844e155ee4fe5d44194380984f741be2e4af3f6c5",
+        "sidecar_sha256": {
+          "material.json": "baf428d71f19b96f3d0f5371b7af09f5fcdcad1caf9ac990e8ad43d76b1d7881",
+          "lumina_box_measurements.json": "df17e8f21758cc5867fd4d1758bf7696822cb4f2c07881f1c907a40f3affa35c",
+          "lumina_box_spectral_parameters.json": "24572dd3b9f2f81534b724ec6935de6df55f7f28994f46fb2596faca40cb286b"
+        }
+      }
+    },
+    {
+      "schema_version": "1.0",
+      "kind": "lumina_box_stack_sample",
+      "data_role": "actual_measured_multimaterial_reflectance",
+      "record_id": "0338d4b6-07ac-4eb1-adbe-0e08420cb0d6",
+      "created_at": "2026-12-07T16:15:18.326390+00:00",
+      "recipe_top_to_bottom": "WWYYBBB",
+      "capture_id": "06d40d42-7ebf-49a8-a66c-aaa986e753ad",
+      "received_at": "2026-12-07T16:15:18.300000+00:00",
+      "sample_name": "",
+      "notes": "",
+      "material_batch": "",
+      "reference_directory_name": "LuminaBox/白色耗材",
+      "measurement_backing_percent_xyz": [
+        19.8,
+        19.7,
+        24.7
+      ],
+      "geometry": {
+        "upper_layer_count": 7,
+        "upper_layer_height_mm": 0.08,
+        "first_layer_height_mm": 0.2,
+        "total_layer_count": 36,
+        "upper_mm": 0.56,
+        "white_base_mm": 2.44,
+        "total_mm": 3.0,
+        "full_recipe_top_to_bottom": "WWYYBBBWWWWWWWWWWWWWWWWWWWWWWWWWWWWW",
+        "layer_heights_mm_top_to_bottom": [
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.2
+        ]
+      },
+      "reflectance_percent_xyz": [
+        44.359371,
+        48.943756,
+        42.141418
+      ],
+      "reflectance_relative_xyz": [
+        0.44359371000000003,
+        0.48943756,
+        0.42141418
+      ],
+      "display_rgb": [
+        167,
+        192,
+        171
+      ],
+      "display_hex": "#A7C0AB",
+      "device_measurement": {
+        "protocol": "lumina-box",
+        "version": 2,
+        "type": "measurement",
+        "measurement_id": "1cdbd42d2a58-7595eba0-2",
+        "thickness_mm": 2,
+        "mode": "reflect",
+        "thickness_schedule_id": "backed_gradient_7/v1",
+        "reflectance_xyz": [
+          44.359371,
+          48.943756,
+          42.141418
+        ]
+      },
+      "reference_context": {
+        "status": "captured",
+        "archive_id": "c20f3f29-5887-43de-a8c5-53c977cb503b",
+        "revision_id": "fe13faee-4425-47a6-b366-2cf38d3c63fc",
+        "reference_id": "7b063ffb429e5fe07e5f91e844e155ee4fe5d44194380984f741be2e4af3f6c5",
+        "sidecar_sha256": {
+          "material.json": "baf428d71f19b96f3d0f5371b7af09f5fcdcad1caf9ac990e8ad43d76b1d7881",
+          "lumina_box_measurements.json": "df17e8f21758cc5867fd4d1758bf7696822cb4f2c07881f1c907a40f3affa35c",
+          "lumina_box_spectral_parameters.json": "24572dd3b9f2f81534b724ec6935de6df55f7f28994f46fb2596faca40cb286b"
+        }
+      }
+    },
+    {
+      "schema_version": "1.0",
+      "kind": "lumina_box_stack_sample",
+      "data_role": "actual_measured_multimaterial_reflectance",
+      "record_id": "46e4425e-8c3f-4aa8-b357-f17f1984af8a",
+      "created_at": "2026-12-07T16:14:41.030785+00:00",
+      "recipe_top_to_bottom": "BYBBB",
+      "capture_id": "06d40d42-7ebf-49a8-a66c-aaa986e753ad",
+      "received_at": "2026-12-07T16:14:41.005000+00:00",
+      "sample_name": "",
+      "notes": "",
+      "material_batch": "",
+      "reference_directory_name": "LuminaBox/白色耗材",
+      "measurement_backing_percent_xyz": [
+        19.8,
+        19.7,
+        24.7
+      ],
+      "geometry": {
+        "upper_layer_count": 5,
+        "upper_layer_height_mm": 0.08,
+        "first_layer_height_mm": 0.2,
+        "total_layer_count": 36,
+        "upper_mm": 0.4,
+        "white_base_mm": 2.6,
+        "total_mm": 3.0,
+        "full_recipe_top_to_bottom": "BYBBBWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW",
+        "layer_heights_mm_top_to_bottom": [
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.2
+        ]
+      },
+      "reflectance_percent_xyz": [
+        12.565601,
+        16.376402,
+        32.512318
+      ],
+      "reflectance_relative_xyz": [
+        0.12565600999999998,
+        0.16376401999999998,
+        0.32512318
+      ],
+      "display_rgb": [
+        0,
+        125,
+        159
+      ],
+      "display_hex": "#007D9F",
+      "device_measurement": {
+        "protocol": "lumina-box",
+        "version": 2,
+        "type": "measurement",
+        "measurement_id": "1cdbd42d2a58-7595eba0-1",
+        "thickness_mm": 2,
+        "mode": "reflect",
+        "thickness_schedule_id": "backed_gradient_7/v1",
+        "reflectance_xyz": [
+          12.565601,
+          16.376402,
+          32.512318
+        ]
+      },
+      "reference_context": {
+        "status": "captured",
+        "archive_id": "c20f3f29-5887-43de-a8c5-53c977cb503b",
+        "revision_id": "fe13faee-4425-47a6-b366-2cf38d3c63fc",
+        "reference_id": "7b063ffb429e5fe07e5f91e844e155ee4fe5d44194380984f741be2e4af3f6c5",
+        "sidecar_sha256": {
+          "material.json": "baf428d71f19b96f3d0f5371b7af09f5fcdcad1caf9ac990e8ad43d76b1d7881",
+          "lumina_box_measurements.json": "df17e8f21758cc5867fd4d1758bf7696822cb4f2c07881f1c907a40f3affa35c",
+          "lumina_box_spectral_parameters.json": "24572dd3b9f2f81534b724ec6935de6df55f7f28994f46fb2596faca40cb286b"
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,552 @@
+{
+  "kind": "lumina_box_backed_gradient_export",
+  "schema_version": "1.0",
+  "dataset": {
+    "batch": "",
+    "brand": "Inslogic",
+    "calibration_context": {
+      "black_reference_material": "K",
+      "black_reference_mm": 3.0,
+      "diffuser_removed": true,
+      "white_reference_mm": 3.0
+    },
+    "created_at": "2026-12-08T16:57:56.801064+00:00",
+    "dataset_id": "ba22dedf-e516-4108-9202-33cd0594271e",
+    "kind": "lumina_box_backed_gradient",
+    "material_type": "PLA",
+    "materials": {
+      "B": "B",
+      "C": "C",
+      "G": "G",
+      "K": "PLA黑色",
+      "M": "M",
+      "R": "R",
+      "W": "PLA白色",
+      "Y": "Y"
+    },
+    "name": "PLA黑色",
+    "notes": "",
+    "observation_face": "bed_contact",
+    "revision": 8,
+    "schema_version": "1.0",
+    "thicknesses_mm": [
+      0.08,
+      0.16,
+      0.24,
+      0.32,
+      0.64,
+      1.28,
+      2.0
+    ],
+    "total_mm": 3.0,
+    "updated_at": "2026-12-08T17:07:59.249262+00:00",
+    "workflow": {
+      "backing_material_id": "5b2876d3-54e9-4f6a-9fba-b51295240804",
+      "kind": "backing_material",
+      "material_symbol": "K",
+      "opposite_material_id": "06d522c8-f63a-46ac-ab06-766d6c449ead",
+      "role": "K"
+    },
+    "captures": [
+      {
+        "backing": "K",
+        "backing_mm": 3.0,
+        "capture_context": {
+          "batch": "",
+          "brand": "Inslogic",
+          "calibration_context": {
+            "black_reference_material": "K",
+            "black_reference_mm": 3.0,
+            "diffuser_removed": true,
+            "white_reference_mm": 3.0
+          },
+          "dataset_revision": 0,
+          "material_type": "PLA",
+          "materials": {
+            "B": "B",
+            "C": "C",
+            "G": "G",
+            "K": "PLA黑色",
+            "M": "M",
+            "R": "R",
+            "W": "PLA白色",
+            "Y": "Y"
+          },
+          "observation_face": "bed_contact",
+          "original_received_at": "2026-12-08T17:04:32.684Z"
+        },
+        "capture_id": "c42887e2-0f33-487d-aebc-0da7a1012c2b",
+        "created_at": "2026-12-08T17:04:32.704605+00:00",
+        "dataset_id": "ba22dedf-e516-4108-9202-33cd0594271e",
+        "device_measurement": {
+          "measurement_id": "1cdbd42d2a58-43d77011-2",
+          "mode": "reflect",
+          "protocol": "lumina-box",
+          "reflectance_xyz": [
+            0.604092,
+            0.588779,
+            0.478098
+          ],
+          "thickness_mm": 2,
+          "thickness_schedule_id": "backed_gradient_7/v1",
+          "type": "measurement",
+          "version": 2
+        },
+        "material_symbol": "K",
+        "measurement_id": "1cdbd42d2a58-43d77011-2",
+        "notes": "",
+        "overlay_mm": 0.0,
+        "received_at": "2026-12-08T17:04:32.684Z",
+        "record_id": "8e4fa7df-0838-4736-8a10-1f642c416c77",
+        "reflectance_percent_xyz": [
+          0.604092,
+          0.588779,
+          0.478098
+        ],
+        "sample_name": "",
+        "sample_role": "bare_backing",
+        "source": "device",
+        "total_mm": 3.0,
+        "selected": true
+      },
+      {
+        "backing": "W",
+        "backing_mm": 2.92,
+        "capture_context": {
+          "batch": "",
+          "brand": "Inslogic",
+          "calibration_context": {
+            "black_reference_material": "K",
+            "black_reference_mm": 3.0,
+            "diffuser_removed": true,
+            "white_reference_mm": 3.0
+          },
+          "dataset_revision": 1,
+          "material_type": "PLA",
+          "materials": {
+            "B": "B",
+            "C": "C",
+            "G": "G",
+            "K": "PLA黑色",
+            "M": "M",
+            "R": "R",
+            "W": "PLA白色",
+            "Y": "Y"
+          },
+          "observation_face": "bed_contact",
+          "original_received_at": "2026-12-08T17:04:59.582Z"
+        },
+        "capture_id": "1de7e56f-eb99-4c82-8827-3ff322385dfd",
+        "created_at": "2026-12-08T17:04:59.603404+00:00",
+        "dataset_id": "ba22dedf-e516-4108-9202-33cd0594271e",
+        "device_measurement": {
+          "measurement_id": "1cdbd42d2a58-43d77011-3",
+          "mode": "reflect",
+          "protocol": "lumina-box",
+          "reflectance_xyz": [
+            8.214266,
+            7.804938,
+            5.711971
+          ],
+          "thickness_mm": 0.08,
+          "thickness_schedule_id": "backed_gradient_7/v1",
+          "type": "measurement",
+          "version": 2
+        },
+        "material_symbol": "K",
+        "measurement_id": "1cdbd42d2a58-43d77011-3",
+        "notes": "",
+        "overlay_mm": 0.08,
+        "received_at": "2026-12-08T17:04:59.582Z",
+        "record_id": "8f7912b5-ba87-4024-b616-6ccab6b16584",
+        "reflectance_percent_xyz": [
+          8.214266,
+          7.804938,
+          5.711971
+        ],
+        "sample_name": "",
+        "sample_role": "coated",
+        "source": "device",
+        "total_mm": 3.0,
+        "selected": true
+      },
+      {
+        "backing": "W",
+        "backing_mm": 2.84,
+        "capture_context": {
+          "batch": "",
+          "brand": "Inslogic",
+          "calibration_context": {
+            "black_reference_material": "K",
+            "black_reference_mm": 3.0,
+            "diffuser_removed": true,
+            "white_reference_mm": 3.0
+          },
+          "dataset_revision": 2,
+          "material_type": "PLA",
+          "materials": {
+            "B": "B",
+            "C": "C",
+            "G": "G",
+            "K": "PLA黑色",
+            "M": "M",
+            "R": "R",
+            "W": "PLA白色",
+            "Y": "Y"
+          },
+          "observation_face": "bed_contact",
+          "original_received_at": "2026-12-08T17:05:19.042Z"
+        },
+        "capture_id": "1de7e56f-eb99-4c82-8827-3ff322385dfd",
+        "created_at": "2026-12-08T17:05:19.060714+00:00",
+        "dataset_id": "ba22dedf-e516-4108-9202-33cd0594271e",
+        "device_measurement": {
+          "measurement_id": "1cdbd42d2a58-43d77011-4",
+          "mode": "reflect",
+          "protocol": "lumina-box",
+          "reflectance_xyz": [
+            1.583545,
+            1.465269,
+            0.859941
+          ],
+          "thickness_mm": 0.16,
+          "thickness_schedule_id": "backed_gradient_7/v1",
+          "type": "measurement",
+          "version": 2
+        },
+        "material_symbol": "K",
+        "measurement_id": "1cdbd42d2a58-43d77011-4",
+        "notes": "",
+        "overlay_mm": 0.16,
+        "received_at": "2026-12-08T17:05:19.042Z",
+        "record_id": "750d91bd-d543-49cc-bef9-3d663b9dfa58",
+        "reflectance_percent_xyz": [
+          1.583545,
+          1.465269,
+          0.859941
+        ],
+        "sample_name": "",
+        "sample_role": "coated",
+        "source": "device",
+        "total_mm": 3.0,
+        "selected": true
+      },
+      {
+        "backing": "W",
+        "backing_mm": 2.76,
+        "capture_context": {
+          "batch": "",
+          "brand": "Inslogic",
+          "calibration_context": {
+            "black_reference_material": "K",
+            "black_reference_mm": 3.0,
+            "diffuser_removed": true,
+            "white_reference_mm": 3.0
+          },
+          "dataset_revision": 3,
+          "material_type": "PLA",
+          "materials": {
+            "B": "B",
+            "C": "C",
+            "G": "G",
+            "K": "PLA黑色",
+            "M": "M",
+            "R": "R",
+            "W": "PLA白色",
+            "Y": "Y"
+          },
+          "observation_face": "bed_contact",
+          "original_received_at": "2026-12-08T17:05:43.515Z"
+        },
+        "capture_id": "1de7e56f-eb99-4c82-8827-3ff322385dfd",
+        "created_at": "2026-12-08T17:05:43.535600+00:00",
+        "dataset_id": "ba22dedf-e516-4108-9202-33cd0594271e",
+        "device_measurement": {
+          "measurement_id": "1cdbd42d2a58-43d77011-5",
+          "mode": "reflect",
+          "protocol": "lumina-box",
+          "reflectance_xyz": [
+            0.672992,
+            0.652504,
+            0.376198
+          ],
+          "thickness_mm": 0.24,
+          "thickness_schedule_id": "backed_gradient_7/v1",
+          "type": "measurement",
+          "version": 2
+        },
+        "material_symbol": "K",
+        "measurement_id": "1cdbd42d2a58-43d77011-5",
+        "notes": "",
+        "overlay_mm": 0.24,
+        "received_at": "2026-12-08T17:05:43.515Z",
+        "record_id": "4a487148-18bf-443e-97c5-97f506afdc4b",
+        "reflectance_percent_xyz": [
+          0.672992,
+          0.652504,
+          0.376198
+        ],
+        "sample_name": "",
+        "sample_role": "coated",
+        "source": "device",
+        "total_mm": 3.0,
+        "selected": true
+      },
+      {
+        "backing": "W",
+        "backing_mm": 2.68,
+        "capture_context": {
+          "batch": "",
+          "brand": "Inslogic",
+          "calibration_context": {
+            "black_reference_material": "K",
+            "black_reference_mm": 3.0,
+            "diffuser_removed": true,
+            "white_reference_mm": 3.0
+          },
+          "dataset_revision": 4,
+          "material_type": "PLA",
+          "materials": {
+            "B": "B",
+            "C": "C",
+            "G": "G",
+            "K": "PLA黑色",
+            "M": "M",
+            "R": "R",
+            "W": "PLA白色",
+            "Y": "Y"
+          },
+          "observation_face": "bed_contact",
+          "original_received_at": "2026-12-08T17:06:06.817Z"
+        },
+        "capture_id": "1de7e56f-eb99-4c82-8827-3ff322385dfd",
+        "created_at": "2026-12-08T17:06:06.828922+00:00",
+        "dataset_id": "ba22dedf-e516-4108-9202-33cd0594271e",
+        "device_measurement": {
+          "measurement_id": "1cdbd42d2a58-43d77011-6",
+          "mode": "reflect",
+          "protocol": "lumina-box",
+          "reflectance_xyz": [
+            0.50054,
+            0.488305,
+            0.256627
+          ],
+          "thickness_mm": 0.32,
+          "thickness_schedule_id": "backed_gradient_7/v1",
+          "type": "measurement",
+          "version": 2
+        },
+        "material_symbol": "K",
+        "measurement_id": "1cdbd42d2a58-43d77011-6",
+        "notes": "",
+        "overlay_mm": 0.32,
+        "received_at": "2026-12-08T17:06:06.817Z",
+        "record_id": "154552ad-7d79-45c8-ad48-e8923f46cb44",
+        "reflectance_percent_xyz": [
+          0.50054,
+          0.488305,
+          0.256627
+        ],
+        "sample_name": "",
+        "sample_role": "coated",
+        "source": "device",
+        "total_mm": 3.0,
+        "selected": true
+      },
+      {
+        "backing": "W",
+        "backing_mm": 2.36,
+        "capture_context": {
+          "batch": "",
+          "brand": "Inslogic",
+          "calibration_context": {
+            "black_reference_material": "K",
+            "black_reference_mm": 3.0,
+            "diffuser_removed": true,
+            "white_reference_mm": 3.0
+          },
+          "dataset_revision": 5,
+          "material_type": "PLA",
+          "materials": {
+            "B": "B",
+            "C": "C",
+            "G": "G",
+            "K": "PLA黑色",
+            "M": "M",
+            "R": "R",
+            "W": "PLA白色",
+            "Y": "Y"
+          },
+          "observation_face": "bed_contact",
+          "original_received_at": "2026-12-08T17:06:26.006Z"
+        },
+        "capture_id": "1de7e56f-eb99-4c82-8827-3ff322385dfd",
+        "created_at": "2026-12-08T17:06:26.020159+00:00",
+        "dataset_id": "ba22dedf-e516-4108-9202-33cd0594271e",
+        "device_measurement": {
+          "measurement_id": "1cdbd42d2a58-43d77011-7",
+          "mode": "reflect",
+          "protocol": "lumina-box",
+          "reflectance_xyz": [
+            0.46082,
+            0.459617,
+            0.239042
+          ],
+          "thickness_mm": 0.64,
+          "thickness_schedule_id": "backed_gradient_7/v1",
+          "type": "measurement",
+          "version": 2
+        },
+        "material_symbol": "K",
+        "measurement_id": "1cdbd42d2a58-43d77011-7",
+        "notes": "",
+        "overlay_mm": 0.64,
+        "received_at": "2026-12-08T17:06:26.006Z",
+        "record_id": "fbfe1b23-4ee4-442d-9237-27aab88b98ca",
+        "reflectance_percent_xyz": [
+          0.46082,
+          0.459617,
+          0.239042
+        ],
+        "sample_name": "",
+        "sample_role": "coated",
+        "source": "device",
+        "total_mm": 3.0,
+        "selected": true
+      },
+      {
+        "backing": "W",
+        "backing_mm": 1.72,
+        "capture_context": {
+          "batch": "",
+          "brand": "Inslogic",
+          "calibration_context": {
+            "black_reference_material": "K",
+            "black_reference_mm": 3.0,
+            "diffuser_removed": true,
+            "white_reference_mm": 3.0
+          },
+          "dataset_revision": 6,
+          "material_type": "PLA",
+          "materials": {
+            "B": "B",
+            "C": "C",
+            "G": "G",
+            "K": "PLA黑色",
+            "M": "M",
+            "R": "R",
+            "W": "PLA白色",
+            "Y": "Y"
+          },
+          "observation_face": "bed_contact",
+          "original_received_at": "2026-12-08T17:07:29.778Z"
+        },
+        "capture_id": "1de7e56f-eb99-4c82-8827-3ff322385dfd",
+        "created_at": "2026-12-08T17:07:29.802189+00:00",
+        "dataset_id": "ba22dedf-e516-4108-9202-33cd0594271e",
+        "device_measurement": {
+          "measurement_id": "1cdbd42d2a58-43d77011-8",
+          "mode": "reflect",
+          "protocol": "lumina-box",
+          "reflectance_xyz": [
+            0.526832,
+            0.516897,
+            0.304426
+          ],
+          "thickness_mm": 1.28,
+          "thickness_schedule_id": "backed_gradient_7/v1",
+          "type": "measurement",
+          "version": 2
+        },
+        "material_symbol": "K",
+        "measurement_id": "1cdbd42d2a58-43d77011-8",
+        "notes": "",
+        "overlay_mm": 1.28,
+        "received_at": "2026-12-08T17:07:29.778Z",
+        "record_id": "c97a24bb-57cd-4ceb-83f4-4de0c65e639d",
+        "reflectance_percent_xyz": [
+          0.526832,
+          0.516897,
+          0.304426
+        ],
+        "sample_name": "",
+        "sample_role": "coated",
+        "source": "device",
+        "total_mm": 3.0,
+        "selected": true
+      },
+      {
+        "backing": "W",
+        "backing_mm": 1.0,
+        "capture_context": {
+          "batch": "",
+          "brand": "Inslogic",
+          "calibration_context": {
+            "black_reference_material": "K",
+            "black_reference_mm": 3.0,
+            "diffuser_removed": true,
+            "white_reference_mm": 3.0
+          },
+          "dataset_revision": 7,
+          "material_type": "PLA",
+          "materials": {
+            "B": "B",
+            "C": "C",
+            "G": "G",
+            "K": "PLA黑色",
+            "M": "M",
+            "R": "R",
+            "W": "PLA白色",
+            "Y": "Y"
+          },
+          "observation_face": "bed_contact",
+          "original_received_at": "2026-12-08T17:07:59.225Z"
+        },
+        "capture_id": "1de7e56f-eb99-4c82-8827-3ff322385dfd",
+        "created_at": "2026-12-08T17:07:59.248677+00:00",
+        "dataset_id": "ba22dedf-e516-4108-9202-33cd0594271e",
+        "device_measurement": {
+          "measurement_id": "1cdbd42d2a58-43d77011-9",
+          "mode": "reflect",
+          "protocol": "lumina-box",
+          "reflectance_xyz": [
+            0.758967,
+            0.781214,
+            0.515475
+          ],
+          "thickness_mm": 2,
+          "thickness_schedule_id": "backed_gradient_7/v1",
+          "type": "measurement",
+          "version": 2
+        },
+        "material_symbol": "K",
+        "measurement_id": "1cdbd42d2a58-43d77011-9",
+        "notes": "",
+        "overlay_mm": 2.0,
+        "received_at": "2026-12-08T17:07:59.225Z",
+        "record_id": "2797ae6c-a90b-432c-b4ac-8bae590a3b6f",
+        "reflectance_percent_xyz": [
+          0.758967,
+          0.781214,
+          0.515475
+        ],
+        "sample_name": "",
+        "sample_role": "coated",
+        "source": "device",
+        "total_mm": 3.0,
+        "selected": true
+      }
+    ],
+    "selected_capture_ids": {
+      "K:W:0.08": "8f7912b5-ba87-4024-b616-6ccab6b16584",
+      "K:W:0.16": "750d91bd-d543-49cc-bef9-3d663b9dfa58",
+      "K:W:0.24": "4a487148-18bf-443e-97c5-97f506afdc4b",
+      "K:W:0.32": "154552ad-7d79-45c8-ad48-e8923f46cb44",
+      "K:W:0.64": "fbfe1b23-4ee4-442d-9237-27aab88b98ca",
+      "K:W:1.28": "c97a24bb-57cd-4ceb-83f4-4de0c65e639d",
+      "K:W:2.00": "2797ae6c-a90b-432c-b4ac-8bae590a3b6f",
+      "bare:K": "8e4fa7df-0838-4736-8a10-1f642c416c77"
+    }
+  },
+  "deleted_receipts": []
+}
