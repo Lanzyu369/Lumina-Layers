@@ -114,6 +114,42 @@ def _snap_svg_to_fill_palette(
     return quantized_image
 
 
+def _resolve_material_auto_dynamic_range_target_lab(
+    cache: object | None,
+    materials: list,
+    layer_count: int,
+    layer_height_mm: float,
+    substrate: str,
+) -> np.ndarray | None:
+    """Resolve physical Lab samples for ``auto_dynamic_range`` without full cache build.
+    为 ``auto_dynamic_range`` 解析物理 Lab 范围，避免在量化前构建完整候选表。
+    """
+    if cache is not None and getattr(cache, "lab_centers", None) is not None:
+        return np.asarray(cache.lab_centers, dtype=np.float64)
+    if cache is not None and getattr(cache, "achieved_lab", None) is not None:
+        return np.asarray(cache.achieved_lab, dtype=np.float64)
+    if not materials or int(layer_count) <= 0:
+        return None
+    from core.errors import CoreValidationError
+    from core.material_color_solver import predict_material_recipes_colorimetry
+
+    pure_recipes = np.repeat(
+        np.arange(len(materials), dtype=np.int32)[:, None],
+        int(layer_count),
+        axis=1,
+    )
+    try:
+        prediction = predict_material_recipes_colorimetry(
+            pure_recipes,
+            materials,
+            float(layer_height_mm),
+            substrate,
+        )
+    except (CoreValidationError, ValueError, TypeError, RuntimeError):
+        return None
+    return np.asarray(prediction.lab, dtype=np.float64)
+
+
 def _load_dynamic_preview_analysis(
     ctx: dict,
     *,
@@ -203,8 +239,8 @@ def _run_material_archive_branch(ctx: dict) -> dict:
     耗材档案模式处理：量化图像，通过求解运行时生成配方。
 
     Solver selection:
-      1. Dynamic mode delegates all sorted targets to the exact CIEDE2000
-         dynamic solver and consumes fixed-width padded recipes.
+      1. Dynamic mode delegates all sorted targets to the exact dynamic
+         solver and consumes fixed-width padded recipes.
       2. Fixed mode tries a persisted
          :class:`core.material_cache.MaterialSolverCache`.
       3. When no persisted fixed cache exists, build a bounded runtime and
@@ -421,9 +457,19 @@ def _run_material_archive_branch(ctx: dict) -> dict:
             apply_auto_dynamic_range,
             compute_target_l_range,
         )
-        target_lab = None
-        if cache is not None and getattr(cache, "lab_centers", None) is not None:
-            target_lab = np.asarray(cache.lab_centers, dtype=np.float64)
+        effective_dr_layer_count = layer_count
+        if dynamic_layer_count_enabled and dynamic_max_layer_count is not None:
+            try:
+                effective_dr_layer_count = int(dynamic_max_layer_count)
+            except (TypeError, ValueError):
+                effective_dr_layer_count = layer_count
+        target_lab = _resolve_material_auto_dynamic_range_target_lab(
+            cache,
+            materials,
+            effective_dr_layer_count,
+            layer_height_mm,
+            substrate,
+        )
         target_range = compute_target_l_range(target_lab) if target_lab is not None else None
         if target_range is not None:
             dynamic_range_input = (
@@ -460,7 +506,7 @@ def _run_material_archive_branch(ctx: dict) -> dict:
                 )
         else:
             _log.debug(
-                "Auto dynamic range skipped: no lab_centers in cache",
+                "Auto dynamic range skipped: no target Lab range available",
                 extra={
                     "event": "auto_dynamic_range_skipped",
                     "reason": "no_target_range",

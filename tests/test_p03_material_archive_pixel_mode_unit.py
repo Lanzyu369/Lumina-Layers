@@ -462,3 +462,113 @@ def test_material_archive_pixel_mode_kmeans_honors_alpha_air_boundary(
     assert seen["shape"] == (1, 2, 3)
     assert seen["n_colors"] == 1
     assert np.all(result["material_matrix"][0, 0] == -1)
+
+
+def _km_test_materials() -> list[MaterialParams]:
+    from core.km_xyz import KM_XYZ_MEASUREMENT_PROTOCOL_ID, KM_XYZ_MODEL_ID
+
+    return [
+        MaterialParams(
+            name="Dark",
+            directory_name="dark",
+            E=np.ones(3, dtype=np.float64),
+            k=np.ones(3, dtype=np.float64),
+            C0_white=np.ones(3, dtype=np.float64),
+            estimated_rgb=np.asarray([40, 40, 40], dtype=np.uint8),
+            optical_model_id=KM_XYZ_MODEL_ID,
+            measurement_protocol_id=KM_XYZ_MEASUREMENT_PROTOCOL_ID,
+            km_K=np.asarray([3.5, 3.5, 3.5], dtype=np.float64),
+            km_S=np.asarray([0.5, 0.5, 0.5], dtype=np.float64),
+        ),
+        MaterialParams(
+            name="Light",
+            directory_name="light",
+            E=np.ones(3, dtype=np.float64),
+            k=np.ones(3, dtype=np.float64),
+            C0_white=np.ones(3, dtype=np.float64),
+            estimated_rgb=np.asarray([240, 240, 240], dtype=np.uint8),
+            optical_model_id=KM_XYZ_MODEL_ID,
+            measurement_protocol_id=KM_XYZ_MEASUREMENT_PROTOCOL_ID,
+            km_K=np.asarray([0.02, 0.02, 0.02], dtype=np.float64),
+            km_S=np.asarray([5.0, 5.0, 5.0], dtype=np.float64),
+        ),
+    ]
+
+
+def test_material_archive_auto_dynamic_range_works_without_legacy_cache(
+    tmp_path: Path, monkeypatch
+) -> None:
+    image_path = tmp_path / "km-dynamic-range.png"
+    rgba = np.array(
+        [[[0, 0, 0, 255], [255, 255, 255, 255]]],
+        dtype=np.uint8,
+    )
+    Image.fromarray(rgba, mode="RGBA").save(image_path)
+
+    import core.material_lut_provider as provider
+
+    materials = _km_test_materials()
+    # Relative-XYZ profiles return (None, None) from load_solver_cache;
+    # auto_dynamic_range must still resolve achievable L* bounds from pure stacks.
+    monkeypatch.setattr(provider, "load_solver_cache", lambda *a, **kw: (None, None))
+    monkeypatch.setattr(
+        provider,
+        "load_solver_runtime",
+        lambda *a, **kw: (_EchoCache(layer_count=5), 64),
+    )
+
+    result = _run_material_archive_branch(
+        {
+            "image_path": str(image_path),
+            "target_width_mm": 0.2,
+            "modeling_mode": ModelingMode.PIXEL,
+            "quantize_colors": 16,
+            "_material_params": materials,
+            "color_layers": 5,
+            "layer_height_mm": 0.08,
+            "material_substrate": "white",
+            "material_source": "material_archive",
+            "auto_dynamic_range": True,
+            "enable_cleanup": False,
+        }
+    )
+
+    assert "error" not in result
+    # Black pixel [0, 0, 0] is lifted into the KM palette's achievable shadow floor.
+    assert int(result["quantized_image"][0, 0, 0]) > 0
+
+
+def test_material_archive_auto_dynamic_range_works_in_dynamic_layer_mode(
+    tmp_path: Path,
+) -> None:
+    image_path = tmp_path / "dynamic-mode-dr.png"
+    rgba = np.array(
+        [[[0, 0, 0, 255], [255, 255, 255, 255]]],
+        dtype=np.uint8,
+    )
+    Image.fromarray(rgba, mode="RGBA").save(image_path)
+    materials = _km_test_materials()
+
+    result = _run_material_archive_branch(
+        {
+            "image_path": str(image_path),
+            "target_width_mm": 0.2,
+            "modeling_mode": ModelingMode.PIXEL,
+            "quantize_colors": 16,
+            "_material_params": materials,
+            "color_layers": 6,
+            "material_dynamic_layer_count_enabled": True,
+            "material_min_layer_count": 5,
+            "material_max_layer_count": 6,
+            "material_delta_e00_tolerance": 0.5,
+            "material_backing_material_index": 1,
+            "layer_height_mm": 0.08,
+            "material_substrate": "white",
+            "material_source": "material_archive",
+            "auto_dynamic_range": True,
+            "enable_cleanup": False,
+        }
+    )
+
+    assert "error" not in result
+    assert int(result["quantized_image"][0, 0, 0]) > 0

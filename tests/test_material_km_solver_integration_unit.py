@@ -8,6 +8,8 @@ from pathlib import Path
 import numpy as np
 import pytest
 
+from core.cam16_ucs import cam16_ucs_distance, lab_to_cam16_ucs
+from core.colorchecker.color_metrics import delta_e_2000
 from core.km_xyz import (
     KM_XYZ_COLOR_BRIDGE_ID,
     KM_XYZ_MEASUREMENT_PROTOCOL_ID,
@@ -18,6 +20,7 @@ from core.km_xyz import (
 from core.material_cache import canonical_palette_order, describe_palette
 from core.material_candidate_cache import (
     MaterialCandidateCacheConfig,
+    MaterialCandidateRuntime,
     build_material_candidate_runtime,
     candidate_cache_file_path,
     load_material_candidate_runtime,
@@ -25,12 +28,16 @@ from core.material_candidate_cache import (
 )
 from core.material_color_solver import (
     MaterialParams,
+    ensure_not_worse_than_smaller_N,
     forward_batch_model,
     forward_model,
     predict_material_recipes_colorimetry,
+    target_srgb_to_material_lab,
 )
 from core.material_dynamic_solver import (
     DynamicMaterialSolveConfig,
+    build_dynamic_candidate_catalog,
+    search_dynamic_catalog_exact,
     solve_dynamic_material_colors,
 )
 from core.material_lut_synthesis import load_material_params, load_multiple_materials
@@ -85,6 +92,150 @@ def km_materials() -> list[MaterialParams]:
     return [
         _km_material("A", (1.0, 2.0, 3.0), (2.0, 1.0, 0.5)),
         _km_material("B", (0.5, 0.2, 0.1), (0.4, 1.0, 2.0)),
+    ]
+
+
+@pytest.fixture
+def stress_palette(km_materials: list[MaterialParams]) -> MaterialCandidateRuntime:
+    # Reduced from the magenta and blue ramps of LUT_Stress_Test_HD. Both
+    # blue-gray candidates beat their chromatic counterparts under raw DE00.
+    rgb = np.array([
+        [132, 146, 150], [57, 84, 99], [163, 126, 160], [32, 81, 151],
+        [128, 128, 128], [230, 66, 43], [250, 255, 255], [21, 20, 17],
+    ], dtype=np.uint8)
+    return MaterialCandidateRuntime(
+        candidate_recipes=np.array([
+            [int(bit) for bit in f"{i:06b}"] for i in range(len(rgb))
+        ], dtype=np.uint8),
+        achieved_srgb=rgb,
+        achieved_lab=target_srgb_to_material_lab(rgb, km_materials),
+        pinned_mask=np.zeros(len(rgb), dtype=bool),
+        metadata={
+            "canonical_materials": describe_palette(km_materials),
+            "layer_count": 6,
+            "optical_model_id": KM_XYZ_MODEL_ID,
+            "exact_recipe_space": True,
+        },
+    )
+
+
+@pytest.mark.parametrize("exact", [True, False])
+def test_cam16_ucs_preserves_chroma_on_stress_palette(
+    km_materials: list[MaterialParams], stress_palette: MaterialCandidateRuntime, exact: bool,
+) -> None:
+    runtime = stress_palette
+    runtime.metadata["exact_recipe_space"] = exact
+    targets = np.array([[253, 3, 253], [3, 3, 253]], dtype=np.uint8)
+    target_lab = target_srgb_to_material_lab(targets, km_materials)
+    raw_errors = delta_e_2000(target_lab[:, None], runtime.achieved_lab)
+    np.testing.assert_array_equal(raw_errors.argmin(axis=1), [0, 1])
+
+    expected_ucs_errors = cam16_ucs_distance(
+        lab_to_cam16_ucs(target_lab)[:, None],
+        lab_to_cam16_ucs(runtime.achieved_lab)[None, :, :],
+    )
+
+    matched, recipes, errors = runtime.lookup(targets, km_materials)
+    np.testing.assert_array_equal(matched, runtime.achieved_srgb[[2, 3]])
+    np.testing.assert_allclose(errors, expected_ucs_errors[[0, 1], [2, 3]])
+    for i, target in enumerate(targets):
+        suggestion = runtime.lookup_top_k(target, km_materials, top_k=2, min_spacing=1.0)[0]
+        np.testing.assert_array_equal(suggestion.matched_rgb, matched[i])
+        np.testing.assert_array_equal(suggestion.recipe, recipes[i])
+        assert suggestion.delta_e == pytest.approx(errors[i])
+    # A padded, shorter recipe must not undo CAM16-UCS selection.
+    final, final_recipes, _, _ = ensure_not_worse_than_smaller_N(
+        targets, km_materials, matched, recipes, errors,
+        target_layer_count=6, white_material_index=0,
+    )
+    np.testing.assert_array_equal(final, matched)
+    np.testing.assert_array_equal(final_recipes, recipes)
+
+
+def test_cam16_ucs_preserves_reachable_colours_and_neutrals(
+    km_materials: list[MaterialParams], stress_palette: MaterialCandidateRuntime,
+) -> None:
+    rgb = stress_palette.achieved_srgb
+    matched, _, errors = stress_palette.lookup(rgb, km_materials)
+    np.testing.assert_array_equal(matched, rgb)
+    np.testing.assert_allclose(errors, 0.0, atol=1e-10)
+
+    gray = np.repeat(np.arange(0, 256, 16, dtype=np.uint8)[:, None], 3, axis=1)
+    distances = cam16_ucs_distance(
+        lab_to_cam16_ucs(target_srgb_to_material_lab(gray, km_materials))[:, None],
+        lab_to_cam16_ucs(stress_palette.achieved_lab)[None, :, :],
+    )
+    np.testing.assert_array_equal(
+        stress_palette.lookup(gray, km_materials)[0], rgb[distances.argmin(axis=1)],
+    )
+    # Near-neutral targets with matching neutral candidates must stay neutral
+    # rather than drifting into chromatic distractors.
+    neutral_palette_rgb = np.vstack([stress_palette.achieved_srgb, gray])
+    neutral_runtime = MaterialCandidateRuntime(
+        candidate_recipes=np.zeros((len(neutral_palette_rgb), 6), dtype=np.uint8),
+        achieved_srgb=neutral_palette_rgb,
+        achieved_lab=target_srgb_to_material_lab(neutral_palette_rgb, km_materials),
+        pinned_mask=np.zeros(len(neutral_palette_rgb), dtype=bool),
+        metadata=dict(stress_palette.metadata),
+    )
+    neutral_matched, _, neutral_errors = neutral_runtime.lookup(gray, km_materials)
+    np.testing.assert_array_equal(neutral_matched, gray)
+    np.testing.assert_allclose(neutral_errors, 0.0, atol=1e-10)
+
+
+def test_dynamic_cam16_ucs_scores_same_space_across_layer_caps_and_engines(
+    stress_palette: MaterialCandidateRuntime,
+) -> None:
+    catalog = build_dynamic_candidate_catalog(
+        stress_palette.achieved_srgb, stress_palette.candidate_recipes,
+        np.array([5, 5, 6, 6, 5, 6, 6, 6]), 6,
+        score_lab=stress_palette.achieved_lab, optical_model_id=KM_XYZ_MODEL_ID,
+        deduplicate_display_srgb=False,
+    )
+    targets = np.array([[253, 3, 253], [3, 3, 253]], dtype=np.uint8)
+    numpy_result = search_dynamic_catalog_exact(targets, catalog, 5, 6, prefer_numba=False)
+    compiled = search_dynamic_catalog_exact(targets, catalog, 5, 6, prefer_numba=True)
+    np.testing.assert_array_equal(numpy_result.best_candidate_indices[:, 1], [2, 3])
+    assert np.all(numpy_result.best_delta_e00[:, 1] < numpy_result.best_delta_e00[:, 0])
+    np.testing.assert_array_equal(compiled.best_candidate_indices, numpy_result.best_candidate_indices)
+    np.testing.assert_allclose(compiled.best_delta_e00, numpy_result.best_delta_e00)
+
+
+def test_lookup_top_k_escalates_past_duplicate_recipes(
+    km_materials: list[MaterialParams],
+) -> None:
+    # Exceed 8,192 rows so lookup_top_k uses cKDTree and must escalate past
+    # 600 identical opaque-black recipes to return 3 distinct suggestions.
+    n_rows = 9_000
+    rgb = np.zeros((n_rows, 3), dtype=np.uint8)
+    rgb[600:650] = np.array([80, 80, 80], dtype=np.uint8)
+    rgb[650:700] = np.array([150, 150, 150], dtype=np.uint8)
+    rgb[700:] = np.array([220, 220, 220], dtype=np.uint8)
+    recipes = np.zeros((n_rows, 5), dtype=np.int32)
+    recipes[600:] = 1
+    runtime = MaterialCandidateRuntime(
+        candidate_recipes=recipes,
+        achieved_srgb=rgb,
+        achieved_lab=target_srgb_to_material_lab(rgb, km_materials),
+        pinned_mask=np.zeros(n_rows, dtype=bool),
+        metadata={
+            "canonical_materials": describe_palette(km_materials),
+            "layer_count": 5,
+            "optical_model_id": KM_XYZ_MODEL_ID,
+            "exact_recipe_space": True,
+        },
+    )
+    suggestions = runtime.lookup_top_k(
+        np.array([0, 0, 0], dtype=np.uint8),
+        km_materials,
+        top_k=3,
+        min_spacing=5.0,
+    )
+    assert len(suggestions) == 3
+    assert [tuple(int(v) for v in item.matched_rgb) for item in suggestions] == [
+        (0, 0, 0),
+        (80, 80, 80),
+        (150, 150, 150),
     ]
 
 

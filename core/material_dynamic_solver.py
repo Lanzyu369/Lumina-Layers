@@ -44,6 +44,7 @@ from core.material_color_solver import (
     predict_material_recipes_colorimetry,
     rgb_to_lab,
 )
+from core.cam16_ucs import lab_to_cam16_ucs
 from core.material_lut_provider import load_dynamic_candidate_runtime
 from core.material_optical_runtime import (
     BEER_LAMBERT_MODEL_ID,
@@ -185,8 +186,8 @@ class DynamicMaterialLayerOption:
             自底向上实际配方。
         print_recipe_bottom_to_top: Maximum-width Bottom-to-Top print recipe.
             最大宽度的自底向上打印配方。
-        delta_e00: Exact CIEDE2000 distance to the target. 与目标色的精确
-            CIEDE2000 色差。
+        delta_e00: Perceptual color distance (CAM16-UCS for relative-XYZ
+            profiles, CIEDE2000 for Beer-Lambert). 感知色差距离。
     """
 
     max_effective_layer_count: int
@@ -457,17 +458,19 @@ def _delta_e00_numba_scalar(lab1: np.ndarray, lab2: np.ndarray) -> float:
     )
 
 
-def _search_exact_numpy(
-    target_lab: np.ndarray,
-    candidate_lab: np.ndarray,
+def _search_exact_numpy_core(
+    target_coords: np.ndarray,
+    candidate_coords: np.ndarray,
     minimum_actual_layer_counts: np.ndarray,
     max_layer_reachable: np.ndarray,
     min_layer_count: int,
     max_layer_count: int,
-    candidate_chunk_size: int = _NUMPY_CANDIDATE_CHUNK_SIZE,
+    candidate_chunk_size: int,
+    *,
+    use_cam16_ucs: bool,
 ) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
-    target_count = target_lab.shape[0]
-    candidate_count = candidate_lab.shape[0]
+    target_count = target_coords.shape[0]
+    candidate_count = candidate_coords.shape[0]
     cap_count = max_layer_count - min_layer_count + 1
     best_indices = np.full((target_count, cap_count), -1, dtype=np.int64)
     best_values = np.full((target_count, cap_count), np.inf, dtype=np.float64)
@@ -482,14 +485,18 @@ def _search_exact_numpy(
         dtype=np.int16,
     )
     for target_index in range(target_count):
-        target = target_lab[target_index]
+        target = target_coords[target_index]
         for chunk_start in range(0, candidate_count, candidate_chunk_size):
             chunk_end = min(chunk_start + candidate_chunk_size, candidate_count)
-            chunk_lab = candidate_lab[chunk_start:chunk_end]
-            distances = _delta_e00_numpy(
-                np.broadcast_to(target, chunk_lab.shape),
-                chunk_lab,
-            )
+            chunk_coords = candidate_coords[chunk_start:chunk_end]
+            if use_cam16_ucs:
+                diff = chunk_coords - target
+                distances = np.sum(diff * diff, axis=1)
+            else:
+                distances = _delta_e00_numpy(
+                    np.broadcast_to(target, chunk_coords.shape),
+                    chunk_coords,
+                )
             chunk_counts = minimum_actual_layer_counts[chunk_start:chunk_end]
 
             for cap_index, layer_cap in enumerate(layer_caps):
@@ -519,7 +526,52 @@ def _search_exact_numpy(
                 if candidate_value < fixed_max_values[target_index]:
                     fixed_max_values[target_index] = candidate_value
 
+    if use_cam16_ucs:
+        best_values = np.sqrt(best_values)
+        fixed_max_values = np.sqrt(fixed_max_values)
     return best_indices, best_values, fixed_max_values
+
+
+def _search_exact_numpy(
+    target_lab: np.ndarray,
+    candidate_lab: np.ndarray,
+    minimum_actual_layer_counts: np.ndarray,
+    max_layer_reachable: np.ndarray,
+    min_layer_count: int,
+    max_layer_count: int,
+    candidate_chunk_size: int = _NUMPY_CANDIDATE_CHUNK_SIZE,
+) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    return _search_exact_numpy_core(
+        target_lab,
+        candidate_lab,
+        minimum_actual_layer_counts,
+        max_layer_reachable,
+        min_layer_count,
+        max_layer_count,
+        candidate_chunk_size,
+        use_cam16_ucs=False,
+    )
+
+
+def _search_exact_cam16_numpy(
+    target_ucs: np.ndarray,
+    candidate_ucs: np.ndarray,
+    minimum_actual_layer_counts: np.ndarray,
+    max_layer_reachable: np.ndarray,
+    min_layer_count: int,
+    max_layer_count: int,
+    candidate_chunk_size: int = _NUMPY_CANDIDATE_CHUNK_SIZE,
+) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    return _search_exact_numpy_core(
+        target_ucs,
+        candidate_ucs,
+        minimum_actual_layer_counts,
+        max_layer_reachable,
+        min_layer_count,
+        max_layer_count,
+        candidate_chunk_size,
+        use_cam16_ucs=True,
+    )
 
 
 @njit(nogil=True, fastmath=False, cache=True)
@@ -589,9 +641,73 @@ def _search_exact_numba_block(
         )
 
 
-def _search_exact_numba(
-    target_lab: np.ndarray,
-    candidate_lab: np.ndarray,
+@njit(nogil=True, fastmath=False, cache=True)
+def _search_exact_cam16_numba_kernel(
+    target_ucs: np.ndarray,
+    candidate_ucs: np.ndarray,
+    minimum_actual_layer_counts: np.ndarray,
+    max_layer_reachable: np.ndarray,
+    min_layer_count: int,
+    max_layer_count: int,
+) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    target_count = target_ucs.shape[0]
+    candidate_count = candidate_ucs.shape[0]
+    cap_count = max_layer_count - min_layer_count + 1
+    best_indices = np.full((target_count, cap_count), -1, dtype=np.int64)
+    best_sq = np.full((target_count, cap_count), np.inf, dtype=np.float64)
+    fixed_max_sq = np.full(target_count, np.inf, dtype=np.float64)
+
+    for target_index in range(target_count):
+        tj = target_ucs[target_index, 0]
+        ta = target_ucs[target_index, 1]
+        tb = target_ucs[target_index, 2]
+        for candidate_index in range(candidate_count):
+            dj = candidate_ucs[candidate_index, 0] - tj
+            da = candidate_ucs[candidate_index, 1] - ta
+            db = candidate_ucs[candidate_index, 2] - tb
+            candidate_sq = dj * dj + da * da + db * db
+            first_cap = minimum_actual_layer_counts[candidate_index]
+            if first_cap < min_layer_count:
+                first_cap = min_layer_count
+            first_cap_offset = first_cap - min_layer_count
+            for cap_index in range(first_cap_offset, cap_count):
+                current_sq = best_sq[target_index, cap_index]
+                current_index = best_indices[target_index, cap_index]
+                if candidate_sq < current_sq or (
+                    candidate_sq == current_sq
+                    and (current_index < 0 or candidate_index < current_index)
+                ):
+                    best_sq[target_index, cap_index] = candidate_sq
+                    best_indices[target_index, cap_index] = candidate_index
+
+            if (
+                max_layer_reachable[candidate_index]
+                and candidate_sq < fixed_max_sq[target_index]
+            ):
+                fixed_max_sq[target_index] = candidate_sq
+
+    return best_indices, np.sqrt(best_sq), np.sqrt(fixed_max_sq)
+
+
+def _search_exact_cam16_numba_block(
+    target_ucs: np.ndarray,
+    candidate_ucs: np.ndarray,
+    minimum_actual_layer_counts: np.ndarray,
+    max_layer_reachable: np.ndarray,
+    min_layer_count: int,
+    max_layer_count: int,
+) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    with task_parallelism_worker_scope():
+        return _search_exact_cam16_numba_kernel(
+            target_ucs, candidate_ucs, minimum_actual_layer_counts,
+            max_layer_reachable, min_layer_count, max_layer_count,
+        )
+
+
+def _dispatch_numba_search_blocks(
+    block_fn: Callable[..., tuple[np.ndarray, np.ndarray, np.ndarray]],
+    target_coords: np.ndarray,
+    candidate_coords: np.ndarray,
     minimum_actual_layer_counts: np.ndarray,
     max_layer_reachable: np.ndarray,
     min_layer_count: int,
@@ -605,8 +721,8 @@ def _search_exact_numba(
     """
     plan = resolve_task_parallelism_plan(
         "material",
-        work_items=len(target_lab),
-        work_units=len(target_lab) * len(candidate_lab),
+        work_items=len(target_coords),
+        work_units=len(target_coords) * len(candidate_coords),
         min_parallel_work_units=_MIN_PARALLEL_SEARCH_COMPARISONS,
         hard_max_workers=None,
         # Synchronous API edits and standalone calls are one task, without a
@@ -614,20 +730,58 @@ def _search_exact_numba(
         outer_demand=1 if current_demand_snapshot_path() is None else None,
     )
     shared_args = (
-        candidate_lab, minimum_actual_layer_counts, max_layer_reachable,
+        candidate_coords, minimum_actual_layer_counts, max_layer_reachable,
         min_layer_count, max_layer_count,
     )
     if plan.workers == 1:
-        return _search_exact_numba_block(target_lab, *shared_args)
+        return block_fn(target_coords, *shared_args)
 
-    blocks = np.array_split(target_lab, plan.workers)
+    blocks = np.array_split(target_coords, plan.workers)
     with ThreadPoolExecutor(max_workers=plan.workers) as executor:
-        futures = [executor.submit(_search_exact_numba_block, block, *shared_args) for block in blocks]
+        futures = [executor.submit(block_fn, block, *shared_args) for block in blocks]
         results = [future.result() for future in futures]
     return (
         np.concatenate([result[0] for result in results]),
         np.concatenate([result[1] for result in results]),
         np.concatenate([result[2] for result in results]),
+    )
+
+
+def _search_exact_numba(
+    target_lab: np.ndarray,
+    candidate_lab: np.ndarray,
+    minimum_actual_layer_counts: np.ndarray,
+    max_layer_reachable: np.ndarray,
+    min_layer_count: int,
+    max_layer_count: int,
+) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    return _dispatch_numba_search_blocks(
+        _search_exact_numba_block,
+        target_lab,
+        candidate_lab,
+        minimum_actual_layer_counts,
+        max_layer_reachable,
+        min_layer_count,
+        max_layer_count,
+    )
+
+
+def _search_exact_cam16_numba(
+    target_ucs: np.ndarray,
+    candidate_ucs: np.ndarray,
+    minimum_actual_layer_counts: np.ndarray,
+    max_layer_reachable: np.ndarray,
+    min_layer_count: int,
+    max_layer_count: int,
+) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    return _dispatch_numba_search_blocks(
+        _search_exact_cam16_numba_block,
+        target_ucs,
+        candidate_ucs,
+        minimum_actual_layer_counts,
+        max_layer_reachable,
+        min_layer_count,
+        max_layer_count,
     )
 
 
@@ -879,11 +1033,14 @@ def search_dynamic_catalog_exact(
         minimum=0,
         maximum=255,
     )
+    use_cam16_ucs = is_relative_xyz_model(catalog.optical_model_id)
     if targets.shape[0] == 0:
-        target_lab = np.empty((0, 3), dtype=np.float64)
-    elif is_relative_xyz_model(catalog.optical_model_id):
+        target_coords = np.empty((0, 3), dtype=np.float64)
+        candidate_coords = catalog.score_lab
+    elif use_cam16_ucs:
         # The catalog already carries KM's D65/10° Lab values.  Convert the
-        # requested display sRGB through the same versioned white-point bridge.
+        # requested display sRGB through the same versioned white-point bridge,
+        # then score both targets and candidates in CAM16-UCS.
         from core.km_xyz import (
             km_relative_xyz_to_lab,
             linear_srgb_to_km_relative_xyz,
@@ -896,21 +1053,30 @@ def search_dynamic_catalog_exact(
             ),
             dtype=np.float64,
         )
+        target_coords = lab_to_cam16_ucs(
+            target_lab, dtype=np.float64, prefer_numba=prefer_numba,
+        )
+        candidate_coords = lab_to_cam16_ucs(
+            catalog.score_lab, dtype=np.float64, prefer_numba=prefer_numba,
+        )
     else:
-        target_lab = np.asarray(rgb_to_lab(targets), dtype=np.float64)
+        target_coords = np.asarray(rgb_to_lab(targets), dtype=np.float64)
+        candidate_coords = catalog.score_lab
 
     kernel_arguments = (
-        target_lab,
-        catalog.score_lab,
+        target_coords,
+        candidate_coords,
         catalog.minimum_actual_layer_counts,
         catalog.max_layer_reachable,
         normalized_min,
         normalized_max,
     )
+    numba_fn = _search_exact_cam16_numba if use_cam16_ucs else _search_exact_numba
+    numpy_fn = _search_exact_cam16_numpy if use_cam16_ucs else _search_exact_numpy
     numba_error: Exception | None = None
     if prefer_numba and _NUMBA_AVAILABLE:
         try:
-            indices, values, fixed = _search_exact_numba(*kernel_arguments)
+            indices, values, fixed = numba_fn(*kernel_arguments)
             return ExactDynamicSearchResult(
                 cumulative_best_candidate_indices=indices,
                 cumulative_best_delta_e00=values,
@@ -921,7 +1087,7 @@ def search_dynamic_catalog_exact(
             numba_error = exc
 
     try:
-        indices, values, fixed = _search_exact_numpy(*kernel_arguments)
+        indices, values, fixed = numpy_fn(*kernel_arguments)
         return ExactDynamicSearchResult(
             cumulative_best_candidate_indices=indices,
             cumulative_best_delta_e00=values,

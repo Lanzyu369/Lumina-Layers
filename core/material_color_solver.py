@@ -37,7 +37,6 @@ from typing import Any
 import cv2
 import numpy as np
 
-from core.colorchecker.color_metrics import delta_e_2000
 from core.km_xyz import (
     KM_XYZ_MODEL_ID,
     km_layer_rt,
@@ -1235,8 +1234,10 @@ class ColorSuggestion:
             layer (substrate-adjacent), column ``N-1`` is the top (viewing
             surface). Matches the canonical solver layer order.
             (配方：第 0 列为底层、最后一列为顶层)
-        delta_e: CIE76 ΔE between the candidate and the target color.
-            (候选色相对目标色的 CIE76 ΔE)
+        delta_e: Perceptual distance between the candidate and the target
+            color (CAM16-UCS for relative-XYZ profiles, CIE76 for
+            Beer-Lambert).
+            (候选色相对目标色的感知色差：物理档案为 CAM16-UCS，Beer-Lambert 为 CIE76)
     """
 
     matched_rgb: np.ndarray
@@ -1690,7 +1691,8 @@ def ensure_not_worse_than_smaller_N(
     """Replace baseline recipes with a smaller-N solution padded with white when it scores better.
     当更小 N 的最优解 + 白色填底能取得更小 ΔE 时，用它替换 baseline 配方。
 
-    For each target color, the function enumerates every
+    Relative XYZ runtimes already rank full-depth recipes in their own
+    gamut and keep their baseline. For Beer-Lambert, this enumerates every
     ``k ∈ [min_layer_count, target_layer_count)``, runs the strict MITM
     solver at ``N = k`` on the same substrate, prepends
     ``target_layer_count - k`` white layers to the ``k``-layer recipe, and
@@ -1805,6 +1807,12 @@ def ensure_not_worse_than_smaller_N(
     if C_count == 0 or not materials or target_layer_count <= min_layer_count:
         return result_matched, result_recipes, result_delta_e, stats
 
+    # Full physical catalogs already contain every bottom-padded shorter recipe.
+    # Re-running the Beer-Lambert MITM/CIE76 fallback would undo CAM16-UCS
+    # selection and reintroduce blue-purple hue drift.
+    if contract is not None and is_relative_xyz_model(contract.model_id):
+        return result_matched, result_recipes, result_delta_e, stats
+
     if white_material_index is None:
         white_material_index = find_white_material_index(materials)
     if white_material_index is None:
@@ -1879,13 +1887,7 @@ def ensure_not_worse_than_smaller_N(
         )
         padded_srgb = padded_prediction.display_srgb
         padded_lab = padded_prediction.lab.astype(np.float64, copy=False)
-        if contract is not None and is_relative_xyz_model(contract.model_id):
-            padded_delta_e = np.asarray(
-                delta_e_2000(padded_lab, target_labs),
-                dtype=np.float64,
-            )
-        else:
-            padded_delta_e = np.linalg.norm(padded_lab - target_labs, axis=1)
+        padded_delta_e = np.linalg.norm(padded_lab - target_labs, axis=1)
 
         improved = padded_delta_e < result_delta_e
         improved_count = int(np.count_nonzero(improved))

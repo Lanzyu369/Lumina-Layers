@@ -18,10 +18,12 @@ from typing import Any
 import numpy as np
 from scipy.spatial import cKDTree
 
+from core.cam16_ucs import exact_cam16_ucs_best_indices, lab_to_cam16_ucs
 from core.colorchecker.color_metrics import delta_e_2000
 from core.km_xyz import KM_XYZ_MODEL_ID
 from core.lumina_box_spectral import LUMINA_BOX_SPECTRAL_MODEL_ID
 from core.backed_gradient_smooth import SPECTRAL_SMOOTH_MODEL_ID
+from core.task_parallelism import resolve_task_parallelism_plan
 from core.material_cache import (
     _hue_aware_rerank,
     _neighbor_coherence_refine,
@@ -987,6 +989,8 @@ class MaterialCandidateRuntime:
 
     def __post_init__(self) -> None:
         self._tree: cKDTree | None = None
+        self._cam16_ucs: np.ndarray | None = None
+        self._cam16_tree: cKDTree | None = None
 
     @property
     def mode(self) -> str:
@@ -1059,6 +1063,24 @@ class MaterialCandidateRuntime:
             self._tree = cKDTree(self.achieved_lab.astype(np.float64, copy=False))
         return self._tree
 
+    def _ensure_cam16_ucs(self) -> np.ndarray:
+        if self._cam16_ucs is None:
+            out_dtype = (
+                np.float32
+                if (
+                    self.achieved_lab.dtype == np.float32
+                    and self.valid_cell_count > 8_192
+                )
+                else np.float64
+            )
+            self._cam16_ucs = lab_to_cam16_ucs(self.achieved_lab, dtype=out_dtype)
+        return self._cam16_ucs
+
+    def _ensure_cam16_tree(self) -> cKDTree:
+        if self._cam16_tree is None:
+            self._cam16_tree = cKDTree(self._ensure_cam16_ucs())
+        return self._cam16_tree
+
     def lookup(
         self,
         target_srgb: np.ndarray,
@@ -1081,7 +1103,8 @@ class MaterialCandidateRuntime:
 
         Returns:
             tuple[np.ndarray, np.ndarray, np.ndarray]: matched RGB, recipes in
-            user order, and CIE76 delta-E. (匹配色、用户顺序配方、Delta-E)
+            user order, and perceptual distance (CAM16-UCS for relative-XYZ
+            profiles, CIE76 for Beer-Lambert).
         """
         targets = np.asarray(target_srgb, dtype=np.uint8)
         if targets.ndim != 2 or targets.shape[1] != 3:
@@ -1101,34 +1124,38 @@ class MaterialCandidateRuntime:
         if contract.model_id != self.optical_model_id:
             raise ValueError("MaterialCandidateRuntime optical model mismatch")
         if is_relative_xyz_model(contract.model_id):
-            target_lab = target_srgb_to_material_lab(
+            source_lab = target_srgb_to_material_lab(
                 targets,
                 user_materials,
             ).astype(np.float64, copy=False)
-            if self.exact_recipe_space:
-                best_indices, best_delta = _exact_delta_e00_best_indices(
-                    target_lab,
-                    self.achieved_lab,
+            target_ucs = lab_to_cam16_ucs(source_lab, dtype=np.float64)
+            all_ucs = self._ensure_cam16_ucs()
+            if self.valid_cell_count <= 8_192:
+                best_indices, best_delta = exact_cam16_ucs_best_indices(
+                    target_ucs,
+                    all_ucs,
                 )
             else:
-                neighbor_count = min(256, self.valid_cell_count)
-                _distances, indices = self._ensure_tree().query(
-                    target_lab,
-                    k=neighbor_count,
+                query_workers = (
+                    1
+                    if target_ucs.shape[0] < 64
+                    else resolve_task_parallelism_plan(
+                        "material",
+                        work_items=target_ucs.shape[0],
+                        work_units=target_ucs.shape[0] * 4096,
+                        hard_max_workers=8,
+                    ).workers
                 )
-                if neighbor_count == 1:
-                    indices = indices[:, None]
-                candidate_lab = self.achieved_lab[indices].astype(
-                    np.float64,
-                    copy=False,
+                _, best_indices_raw = self._ensure_cam16_tree().query(
+                    target_ucs,
+                    k=1,
+                    workers=query_workers,
                 )
-                delta = np.asarray(
-                    delta_e_2000(target_lab[:, None, :], candidate_lab),
-                    dtype=np.float64,
+                best_indices = np.atleast_1d(best_indices_raw).astype(np.int64)
+                best_delta = np.linalg.norm(
+                    target_ucs - all_ucs[best_indices].astype(np.float64, copy=False),
+                    axis=1,
                 )
-                best_offsets = np.argmin(delta, axis=1)
-                best_indices = indices[np.arange(targets.shape[0]), best_offsets]
-                best_delta = delta[np.arange(targets.shape[0]), best_offsets]
 
             canonical_to_user = np.asarray(
                 canonical_palette_order(user_materials),
@@ -1235,6 +1262,8 @@ class MaterialCandidateRuntime:
         """Return distinct candidate-runtime colors closest to one target.
         返回 hybrid runtime 中最接近单一目标色的去重候选。
 
+        Relative-XYZ profiles rank and report errors using CAM16-UCS
+        Euclidean distance.
         Recipes are converted from canonical runtime order back into the
         caller's material order, matching :meth:`lookup` and the legacy
         solver-cache ``lookup_top_k`` contract.
@@ -1259,37 +1288,51 @@ class MaterialCandidateRuntime:
         if contract.model_id != self.optical_model_id:
             raise ValueError("MaterialCandidateRuntime optical model mismatch")
         if is_relative_xyz_model(contract.model_id):
-            target_lab = target_srgb_to_material_lab(
+            source_lab = target_srgb_to_material_lab(
                 target_srgb.reshape(1, 3),
                 user_materials,
-            )[0].astype(np.float64)
-            if self.exact_recipe_space:
-                nearest_idx = np.arange(self.valid_cell_count, dtype=np.int64)
+            )
+            target_ucs = lab_to_cam16_ucs(source_lab, dtype=np.float64)[0]
+            all_ucs = self._ensure_cam16_ucs()
+            if self.valid_cell_count <= 8_192:
+                budgets = (self.valid_cell_count,)
             else:
-                query_k = min(
-                    max(int(top_k) * 32, 256),
+                budgets = (
+                    min(max(int(top_k) * 64, 512), self.valid_cell_count),
+                    min(8_192, self.valid_cell_count),
                     self.valid_cell_count,
                 )
-                _distances, nearest_idx = self._ensure_tree().query(
-                    target_lab,
-                    k=query_k,
+            tree: cKDTree | None = None
+            last_budget = 0
+            kept_idx = np.empty((0,), dtype=np.int64)
+            sorted_srgb = np.empty((0, 3), dtype=np.uint8)
+            sorted_delta = np.empty((0,), dtype=np.float64)
+            sorted_recipes = np.empty((0, self.layer_count), dtype=self.candidate_recipes.dtype)
+            for budget in budgets:
+                if budget <= last_budget:
+                    continue
+                last_budget = budget
+                if budget >= self.valid_cell_count:
+                    nearest_idx = np.arange(self.valid_cell_count, dtype=np.int64)
+                else:
+                    if tree is None:
+                        tree = self._ensure_cam16_tree()
+                    _distances, raw_idx = tree.query(target_ucs, k=budget)
+                    nearest_idx = np.atleast_1d(raw_idx).astype(np.int64)
+                candidate_ucs = all_ucs[nearest_idx].astype(np.float64, copy=False)
+                candidate_delta = np.linalg.norm(candidate_ucs - target_ucs, axis=1)
+                order = np.argsort(candidate_delta, kind="stable")
+                sorted_lab = self.achieved_lab[nearest_idx[order]].astype(np.float64)
+                sorted_srgb = self.achieved_srgb[nearest_idx[order]]
+                sorted_delta = candidate_delta[order]
+                sorted_recipes = self.candidate_recipes[nearest_idx[order]]
+                kept_idx = _greedy_lab_spacing_dedup(
+                    sorted_lab,
+                    min_spacing=min_spacing,
+                    limit=int(top_k),
                 )
-                nearest_idx = np.atleast_1d(nearest_idx).astype(np.int64)
-            candidate_lab = self.achieved_lab[nearest_idx].astype(np.float64)
-            candidate_delta = np.asarray(
-                delta_e_2000(candidate_lab, target_lab),
-                dtype=np.float64,
-            )
-            order = np.argsort(candidate_delta, kind="stable")
-            sorted_lab = candidate_lab[order]
-            sorted_srgb = self.achieved_srgb[nearest_idx[order]]
-            sorted_delta = candidate_delta[order]
-            sorted_recipes = self.candidate_recipes[nearest_idx[order]]
-            kept_idx = _greedy_lab_spacing_dedup(
-                sorted_lab,
-                min_spacing=min_spacing,
-                limit=int(top_k),
-            )
+                if len(kept_idx) >= int(top_k) or budget >= self.valid_cell_count:
+                    break
             canonical_to_user = np.asarray(
                 canonical_palette_order(user_materials),
                 dtype=np.int32,
