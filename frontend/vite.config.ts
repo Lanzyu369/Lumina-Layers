@@ -50,6 +50,8 @@ export default defineConfig({
       "react/jsx-runtime",
       "read-excel-file/browser",
       "three",
+      // The Lab 3D worker loads this on demand, which otherwise triggers a full reload.
+      "three/examples/jsm/math/ConvexHull.js",
       "zustand",
       "zustand/middleware",
       "zustand/react/shallow",
