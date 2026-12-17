@@ -37,7 +37,7 @@ from typing import Any
 import cv2
 import numpy as np
 
-from core.colorchecker.color_metrics import delta_e_2000
+from core.color_science import relative_xyz_to_cam16_ucs, srgb_to_cam16_ucs
 from core.km_xyz import (
     KM_XYZ_MODEL_ID,
     km_layer_rt,
@@ -608,10 +608,10 @@ def _solve_single_color_beam(
         # Vectorized Beer-Lambert
         new_colors = tiled_E + (expanded_colors - tiled_E) * np.exp(-tiled_k * layer_height_mm)
 
-        # Compute ΔE in Lab space for scoring
+        # Compute ΔE in CAM16-UCS space for scoring
         new_srgb = linear_to_srgb_uint8(new_colors)
-        new_lab = rgb_to_lab(new_srgb)
-        delta_e = np.linalg.norm(new_lab - target_lab.reshape(1, 3), axis=1)  # (B*M,)
+        new_ucs = srgb_to_cam16_ucs(new_srgb)
+        delta_e = np.linalg.norm(new_ucs - target_lab.reshape(1, 3), axis=1)  # (B*M,)
 
         # Build expanded recipe lists
         mat_ids = np.tile(np.arange(M), B)  # (B*M,)
@@ -631,10 +631,10 @@ def _solve_single_color_beam(
         beam_colors = new_colors[keep]
         beam_recipes = [expanded_recipes[i] for i in keep]
 
-    # Final selection: best ΔE
+    # Final selection: best CAM16-UCS ΔE
     final_srgb = linear_to_srgb_uint8(beam_colors)
-    final_lab = rgb_to_lab(final_srgb)
-    final_delta_e = np.linalg.norm(final_lab - target_lab.reshape(1, 3), axis=1)
+    final_ucs = srgb_to_cam16_ucs(final_srgb)
+    final_delta_e = np.linalg.norm(final_ucs - target_lab.reshape(1, 3), axis=1)
     best_idx = int(np.argmin(final_delta_e))
 
     best_recipe = np.asarray(beam_recipes[best_idx], dtype=np.int32)
@@ -720,8 +720,8 @@ def solve_image_colors(
     else:
         substrate_linear = np.ones(3, dtype=np.float64)
 
-    # Pre-compute Lab for all target colors
-    target_labs = rgb_to_lab(unique_colors_srgb)
+    # Pre-compute CAM16-UCS for all target colors
+    target_ucs = srgb_to_cam16_ucs(np.asarray(unique_colors_srgb, dtype=np.uint8))
     target_linears = srgb_to_linear(unique_colors_srgb)
 
     matched_rgb = np.zeros((C_count, 3), dtype=np.uint8)
@@ -748,7 +748,7 @@ def solve_image_colors(
 
     for i in range(C_count):
         recipe, pred_linear, de = _solve_single_color_beam(
-            target_lab=target_labs[i],
+            target_lab=target_ucs[i],
             target_linear=target_linears[i],
             materials=materials,
             layer_count=layer_count,
@@ -1111,7 +1111,9 @@ def solve_image_colors_optimal(
         else np.ones(3, dtype=np.float64)
     )
 
-    target_labs = rgb_to_lab(unique_colors_srgb)                     # (C, 3) float64
+    target_ucs = srgb_to_cam16_ucs(
+        np.asarray(unique_colors_srgb, dtype=np.uint8)
+    )  # (C, 3) float64
     affines = _compute_material_affines(materials, layer_height_mm)
     cutoff = _resolve_alpha_cutoff(affines, alpha_cutoff, buffer_layers)
 
@@ -1150,10 +1152,10 @@ def solve_image_colors_optimal(
     if sat_alpha.shape[0] > 0:
         sat_final_linear = sat_alpha * canonical_bot_color + sat_beta   # (K_sat, 3)
         sat_final_srgb = linear_to_srgb_uint8(sat_final_linear)
-        sat_final_lab = rgb_to_lab(sat_final_srgb)                      # (K_sat, 3)
-        # Per-target ΔE: (C, K_sat).
+        sat_final_ucs = srgb_to_cam16_ucs(sat_final_srgb)               # (K_sat, 3)
+        # Per-target CAM16-UCS ΔE: (C, K_sat).
         sat_delta_e = np.linalg.norm(
-            sat_final_lab[None, :, :] - target_labs[:, None, :], axis=2
+            sat_final_ucs[None, :, :] - target_ucs[:, None, :], axis=2
         )
         sat_best_idx = np.argmin(sat_delta_e, axis=1)                   # (C,)
         sat_best_de = sat_delta_e[np.arange(C_count), sat_best_idx]     # (C,)
@@ -1188,11 +1190,11 @@ def solve_image_colors_optimal(
             )
             flat_linear = final_linear.reshape(-1, 3)                    # (sub*K_bot, 3)
             flat_srgb = linear_to_srgb_uint8(flat_linear)
-            flat_lab = rgb_to_lab(flat_srgb)                             # (sub*K_bot, 3)
-            final_lab = flat_lab.reshape(sub, K_bot, 3)
-            # ΔE to every target: (C, sub, K_bot).
+            flat_ucs = srgb_to_cam16_ucs(flat_srgb)                      # (sub*K_bot, 3)
+            final_ucs = flat_ucs.reshape(sub, K_bot, 3)
+            # CAM16-UCS ΔE to every target: (C, sub, K_bot).
             delta_e = np.linalg.norm(
-                final_lab[None, :, :, :] - target_labs[:, None, None, :],
+                final_ucs[None, :, :, :] - target_ucs[:, None, None, :],
                 axis=3,
             )
             # Flatten (sub, K_bot) → L, pick argmin per target.
@@ -1249,9 +1251,9 @@ class ColorSuggestion:
 DEFAULT_SUGGEST_TOP_K: int = 20
 """Number of candidates returned by default. (默认返回候选数)"""
 
-DEFAULT_SUGGEST_MIN_SPACING: float = 1.5
-"""Minimum Lab ΔE between returned candidates to avoid near-duplicates.
-保证返回候选之间的最小 Lab ΔE 距离，避免视觉上的重复。"""
+DEFAULT_SUGGEST_MIN_SPACING: float = 1.0
+"""Minimum CAM16-UCS distance between returned candidates (recalibrated from 1.5 CIE76 Lab).
+保证返回候选之间的最小 CAM16-UCS 感知距离（由原 1.5 CIE76 Lab 重标定），避免视觉上的重复。"""
 
 _SUGGEST_OVERSAMPLE_FACTOR: int = 8
 """Heap size = ``top_k * oversample``; keeps a generous buffer for the
@@ -1399,7 +1401,7 @@ def suggest_colors_for_target(
         if substrate == "black"
         else np.ones(3, dtype=np.float64)
     )
-    target_lab = rgb_to_lab(target_srgb.reshape(1, 3))[0]
+    target_ucs = srgb_to_cam16_ucs(target_srgb.reshape(1, 3))[0]
 
     affines = _compute_material_affines(materials, layer_height_mm)
     bottom_depth, top_depth = _pick_mitm_split(layer_count, len(materials))
@@ -1439,8 +1441,8 @@ def suggest_colors_for_target(
         )
         flat_linear = final_linear.reshape(-1, 3)               # (sub*K_bot, 3)
         flat_srgb = linear_to_srgb_uint8(flat_linear)
-        flat_lab = rgb_to_lab(flat_srgb)                        # (sub*K_bot, 3)
-        flat_de = np.linalg.norm(flat_lab - target_lab.reshape(1, 3), axis=1)
+        flat_ucs = srgb_to_cam16_ucs(flat_srgb)                 # (sub*K_bot, 3)
+        flat_de = np.linalg.norm(flat_ucs - target_ucs.reshape(1, 3), axis=1)
 
         # Fast pre-filter: only rows that beat the current worst heap entry.
         threshold = float(best_de[worst_heap_idx])
@@ -1461,7 +1463,7 @@ def suggest_colors_for_target(
             top_i = int(flat_idx // k_bot)
             bot_i = int(flat_idx % k_bot)
             best_de[worst_heap_idx] = candidate_de
-            best_lab[worst_heap_idx] = flat_lab[flat_idx]
+            best_lab[worst_heap_idx] = flat_ucs[flat_idx]
             best_srgb[worst_heap_idx] = flat_srgb[flat_idx]
             recipe_slot = best_recipes[worst_heap_idx]
             if bottom_depth > 0:
@@ -1825,9 +1827,8 @@ def ensure_not_worse_than_smaller_N(
         if substrate == "white"
         else np.zeros(3, dtype=np.float64)
     )
-    target_labs = target_srgb_to_material_lab(
-        unique_colors_srgb.astype(np.uint8),
-        materials,
+    target_ucs = srgb_to_cam16_ucs(
+        unique_colors_srgb.astype(np.uint8)
     ).astype(np.float64)
 
     M = len(materials)
@@ -1878,14 +1879,11 @@ def ensure_not_worse_than_smaller_N(
             substrate,
         )
         padded_srgb = padded_prediction.display_srgb
-        padded_lab = padded_prediction.lab.astype(np.float64, copy=False)
-        if contract is not None and is_relative_xyz_model(contract.model_id):
-            padded_delta_e = np.asarray(
-                delta_e_2000(padded_lab, target_labs),
-                dtype=np.float64,
-            )
+        if padded_prediction.matching_xyz is not None:
+            padded_ucs = relative_xyz_to_cam16_ucs(padded_prediction.matching_xyz)
         else:
-            padded_delta_e = np.linalg.norm(padded_lab - target_labs, axis=1)
+            padded_ucs = srgb_to_cam16_ucs(padded_srgb)
+        padded_delta_e = np.linalg.norm(padded_ucs - target_ucs, axis=1)
 
         improved = padded_delta_e < result_delta_e
         improved_count = int(np.count_nonzero(improved))

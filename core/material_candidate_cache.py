@@ -28,6 +28,7 @@ from core.color_matching_hue_aware import (
 )
 from core.color_science import (
     decode_opencv_lab_to_std_lab,
+    exact_cam16_ucs_best_indices,
     lab_to_cam16_ucs,
     relative_xyz_to_cam16_ucs,
     srgb_to_cam16_ucs,
@@ -1183,35 +1184,25 @@ class MaterialCandidateRuntime:
                 np.asarray(best_delta, dtype=np.float64),
             )
 
+        target_ucs = srgb_to_cam16_ucs(targets)
+        ucs = self._ensure_ucs()
+
         if is_relative_xyz_model(contract.model_id):
-            target_lab = target_srgb_to_material_lab(
-                targets,
-                user_materials,
-            ).astype(np.float64, copy=False)
-            if self.exact_recipe_space:
-                best_indices, best_delta = _exact_delta_e00_best_indices(
-                    target_lab,
-                    self.achieved_lab,
+            if self.exact_recipe_space or self.valid_cell_count <= 8192:
+                best_indices, best_delta = exact_cam16_ucs_best_indices(
+                    target_ucs,
+                    ucs,
                 )
             else:
-                neighbor_count = min(256, self.valid_cell_count)
-                _distances, indices = self._ensure_tree().query(
-                    target_lab,
-                    k=neighbor_count,
+                _distances, indices = self._ensure_ucs_tree().query(
+                    target_ucs,
+                    k=1,
                 )
-                if neighbor_count == 1:
-                    indices = indices[:, None]
-                candidate_lab = self.achieved_lab[indices].astype(
-                    np.float64,
-                    copy=False,
+                best_indices = np.asarray(indices, dtype=np.int64).reshape(-1)
+                best_delta = np.linalg.norm(
+                    target_ucs - ucs[best_indices].astype(np.float64, copy=False),
+                    axis=1,
                 )
-                delta = np.asarray(
-                    delta_e_2000(target_lab[:, None, :], candidate_lab),
-                    dtype=np.float64,
-                )
-                best_offsets = np.argmin(delta, axis=1)
-                best_indices = indices[np.arange(targets.shape[0]), best_offsets]
-                best_delta = delta[np.arange(targets.shape[0]), best_offsets]
 
             canonical_to_user = np.asarray(
                 canonical_palette_order(user_materials),
@@ -1227,14 +1218,15 @@ class MaterialCandidateRuntime:
                 np.asarray(best_delta, dtype=np.float64),
             )
 
-        target_lab = rgb_to_lab(targets).astype(np.float64, copy=False)
         neighbor_count = min(64, self.valid_cell_count)
-        _distances, indices = self._ensure_tree().query(target_lab, k=neighbor_count)
+        _distances, indices = self._ensure_ucs_tree().query(
+            target_ucs, k=neighbor_count
+        )
         if neighbor_count == 1:
             indices = indices[:, None]
 
-        candidate_lab = self.achieved_lab[indices].astype(np.float64, copy=False)
-        delta = np.linalg.norm(candidate_lab - target_lab[:, None, :], axis=2)
+        candidate_ucs = ucs[indices].astype(np.float64, copy=False)
+        delta = np.linalg.norm(candidate_ucs - target_ucs[:, None, :], axis=2)
         best_offsets = np.argmin(delta, axis=1)
         best_indices = indices[np.arange(targets.shape[0]), best_offsets]
 
@@ -1279,11 +1271,11 @@ class MaterialCandidateRuntime:
         if neighbor_coherence > 0.0 and targets.shape[0] >= 2:
             coherence_candidate_indices = np.unique(indices.reshape(-1))
             matched_rgb, recipes_user, best_delta = _neighbor_coherence_refine(
-                target_lab=target_lab,
+                target_lab=target_ucs,
                 matched_rgb=matched_rgb,
                 recipes_user_order=recipes_user,
                 delta_e=best_delta,
-                all_lab=self.achieved_lab[coherence_candidate_indices].astype(
+                all_lab=ucs[coherence_candidate_indices].astype(
                     np.float64,
                     copy=False,
                 ),
@@ -1333,70 +1325,36 @@ class MaterialCandidateRuntime:
         contract = validate_material_optical_contract(user_materials)
         if contract.model_id != self.optical_model_id:
             raise ValueError("MaterialCandidateRuntime optical model mismatch")
-        if is_relative_xyz_model(contract.model_id):
-            target_lab = target_srgb_to_material_lab(
-                target_srgb.reshape(1, 3),
-                user_materials,
-            )[0].astype(np.float64)
-            if self.exact_recipe_space:
-                nearest_idx = np.arange(self.valid_cell_count, dtype=np.int64)
-            else:
-                query_k = min(
-                    max(int(top_k) * 32, 256),
-                    self.valid_cell_count,
-                )
-                _distances, nearest_idx = self._ensure_tree().query(
-                    target_lab,
-                    k=query_k,
-                )
-                nearest_idx = np.atleast_1d(nearest_idx).astype(np.int64)
-            candidate_lab = self.achieved_lab[nearest_idx].astype(np.float64)
-            candidate_delta = np.asarray(
-                delta_e_2000(candidate_lab, target_lab),
-                dtype=np.float64,
-            )
-            order = np.argsort(candidate_delta, kind="stable")
-            sorted_lab = candidate_lab[order]
-            sorted_srgb = self.achieved_srgb[nearest_idx[order]]
-            sorted_delta = candidate_delta[order]
-            sorted_recipes = self.candidate_recipes[nearest_idx[order]]
-            kept_idx = _greedy_lab_spacing_dedup(
-                sorted_lab,
-                min_spacing=min_spacing,
-                limit=int(top_k),
-            )
-            canonical_to_user = np.asarray(
-                canonical_palette_order(user_materials),
-                dtype=np.int32,
-            )
-            return [
-                ColorSuggestion(
-                    matched_rgb=sorted_srgb[i].copy(),
-                    recipe=canonical_to_user[
-                        sorted_recipes[i].astype(np.int64, copy=False)
-                    ].astype(np.int32, copy=True),
-                    delta_e=float(sorted_delta[i]),
-                )
-                for i in kept_idx
-            ]
 
-        target_lab = rgb_to_lab(target_srgb.reshape(1, 3))[0].astype(np.float64)
-        query_k = min(max(int(top_k) * 8, 64), self.valid_cell_count)
-        _distances, nearest_idx = self._ensure_tree().query(target_lab, k=query_k)
-        nearest_idx = np.atleast_1d(nearest_idx).astype(np.int64)
+        target_ucs = srgb_to_cam16_ucs(target_srgb.reshape(1, 3))[0].astype(
+            np.float64
+        )
+        ucs = self._ensure_ucs()
+        if self.exact_recipe_space or self.valid_cell_count <= 8192:
+            nearest_idx = np.arange(self.valid_cell_count, dtype=np.int64)
+        else:
+            query_k = min(
+                max(int(top_k) * 32, 256),
+                self.valid_cell_count,
+            )
+            _distances, nearest_idx = self._ensure_ucs_tree().query(
+                target_ucs,
+                k=query_k,
+            )
+            nearest_idx = np.atleast_1d(nearest_idx).astype(np.int64)
 
-        candidate_lab = self.achieved_lab[nearest_idx].astype(np.float64)
+        candidate_ucs = ucs[nearest_idx].astype(np.float64, copy=False)
         candidate_srgb = self.achieved_srgb[nearest_idx]
-        candidate_delta = np.linalg.norm(candidate_lab - target_lab, axis=1)
+        candidate_delta = np.linalg.norm(candidate_ucs - target_ucs, axis=1)
         order = np.argsort(candidate_delta, kind="stable")
 
-        sorted_lab = candidate_lab[order]
+        sorted_ucs = candidate_ucs[order]
         sorted_srgb = candidate_srgb[order]
         sorted_delta = candidate_delta[order]
         sorted_recipes = self.candidate_recipes[nearest_idx[order]]
 
         kept_idx = _greedy_lab_spacing_dedup(
-            sorted_lab,
+            sorted_ucs,
             min_spacing=min_spacing,
             limit=int(top_k),
         )

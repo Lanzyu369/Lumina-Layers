@@ -239,7 +239,7 @@ class TestSuggestColorsRuntimePath:
                 assert target_rgb.tolist() == [130, 98, 70]
                 assert len(materials) == 12
                 assert top_k == 3
-                assert min_spacing == 1.5
+                assert min_spacing == pytest.approx(1.0)
                 return [stub_suggestion]
 
         monkeypatch.setattr(

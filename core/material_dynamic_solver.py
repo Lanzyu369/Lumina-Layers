@@ -8,6 +8,7 @@ from __future__ import annotations
 import math
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
+from functools import cached_property
 from pathlib import Path
 from typing import Any, Callable, Sequence
 
@@ -27,6 +28,7 @@ except ImportError:  # pragma: no cover - exercised through import isolation
             return args[0]
         return lambda function: function
 
+from core.color_science import lab_to_cam16_ucs, srgb_to_cam16_ucs
 from core.colorchecker.color_metrics import delta_e_2000
 from core.colorchecker.exact_match import (
     _delta_e00_scalar_components,
@@ -339,6 +341,21 @@ class DynamicCandidateCatalog:
         """
         return self.source_indices
 
+    @cached_property
+    def score_ucs(self) -> np.ndarray:
+        """Lazily derive CAM16-UCS (D65/10°) coordinates without altering disk Lab.
+
+        Physical/relative-XYZ catalogs convert their float D65/10° ``score_lab``
+        directly to preserve physical metamers; Beer-Lambert catalogs convert
+        ``score_srgb`` directly for exact D65/10° alignment with targets.
+        """
+        if is_relative_xyz_model(self.optical_model_id):
+            ucs = lab_to_cam16_ucs(self.score_lab, dtype=np.float64)
+        else:
+            ucs = srgb_to_cam16_ucs(self.score_srgb, dtype=np.float64)
+        ucs.setflags(write=False)
+        return ucs
+
 
 @dataclass(frozen=True)
 class ExactDynamicSearchResult:
@@ -458,16 +475,16 @@ def _delta_e00_numba_scalar(lab1: np.ndarray, lab2: np.ndarray) -> float:
 
 
 def _search_exact_numpy(
-    target_lab: np.ndarray,
-    candidate_lab: np.ndarray,
+    target_ucs: np.ndarray,
+    candidate_ucs: np.ndarray,
     minimum_actual_layer_counts: np.ndarray,
     max_layer_reachable: np.ndarray,
     min_layer_count: int,
     max_layer_count: int,
     candidate_chunk_size: int = _NUMPY_CANDIDATE_CHUNK_SIZE,
 ) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
-    target_count = target_lab.shape[0]
-    candidate_count = candidate_lab.shape[0]
+    target_count = target_ucs.shape[0]
+    candidate_count = candidate_ucs.shape[0]
     cap_count = max_layer_count - min_layer_count + 1
     best_indices = np.full((target_count, cap_count), -1, dtype=np.int64)
     best_values = np.full((target_count, cap_count), np.inf, dtype=np.float64)
@@ -482,14 +499,14 @@ def _search_exact_numpy(
         dtype=np.int16,
     )
     for target_index in range(target_count):
-        target = target_lab[target_index]
+        target = target_ucs[target_index]
         for chunk_start in range(0, candidate_count, candidate_chunk_size):
             chunk_end = min(chunk_start + candidate_chunk_size, candidate_count)
-            chunk_lab = candidate_lab[chunk_start:chunk_end]
-            distances = _delta_e00_numpy(
-                np.broadcast_to(target, chunk_lab.shape),
-                chunk_lab,
-            )
+            chunk_ucs = candidate_ucs[chunk_start:chunk_end]
+            dj = target[0] - chunk_ucs[:, 0]
+            da = target[1] - chunk_ucs[:, 1]
+            db = target[2] - chunk_ucs[:, 2]
+            distances = np.sqrt(dj * dj + da * da + db * db)
             chunk_counts = minimum_actual_layer_counts[chunk_start:chunk_end]
 
             for cap_index, layer_cap in enumerate(layer_caps):
@@ -524,33 +541,29 @@ def _search_exact_numpy(
 
 @njit(nogil=True, fastmath=False, cache=True)
 def _search_exact_numba_kernel(
-    target_lab: np.ndarray,
-    candidate_lab: np.ndarray,
+    target_ucs: np.ndarray,
+    candidate_ucs: np.ndarray,
     minimum_actual_layer_counts: np.ndarray,
     max_layer_reachable: np.ndarray,
     min_layer_count: int,
     max_layer_count: int,
 ) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
-    target_count = target_lab.shape[0]
-    candidate_count = candidate_lab.shape[0]
+    target_count = target_ucs.shape[0]
+    candidate_count = candidate_ucs.shape[0]
     cap_count = max_layer_count - min_layer_count + 1
     best_indices = np.full((target_count, cap_count), -1, dtype=np.int64)
     best_values = np.full((target_count, cap_count), np.inf, dtype=np.float64)
     fixed_max_values = np.full(target_count, np.inf, dtype=np.float64)
 
     for target_index in range(target_count):
-        target_lightness = target_lab[target_index, 0]
-        target_a = target_lab[target_index, 1]
-        target_b = target_lab[target_index, 2]
+        target_j = target_ucs[target_index, 0]
+        target_a = target_ucs[target_index, 1]
+        target_b = target_ucs[target_index, 2]
         for candidate_index in range(candidate_count):
-            candidate_value = _delta_e00_numba_components(
-                target_lightness,
-                target_a,
-                target_b,
-                candidate_lab[candidate_index, 0],
-                candidate_lab[candidate_index, 1],
-                candidate_lab[candidate_index, 2],
-            )
+            dj = target_j - candidate_ucs[candidate_index, 0]
+            da = target_a - candidate_ucs[candidate_index, 1]
+            db = target_b - candidate_ucs[candidate_index, 2]
+            candidate_value = math.sqrt(dj * dj + da * da + db * db)
             first_cap = minimum_actual_layer_counts[candidate_index]
             if first_cap < min_layer_count:
                 first_cap = min_layer_count
@@ -880,28 +893,13 @@ def search_dynamic_catalog_exact(
         maximum=255,
     )
     if targets.shape[0] == 0:
-        target_lab = np.empty((0, 3), dtype=np.float64)
-    elif is_relative_xyz_model(catalog.optical_model_id):
-        # The catalog already carries KM's D65/10° Lab values.  Convert the
-        # requested display sRGB through the same versioned white-point bridge.
-        from core.km_xyz import (
-            km_relative_xyz_to_lab,
-            linear_srgb_to_km_relative_xyz,
-        )
-        from core.material_color_solver import srgb_to_linear
-
-        target_lab = np.asarray(
-            km_relative_xyz_to_lab(
-                linear_srgb_to_km_relative_xyz(srgb_to_linear(targets))
-            ),
-            dtype=np.float64,
-        )
+        target_ucs = np.empty((0, 3), dtype=np.float64)
     else:
-        target_lab = np.asarray(rgb_to_lab(targets), dtype=np.float64)
+        target_ucs = srgb_to_cam16_ucs(targets, dtype=np.float64)
 
     kernel_arguments = (
-        target_lab,
-        catalog.score_lab,
+        target_ucs,
+        catalog.score_ucs,
         catalog.minimum_actual_layer_counts,
         catalog.max_layer_reachable,
         normalized_min,

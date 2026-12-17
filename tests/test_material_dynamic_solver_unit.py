@@ -15,6 +15,7 @@ import numpy as np
 import pytest
 
 import core.material_dynamic_solver as dynamic_solver
+from core.color_science import cam16_ucs_distance, srgb_to_cam16_ucs
 from core.material_cache import MaterialSolverCache
 from core.material_candidate_cache import MaterialCandidateRuntime
 from core.material_dynamic_solver import (
@@ -277,10 +278,10 @@ def _brute_force_frontiers(
     min_layers: int,
     max_layers: int,
 ) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
-    target_lab = rgb_to_lab(targets).astype(np.float64)
-    distances = _delta_e00_numpy(
-        target_lab[:, None, :],
-        catalog.score_lab[None, :, :],
+    target_ucs = srgb_to_cam16_ucs(targets).astype(np.float64)
+    distances = cam16_ucs_distance(
+        target_ucs[:, None, :],
+        catalog.score_ucs[None, :, :],
     )
     cap_count = max_layers - min_layers + 1
     indices = np.full((targets.shape[0], cap_count), -1, dtype=np.int64)
@@ -392,7 +393,7 @@ def test_numpy_chunks_keep_global_indices_ties_and_fixed_max_reduction() -> None
     # Candidates 1 and 2 straddle a chunk boundary and are exact ties.
     np.testing.assert_array_equal(indices[0], [1, 1])
     assert values[0, 0] == pytest.approx(
-        _delta_e00_scalar(target_lab[0], candidate_lab[1])
+        float(np.linalg.norm(target_lab[0] - candidate_lab[1]))
     )
     # Candidate 3 is local offset 1 in the second chunk but global index 3.
     assert indices[1, 1] == 3
@@ -401,8 +402,8 @@ def test_numpy_chunks_keep_global_indices_ties_and_fixed_max_reduction() -> None
     np.testing.assert_allclose(
         fixed,
         [
-            _delta_e00_scalar(target_lab[0], candidate_lab[2]),
-            _delta_e00_scalar(target_lab[1], candidate_lab[3]),
+            float(np.linalg.norm(target_lab[0] - candidate_lab[2])),
+            float(np.linalg.norm(target_lab[1] - candidate_lab[3])),
         ],
         rtol=0.0,
         atol=1e-12,
@@ -414,7 +415,7 @@ def test_exact_search_uses_stable_candidate_index_ties(prefer_numba: bool) -> No
     target = np.asarray([[10, 10, 10]], dtype=np.uint8)
     tied_lab = np.broadcast_to(rgb_to_lab(target), (2, 3))
     catalog = DynamicCandidateCatalog(
-        score_srgb=np.asarray([[10, 10, 10], [11, 11, 11]], dtype=np.uint8),
+        score_srgb=np.asarray([[10, 10, 10], [10, 10, 10]], dtype=np.uint8),
         score_lab=tied_lab,
         print_recipes=np.zeros((2, 6), dtype=np.int32),
         minimum_actual_layer_counts=np.asarray([6, 5]),
@@ -444,13 +445,19 @@ def test_opposite_hues_agree_in_compiled_and_numpy_search() -> None:
     catalog = build_dynamic_candidate_catalog(
         candidates, np.zeros((2, 5), dtype=np.int32), [5, 5], 5
     )
+    expected_dists = cam16_ucs_distance(
+        srgb_to_cam16_ucs(target), srgb_to_cam16_ucs(candidates)
+    )
+    expected_winner = int(np.argmin(expected_dists))
     reference = search_dynamic_catalog_exact(target, catalog, 5, 5, prefer_numba=False)
     compiled = search_dynamic_catalog_exact(target, catalog, 5, 5, prefer_numba=True)
     assert (reference.engine, compiled.engine) == ("numpy", "numba")
     for result in (reference, compiled):
-        np.testing.assert_array_equal(result.cumulative_best_candidate_indices, [[0]])
+        np.testing.assert_array_equal(
+            result.cumulative_best_candidate_indices, [[expected_winner]]
+        )
         assert result.cumulative_best_delta_e00[0, 0] == pytest.approx(
-            64.07202633, abs=1e-7
+            float(expected_dists[expected_winner]), abs=1e-12
         )
     np.testing.assert_allclose(
         compiled.cumulative_best_delta_e00,
@@ -460,7 +467,7 @@ def test_opposite_hues_agree_in_compiled_and_numpy_search() -> None:
     )
 
 
-def test_exact_search_uses_ciede2000_not_cie76_ordering() -> None:
+def test_exact_search_uses_cam16_ucs_not_cie76_ordering() -> None:
     target = np.asarray([[223, 149, 167]], dtype=np.uint8)
     candidates = np.asarray([[184, 137, 148], [187, 141, 147]], dtype=np.uint8)
     catalog = build_dynamic_candidate_catalog(
@@ -471,42 +478,32 @@ def test_exact_search_uses_ciede2000_not_cie76_ordering() -> None:
     )
     target_lab = rgb_to_lab(target)[0]
     cie76 = np.linalg.norm(catalog.score_lab - target_lab, axis=1)
-    ciede2000 = _delta_e00_numpy(
-        np.broadcast_to(target_lab, catalog.score_lab.shape),
-        catalog.score_lab,
-    )
+    ucs_dist = cam16_ucs_distance(srgb_to_cam16_ucs(target), catalog.score_ucs)
     assert int(np.argmin(cie76)) == 0
-    assert int(np.argmin(ciede2000)) == 1
+    assert int(np.argmin(ucs_dist)) == 1
 
     result = search_dynamic_catalog_exact(target, catalog, 5, 5, prefer_numba=False)
 
     assert result.cumulative_best_candidate_indices[0, 0] == 1
-    assert result.cumulative_best_delta_e00[0, 0] == pytest.approx(ciede2000[1])
+    assert result.cumulative_best_delta_e00[0, 0] == pytest.approx(ucs_dist[1])
 
 
-def test_exact_search_does_not_drop_ciede2000_winner_after_cie76_top_4096() -> None:
-    """Keep a ΔE00 optimum even when CIE76 would exclude it from Top-4096.
+def test_exact_search_does_not_drop_cam16_ucs_winner_after_cie76_top_4096() -> None:
+    """Keep a CAM16-UCS optimum even when CIE76 would exclude it from Top-4096.
 
-    防止先用 CIE76 取 Top-4096 时丢失真正的 ΔE00 最优候选。
+    防止先用 CIE76 取 Top-4096 时丢失真正的 CAM16-UCS 最优候选。
     """
     target = np.asarray([[223, 149, 167]], dtype=np.uint8)
     cie76_decoy = np.asarray([[184, 137, 148]], dtype=np.uint8)
-    ciede2000_winner = np.asarray([[187, 141, 147]], dtype=np.uint8)
+    ucs_winner = np.asarray([[187, 141, 147]], dtype=np.uint8)
     target_lab = rgb_to_lab(target)[0]
     decoy_lab = rgb_to_lab(cie76_decoy)[0]
-    winner_lab = rgb_to_lab(ciede2000_winner)[0]
+    winner_lab = rgb_to_lab(ucs_winner)[0]
 
-    # The catalog is the exact-search seam: use 4,096 distinct source rows
-    # that share the CIE76-favoured score, then place the ΔE00 winner just
-    # beyond their legacy prefilter boundary.
+    # Place 4,096 CIE76-favoured decoys first, then the CAM16-UCS winner at 4,096.
     source_rows = np.arange(4_097, dtype=np.int64)
-    score_srgb = np.column_stack(
-        (
-            (source_rows >> 8) & 0xFF,
-            source_rows & 0xFF,
-            np.full(source_rows.size, 1, dtype=np.int64),
-        )
-    ).astype(np.uint8)
+    score_srgb = np.repeat(cie76_decoy, 4_097, axis=0)
+    score_srgb[-1] = ucs_winner[0]
     score_lab = np.repeat(decoy_lab.reshape(1, 3), 4_097, axis=0)
     score_lab[-1] = winner_lab
     catalog = DynamicCandidateCatalog(
@@ -519,18 +516,15 @@ def test_exact_search_does_not_drop_ciede2000_winner_after_cie76_top_4096() -> N
     )
 
     cie76 = np.linalg.norm(catalog.score_lab - target_lab, axis=1)
-    ciede2000 = _delta_e00_numpy(
-        np.broadcast_to(target_lab, catalog.score_lab.shape),
-        catalog.score_lab,
-    )
+    ucs_dist = cam16_ucs_distance(srgb_to_cam16_ucs(target), catalog.score_ucs)
     legacy_top_4096 = np.argsort(cie76, kind="stable")[:4_096]
     assert 4_096 not in legacy_top_4096
-    assert int(np.argmin(ciede2000)) == 4_096
+    assert int(np.argmin(ucs_dist)) == 4_096
 
     result = search_dynamic_catalog_exact(target, catalog, 5, 5, prefer_numba=False)
 
     assert result.cumulative_best_candidate_indices[0, 0] == 4_096
-    assert result.fixed_max_delta_e00[0] == pytest.approx(ciede2000[4_096])
+    assert result.fixed_max_delta_e00[0] == pytest.approx(ucs_dist[4_096])
 
 
 def test_search_has_exact_frontier_interface_without_tolerance() -> None:

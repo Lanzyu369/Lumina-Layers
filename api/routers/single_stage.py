@@ -3539,17 +3539,24 @@ async def material_solver_cache_suggest_colors(
 
     cache = None
     if validated_kind == "stage_a":
-        cache = load_material_solver_cache(
-            materials, layer_count, layer_height_mm, substrate,
-            grid_resolution=grid_resolution,
+        cache = await anyio.to_thread.run_sync(
+            lambda: load_material_solver_cache(
+                materials,
+                layer_count,
+                layer_height_mm,
+                substrate,
+                grid_resolution=grid_resolution,
+            )
         )
     if cache is not None:
         try:
-            suggestions = cache.lookup_top_k(
-                target_rgb_arr,
-                materials,
-                top_k=top_k,
-                min_spacing=min_spacing,
+            suggestions = await anyio.to_thread.run_sync(
+                lambda: cache.lookup_top_k(
+                    target_rgb_arr,
+                    materials,
+                    top_k=top_k,
+                    min_spacing=min_spacing,
+                )
             )
         except ValueError as exc:
             raise HTTPException(status_code=422, detail=str(exc))
@@ -3560,27 +3567,33 @@ async def material_solver_cache_suggest_colors(
         )
     else:
         if validated_kind == "lumina_box":
-            runtime = load_persisted_candidate_runtime_with_fallback(
-                materials,
-                layer_count,
-                layer_height_mm,
-                substrate,
+            runtime = await anyio.to_thread.run_sync(
+                lambda: load_persisted_candidate_runtime_with_fallback(
+                    materials,
+                    layer_count,
+                    layer_height_mm,
+                    substrate,
+                )
             )
         else:
-            runtime = load_material_candidate_runtime(
-                materials,
-                layer_count,
-                layer_height_mm,
-                substrate,
-                candidate_budget=DEFAULT_PERSISTED_CANDIDATE_BUDGET,
+            runtime = await anyio.to_thread.run_sync(
+                lambda: load_material_candidate_runtime(
+                    materials,
+                    layer_count,
+                    layer_height_mm,
+                    substrate,
+                    candidate_budget=DEFAULT_PERSISTED_CANDIDATE_BUDGET,
+                )
             )
         if runtime is not None:
             try:
-                suggestions = runtime.lookup_top_k(
-                    target_rgb_arr,
-                    materials,
-                    top_k=top_k,
-                    min_spacing=min_spacing,
+                suggestions = await anyio.to_thread.run_sync(
+                    lambda: runtime.lookup_top_k(
+                        target_rgb_arr,
+                        materials,
+                        top_k=top_k,
+                        min_spacing=min_spacing,
+                    )
                 )
             except ValueError as exc:
                 raise HTTPException(status_code=422, detail=str(exc))
