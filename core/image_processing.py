@@ -230,12 +230,16 @@ class LuminaImageProcessor:
         如果 hue_weight > 0，则初始化色相感知的颜色匹配器。
         """
         if self.hue_weight > 0 and self.predictive_runtime is None:
-            if self.lut_rgb.size == 0 or self.lut_lab.size == 0:
+            if self.lut_rgb.size == 0 or self.lut_ucs.size == 0:
                 return
             from core.color_matching_hue_aware import HueAwareColorMatcher
 
             self.hue_matcher = HueAwareColorMatcher(
-                self.lut_rgb, self.lut_lab, hue_weight=self.hue_weight, chroma_gate=self.chroma_gate
+                self.lut_rgb,
+                self.lut_ucs,
+                hue_weight=self.hue_weight,
+                chroma_gate=self.chroma_gate,
+                ucs_tree=self.ucs_tree,
             )
 
     def _load_svg(self, svg_path, target_width_mm, pixels_per_mm: float = 20.0):

@@ -246,6 +246,16 @@ def _run_material_archive_branch(ctx: dict) -> dict:
     layer_height_mm = float(ctx.get("layer_height_mm") or 0.08)
     substrate = str(ctx.get("material_substrate") or "white")
     requested_grid = int(ctx.get("grid_resolution") or DEFAULT_GRID_RESOLUTION)
+    try:
+        hue_weight = float(ctx.get("hue_weight") or 0.0)
+    except (TypeError, ValueError):
+        hue_weight = 0.0
+    try:
+        chroma_gate = float(
+            ctx.get("chroma_gate") if ctx.get("chroma_gate") is not None else 15.0
+        )
+    except (TypeError, ValueError):
+        chroma_gate = 15.0
 
     reused_analysis = None
     if dynamic_layer_count_enabled and bool(ctx.get("reuse_preview_analysis")):
@@ -641,8 +651,28 @@ def _run_material_archive_branch(ctx: dict) -> dict:
         cache_layer_count = int(getattr(cache, "layer_count", layer_count))
         cache_grid_resolution = int(getattr(cache, "grid_resolution", requested_grid))
         cache_valid_cell_count = int(getattr(cache, "valid_cell_count", 0))
+        lookup_kwargs: dict[str, object] = {
+            "hue_weight": hue_weight,
+            "chroma_gate": chroma_gate,
+        }
+        try:
+            import inspect
+
+            lookup_signature = inspect.signature(cache.lookup)
+            accepts_kwargs = any(
+                param.kind == inspect.Parameter.VAR_KEYWORD
+                for param in lookup_signature.parameters.values()
+            )
+            if not accepts_kwargs:
+                lookup_kwargs = {
+                    key: value
+                    for key, value in lookup_kwargs.items()
+                    if key in lookup_signature.parameters
+                }
+        except (TypeError, ValueError):
+            pass
         matched_rgb_unique, recipes_unique, delta_e = cache.lookup(
-            unique_colors, materials
+            unique_colors, materials, **lookup_kwargs
         )
         solver_path = "cache"
         solver_meta = {
@@ -718,7 +748,7 @@ def _run_material_archive_branch(ctx: dict) -> dict:
     # 仅当 runtime 已完整覆盖 M**N 且组合数很小时才做跨 N 保底；近似候选
     # runtime 和分桶缓存仍跳过，避免回到大调色板 OOM 路径。
     _run_cross_n = False
-    if not dynamic_layer_count_enabled:
+    if not dynamic_layer_count_enabled and hue_weight <= 0.0:
         _run_cross_n = should_run_cross_n_fallback(
             solver_path=solver_path,
             runtime=cache,

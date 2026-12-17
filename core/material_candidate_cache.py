@@ -18,12 +18,25 @@ from typing import Any
 import numpy as np
 from scipy.spatial import cKDTree
 
+from core.color_matching_hue_aware import (
+    CompactHuePool,
+    DEFAULT_CHROMA_GATE,
+    DarkAchromaticSubset,
+    build_compact_hue_pool,
+    build_dark_achromatic_subset,
+    match_ucs_hue_aware,
+)
+from core.color_science import (
+    decode_opencv_lab_to_std_lab,
+    lab_to_cam16_ucs,
+    relative_xyz_to_cam16_ucs,
+    srgb_to_cam16_ucs,
+)
 from core.colorchecker.color_metrics import delta_e_2000
 from core.km_xyz import KM_XYZ_MODEL_ID
 from core.lumina_box_spectral import LUMINA_BOX_SPECTRAL_MODEL_ID
 from core.backed_gradient_smooth import SPECTRAL_SMOOTH_MODEL_ID
 from core.material_cache import (
-    _hue_aware_rerank,
     _neighbor_coherence_refine,
     canonical_palette_order,
     describe_palette,
@@ -987,6 +1000,10 @@ class MaterialCandidateRuntime:
 
     def __post_init__(self) -> None:
         self._tree: cKDTree | None = None
+        self._ucs: np.ndarray | None = None
+        self._ucs_tree: cKDTree | None = None
+        self._dark_subset: DarkAchromaticSubset | None = None
+        self._hue_pool: CompactHuePool | None = None
 
     @property
     def mode(self) -> str:
@@ -1059,12 +1076,50 @@ class MaterialCandidateRuntime:
             self._tree = cKDTree(self.achieved_lab.astype(np.float64, copy=False))
         return self._tree
 
+    def _ensure_ucs(self) -> np.ndarray:
+        if self._ucs is None:
+            out_dtype = np.float32 if self.valid_cell_count > 8192 else np.float64
+            if self.achieved_xyz is not None:
+                ucs = relative_xyz_to_cam16_ucs(self.achieved_xyz, dtype=out_dtype)
+            elif self.achieved_srgb.size > 0:
+                ucs = srgb_to_cam16_ucs(self.achieved_srgb, dtype=out_dtype)
+            elif self.achieved_lab.size > 0:
+                ucs = lab_to_cam16_ucs(
+                    decode_opencv_lab_to_std_lab(self.achieved_lab),
+                    dtype=out_dtype,
+                )
+            else:
+                ucs = np.zeros((0, 3), dtype=out_dtype)
+            ucs.setflags(write=False)
+            self._ucs = ucs
+        return self._ucs
+
+    def _ensure_ucs_tree(self) -> cKDTree:
+        if self._ucs_tree is None:
+            self._ucs_tree = cKDTree(self._ensure_ucs())
+        return self._ucs_tree
+
+    def _ensure_dark_subset(self) -> DarkAchromaticSubset:
+        if self._dark_subset is None:
+            self._dark_subset = build_dark_achromatic_subset(self._ensure_ucs())
+        return self._dark_subset
+
+    def _ensure_hue_pool(self) -> CompactHuePool:
+        if self._hue_pool is None:
+            ucs = self._ensure_ucs()
+            self._hue_pool = build_compact_hue_pool(
+                ucs,
+                candidate_tree=self._ucs_tree if len(ucs) <= 65_536 else None,
+            )
+        return self._hue_pool
+
     def lookup(
         self,
         target_srgb: np.ndarray,
         user_materials: list[MaterialParams],
         *,
         hue_weight: float = 0.0,
+        chroma_gate: float = DEFAULT_CHROMA_GATE,
         neighbor_coherence: float = 0.5,
         parallelism: int = 1,
     ) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
@@ -1100,6 +1155,34 @@ class MaterialCandidateRuntime:
         contract = validate_material_optical_contract(user_materials)
         if contract.model_id != self.optical_model_id:
             raise ValueError("MaterialCandidateRuntime optical model mismatch")
+
+        if float(hue_weight) > 0.0:
+            target_ucs = srgb_to_cam16_ucs(targets)
+            ucs = self._ensure_ucs()
+            best_indices, best_delta = match_ucs_hue_aware(
+                target_ucs,
+                ucs,
+                candidate_tree=self._ucs_tree,
+                hue_weight=float(hue_weight),
+                chroma_gate=float(chroma_gate),
+                dark_subset=self._ensure_dark_subset(),
+                hue_pool=self._ensure_hue_pool(),
+                return_distances=True,
+            )
+            canonical_to_user = np.asarray(
+                canonical_palette_order(user_materials),
+                dtype=np.int32,
+            )
+            recipes_canonical = self.candidate_recipes[best_indices].astype(
+                np.int32,
+                copy=True,
+            )
+            return (
+                self.achieved_srgb[best_indices].astype(np.uint8, copy=True),
+                canonical_to_user[recipes_canonical].astype(np.int32, copy=False),
+                np.asarray(best_delta, dtype=np.float64),
+            )
+
         if is_relative_xyz_model(contract.model_id):
             target_lab = target_srgb_to_material_lab(
                 targets,
@@ -1152,15 +1235,7 @@ class MaterialCandidateRuntime:
 
         candidate_lab = self.achieved_lab[indices].astype(np.float64, copy=False)
         delta = np.linalg.norm(candidate_lab - target_lab[:, None, :], axis=2)
-        if hue_weight > 0.0:
-            best_offsets = _hue_aware_rerank(
-                target_lab,
-                candidate_lab,
-                delta,
-                hue_weight,
-            )
-        else:
-            best_offsets = np.argmin(delta, axis=1)
+        best_offsets = np.argmin(delta, axis=1)
         best_indices = indices[np.arange(targets.shape[0]), best_offsets]
 
         matched_rgb = self.achieved_srgb[best_indices].astype(np.uint8, copy=True)

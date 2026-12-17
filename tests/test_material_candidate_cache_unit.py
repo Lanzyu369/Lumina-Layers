@@ -402,26 +402,35 @@ def test_candidate_runtime_lookup_honors_hue_reranking(monkeypatch) -> None:
         substrate="white",
         config=MaterialCandidateCacheConfig(candidate_budget=64, seed=77),
     )
-    calls = {"count": 0}
+    calls: list[dict[str, float]] = []
 
-    def _rerank_stub(target_lab, candidate_lab, candidate_delta_e, hue_weight):
-        calls["count"] += 1
-        return np.zeros(target_lab.shape[0], dtype=np.int64)
+    def _hue_stub(target_ucs, candidate_ucs, **kwargs):
+        calls.append(
+            {
+                "hue_weight": float(kwargs["hue_weight"]),
+                "chroma_gate": float(kwargs["chroma_gate"]),
+            }
+        )
+        return (
+            np.zeros(target_ucs.shape[0], dtype=np.intp),
+            np.zeros(target_ucs.shape[0], dtype=np.float64),
+        )
 
     monkeypatch.setattr(
         candidate_cache,
-        "_hue_aware_rerank",
-        _rerank_stub,
-        raising=False,
+        "match_ucs_hue_aware",
+        _hue_stub,
+        raising=True,
     )
 
     runtime.lookup(
         np.asarray([[180, 80, 60], [40, 70, 180]], dtype=np.uint8),
         SMALL_PALETTE,
         hue_weight=0.75,
+        chroma_gate=12.0,
     )
 
-    assert calls["count"] == 1
+    assert calls == [{"hue_weight": 0.75, "chroma_gate": 12.0}]
 
 
 def test_candidate_runtime_lookup_honors_neighbor_coherence(monkeypatch) -> None:

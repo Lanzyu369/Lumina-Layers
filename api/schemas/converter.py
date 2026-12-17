@@ -367,7 +367,7 @@ class ConvertPreviewRequest(LutSourceSelection, SvgHoleCompensationOptions):
         description=SVG_PIXELS_PER_MM_DESCRIPTION,
     )
     hue_weight: float = Field(0.0, ge=0.0, le=1.0, description="色相保护权重 (0=纯色差, 0.5=推荐, 1.0=最强)")
-    chroma_gate: float = Field(15.0, ge=0.0, le=50.0, description="暗色彩度门槛 (0=禁用, 15=默认)")
+    chroma_gate: float = Field(15.0, ge=0.0, le=50.0, description="暗色彩度门槛 (0=不限彩度，所有暗色均走无彩暗部保护; 15=默认)")
     material_backing_material_index: int | None = Field(
         None,
         ge=0,
@@ -585,7 +585,7 @@ class ConvertGenerateRequest(LutSourceSelection, SvgHoleCompensationOptions):
         description=SVG_PIXELS_PER_MM_DESCRIPTION,
     )
     hue_weight: float = Field(0.0, ge=0.0, le=1.0, description="色相保护权重 (0=纯色差, 0.5=推荐, 1.0=最强)")
-    chroma_gate: float = Field(15.0, ge=0.0, le=50.0, description="暗色彩度门槛 (0=禁用, 15=默认)")
+    chroma_gate: float = Field(15.0, ge=0.0, le=50.0, description="暗色彩度门槛 (0=不限彩度，所有暗色均走无彩暗部保护; 15=默认)")
     material_backing_material_index: int | None = Field(
         None,
         ge=0,

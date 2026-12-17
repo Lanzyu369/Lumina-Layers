@@ -1286,12 +1286,29 @@ def _sync_material_archive_matrix_for_diff(
             "material_count": len(materials),
         },
     )
+    def _lookup_without_hue(cache_obj, targets, mats):
+        import inspect
+
+        kwargs: dict[str, object] = {"hue_weight": 0.0}
+        try:
+            sig = inspect.signature(cache_obj.lookup)
+            if not any(
+                p.kind == inspect.Parameter.VAR_KEYWORD
+                for p in sig.parameters.values()
+            ):
+                kwargs = {k: v for k, v in kwargs.items() if k in sig.parameters}
+        except (TypeError, ValueError):
+            pass
+        return cache_obj.lookup(targets, mats, **kwargs)
+
     try:
         if material_color_catalog is not None:
             solver_cache = material_color_catalog
             _actual_grid = None
             _solve_path = "candidate_runtime"
-            resolved_rgb, recipes, _delta_e = solver_cache.lookup(target_rgbs, materials)
+            resolved_rgb, recipes, _delta_e = _lookup_without_hue(
+                solver_cache, target_rgbs, materials
+            )
         else:
             solver_cache, _actual_grid = load_material_solver_cache_with_fallback(
                 materials=materials,
@@ -1302,7 +1319,8 @@ def _sync_material_archive_matrix_for_diff(
             )
             _solve_path = "cache" if solver_cache is not None else "mitm"
             if solver_cache is not None:
-                resolved_rgb, recipes, _delta_e = solver_cache.lookup(
+                resolved_rgb, recipes, _delta_e = _lookup_without_hue(
+                    solver_cache,
                     target_rgbs,
                     materials,
                 )
