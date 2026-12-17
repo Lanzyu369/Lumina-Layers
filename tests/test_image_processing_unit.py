@@ -11,6 +11,8 @@ from core import image_processing
 def _minimal_lut_payload() -> dict:
     return {
         "lut_rgb": np.array([[255, 255, 255]], dtype=np.uint8),
+        "lut_ucs": np.array([[100.0, 0.0, 0.0]], dtype=np.float64),
+        "ucs_tree": None,
         "lut_lab": np.array([[255.0, 128.0, 128.0]], dtype=np.float64),
         "ref_stacks": np.zeros((1, 5), dtype=np.int32),
         "kdtree": None,

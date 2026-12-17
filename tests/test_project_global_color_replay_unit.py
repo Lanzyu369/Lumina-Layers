@@ -37,12 +37,9 @@ class _RasterTree:
 
 class _RasterProcessor:
     def __init__(self) -> None:
-        self.kdtree = _RasterTree()
+        self.ucs_tree = _RasterTree()
         self.ref_stacks = np.array([[7]], dtype=np.int32)
         self.lut_rgb = np.array([[0x44, 0xCC, 0x55]], dtype=np.uint8)
-
-    def _rgb_to_lab(self, colours: np.ndarray) -> np.ndarray:
-        return np.zeros((colours.shape[0], 3), dtype=np.float64)
 
 
 class _PreviewRasterProcessor(_RasterProcessor):

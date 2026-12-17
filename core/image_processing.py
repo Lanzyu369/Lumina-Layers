@@ -173,6 +173,8 @@ class LuminaImageProcessor:
 
     def _apply_lut_data(self, lut_data):
         self.lut_rgb = lut_data["lut_rgb"]
+        self.lut_ucs = lut_data["lut_ucs"]
+        self.ucs_tree = lut_data["ucs_tree"]
         self.lut_lab = lut_data["lut_lab"]
         self.ref_stacks = lut_data["ref_stacks"]
         self.kdtree = lut_data["kdtree"]
@@ -227,7 +229,7 @@ class LuminaImageProcessor:
         """Initialize hue-aware color matcher if hue_weight > 0.
         如果 hue_weight > 0，则初始化色相感知的颜色匹配器。
         """
-        if self.hue_weight > 0:
+        if self.hue_weight > 0 and self.predictive_runtime is None:
             if self.lut_rgb.size == 0 or self.lut_lab.size == 0:
                 return
             from core.color_matching_hue_aware import HueAwareColorMatcher
@@ -645,8 +647,8 @@ class LuminaImageProcessor:
         match_result = match_colors_to_lut(
             unique_colors,
             self.lut_rgb,
-            self.lut_lab,
-            self.kdtree,
+            self.lut_ucs,
+            self.ucs_tree,
             self.hue_matcher,
             predictive_runtime=self.predictive_runtime,
             source_kind=self.source_kind,
@@ -729,8 +731,8 @@ class LuminaImageProcessor:
         unique_match = match_colors_to_lut(
             unique_colors,
             self.lut_rgb,
-            self.lut_lab,
-            self.kdtree,
+            self.lut_ucs,
+            self.ucs_tree,
             self.hue_matcher,
             predictive_runtime=self.predictive_runtime,
             source_kind=self.source_kind,

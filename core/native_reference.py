@@ -206,7 +206,7 @@ def derive_color_mode_from_palette_entries(entries: Iterable[Any], fallback: str
     return derive_color_mode_from_palette_size(entry_count, fallback)
 
 
-def opencv_lab_to_rgb_uint8(lab_array: np.ndarray) -> np.ndarray:
+def opencv_lab_to_rgb_uint8(lab_array: np.ndarray, *, encoding: str | None = None) -> np.ndarray:
     """Convert OpenCV Lab values to RGB uint8 for either float or uint8 encodings.
     将 OpenCV Lab 数值转换为 RGB uint8，兼容 float 空间与旧版 uint8 编码。
     """
@@ -214,7 +214,7 @@ def opencv_lab_to_rgb_uint8(lab_array: np.ndarray) -> np.ndarray:
         return np.zeros((0, 3), dtype=np.uint8)
 
     lab = np.asarray(lab_array, dtype=np.float32).reshape(-1, 3)
-    encoding = detect_opencv_lab_encoding(lab)
+    encoding = encoding or detect_opencv_lab_encoding(lab_array)
     if encoding == "float":
         lab_for_cv = lab.reshape(1, -1, 3).astype(np.float32, copy=False)
     else:
@@ -241,7 +241,7 @@ def detect_opencv_lab_encoding(lab_array: np.ndarray) -> str:
     """Infer whether an OpenCV Lab payload uses float-space or uint8-style encoding.
     推断 OpenCV Lab 载荷使用 float 空间还是旧版 uint8 风格编码。
     """
-    if lab_array.size == 0:
+    if lab_array.size == 0 or lab_array.dtype == np.uint8:
         return "uint8"
 
     lab = np.asarray(lab_array, dtype=np.float32).reshape(-1, 3)

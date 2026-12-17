@@ -18,6 +18,7 @@ from copy import deepcopy
 import pickle
 import cv2
 import numpy as np
+from core.color_science import srgb_to_cam16_ucs
 
 from core.edit_projection import EditProjectionGrid
 from core.errors import CachedPreviewAnalysisError
@@ -1270,8 +1271,8 @@ def run(ctx: dict) -> dict:
                         unique_colors = np.unique(diff_pixels, axis=0)
                         for color in unique_colors:
                             color_mask = np.all(override_rgb == color, axis=-1) & diff_mask
-                            repl_lab = processor._rgb_to_lab(color.reshape(1, 3))
-                            _, lut_idx = processor.kdtree.query(repl_lab)
+                            repl_ucs = srgb_to_cam16_ucs(color.reshape(1, 3))
+                            _, lut_idx = processor.ucs_tree.query(repl_ucs)
                             new_stacks = processor.ref_stacks[lut_idx[0]]
                             material_matrix[color_mask] = new_stacks
                         _log.debug(
@@ -1488,8 +1489,8 @@ def run(ctx: dict) -> dict:
             )
             if not np.any(orig_mask):
                 continue
-            repl_lab = processor._rgb_to_lab(np.array([repl_rgb_tuple], dtype=np.uint8))
-            _, lut_idx = processor.kdtree.query(repl_lab)
+            repl_ucs = srgb_to_cam16_ucs(np.array([repl_rgb_tuple], dtype=np.uint8))
+            _, lut_idx = processor.ucs_tree.query(repl_ucs)
             lut_idx = lut_idx[0]
             new_stacks = processor.ref_stacks[lut_idx]
             material_matrix[orig_mask] = new_stacks
@@ -1746,8 +1747,8 @@ def run(ctx: dict) -> dict:
     elif replacement_regions:
 
         def _resolve_lut_index_for_rgb(replacement_rgb):
-            repl_lab = processor._rgb_to_lab(np.array([replacement_rgb], dtype=np.uint8))
-            _, lut_idx = processor.kdtree.query(repl_lab)
+            repl_ucs = srgb_to_cam16_ucs(np.array([replacement_rgb], dtype=np.uint8))
+            _, lut_idx = processor.ucs_tree.query(repl_ucs)
             return lut_idx[0]
 
         matched_rgb, material_matrix = _apply_regions_to_raster_outputs(

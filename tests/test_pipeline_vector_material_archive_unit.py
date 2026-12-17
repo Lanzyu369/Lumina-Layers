@@ -418,9 +418,9 @@ class TestAnalyzeSvgConsumesMatcherColorConf:
 
             @staticmethod
             def _rgb_to_lab(arr):
-                from core.vector_matchers import _rgb_to_lab_static
+                from core.color_science import srgb_to_cam16_ucs
 
-                return _rgb_to_lab_static(arr)
+                return srgb_to_cam16_ucs(arr)
 
             def solve_for_fills(self, rgbs):
                 # No-op: the test does not exercise the match step.
@@ -428,7 +428,7 @@ class TestAnalyzeSvgConsumesMatcherColorConf:
 
         _FakeMatcher.lut_rgb = np.zeros((0, 3), dtype=np.uint8)
         _FakeMatcher.ref_stacks = np.zeros((0, 7), dtype=np.int32)
-        _FakeMatcher.kdtree = None
+        _FakeMatcher.ucs_tree = None
 
         vp = VectorProcessor.from_img_processor(_FakeMatcher(), "Material Archive")
 
@@ -509,9 +509,9 @@ class TestAnalyzeSvgConsumesMatcherColorConf:
 
             @staticmethod
             def _rgb_to_lab(arr):
-                from core.vector_matchers import _rgb_to_lab_static
+                from core.color_science import srgb_to_cam16_ucs
 
-                return _rgb_to_lab_static(arr)
+                return srgb_to_cam16_ucs(arr)
 
             def solve_for_clipped_shapes(self, shapes, *, scale_factor: float) -> None:
                 self.calls.append((shapes, scale_factor))
@@ -591,9 +591,9 @@ class TestAnalyzeSvgConsumesMatcherColorConf:
 
             @staticmethod
             def _rgb_to_lab(arr):
-                from core.vector_matchers import _rgb_to_lab_static
+                from core.color_science import srgb_to_cam16_ucs
 
-                return _rgb_to_lab_static(arr)
+                return srgb_to_cam16_ucs(arr)
 
             def solve_for_clipped_shapes(self, shapes, *, scale_factor: float) -> None:
                 copied = [dict(shape) for shape in shapes]
@@ -806,9 +806,9 @@ class TestAnalyzeSvgConsumesMatcherColorConf:
 
             @staticmethod
             def _rgb_to_lab(arr):
-                from core.vector_matchers import _rgb_to_lab_static
+                from core.color_science import srgb_to_cam16_ucs
 
-                return _rgb_to_lab_static(arr)
+                return srgb_to_cam16_ucs(arr)
 
         vp = VectorProcessor.from_img_processor(_FakeLutProcessor(), "4-Color (RYBW)")
 
@@ -862,9 +862,9 @@ class TestAnalyzeSvgConsumesMatcherColorConf:
 
             @staticmethod
             def _rgb_to_lab(arr):
-                from core.vector_matchers import _rgb_to_lab_static
+                from core.color_science import srgb_to_cam16_ucs
 
-                return _rgb_to_lab_static(arr)
+                return srgb_to_cam16_ucs(arr)
 
         vp = VectorProcessor.from_img_processor(_FakeLutProcessor(), "4-Color (RYBW)")
 
@@ -934,7 +934,7 @@ class TestAnalyzeSvgConsumesMatcherColorConf:
 
     def test_material_archive_gradient_svg_presolves_mid_green(self, tmp_path):
         from core.vector_engine import VectorProcessor
-        from core.vector_matchers import _rgb_to_lab_static
+        from core.color_science import srgb_to_cam16_ucs
 
         seen: list[tuple[int, int, int]] = []
 
@@ -960,7 +960,7 @@ class TestAnalyzeSvgConsumesMatcherColorConf:
 
             @staticmethod
             def _rgb_to_lab(arr):
-                return _rgb_to_lab_static(arr)
+                return srgb_to_cam16_ucs(arr)
 
             def solve_for_fills(self, rgbs):
                 seen.extend(tuple(int(c) for c in rgb) for rgb in rgbs)
@@ -1000,7 +1000,7 @@ class TestAnalyzeSvgConsumesMatcherColorConf:
 
 class TestAnalyzeSvgMaterialSmallShapeSnap:
     def _build_fake_matcher(self):
-        from core.vector_matchers import _rgb_to_lab_static
+        from core.color_science import srgb_to_cam16_ucs
 
         lut_rgb = np.array(
             [
@@ -1030,7 +1030,7 @@ class TestAnalyzeSvgMaterialSmallShapeSnap:
 
             @staticmethod
             def _rgb_to_lab(arr):
-                return _rgb_to_lab_static(arr)
+                return srgb_to_cam16_ucs(arr)
 
             def solve_for_fills(self, rgbs):
                 return None
@@ -1044,8 +1044,8 @@ class TestAnalyzeSvgMaterialSmallShapeSnap:
             ],
             dtype=np.int32,
         )
-        _FakeMatcher.kdtree = _BruteForceLabTree(
-            _rgb_to_lab_static(lut_rgb).reshape(-1, 3)
+        _FakeMatcher.ucs_tree = _BruteForceLabTree(
+            srgb_to_cam16_ucs(lut_rgb).reshape(-1, 3)
         )
         return _FakeMatcher()
 

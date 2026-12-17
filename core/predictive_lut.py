@@ -5,13 +5,16 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from functools import lru_cache
+from functools import cached_property, lru_cache
 from pathlib import Path
 import json
 from typing import Optional
 
 import cv2
 import numpy as np
+from core.color_science import (
+    exact_cam16_ucs_best_indices, lab_to_cam16_ucs, srgb_to_cam16_ucs,
+)
 import msgpack
 
 from config import LUTMetadata, get_supported_modes, is_predictive_lut
@@ -21,9 +24,15 @@ from core.native_reference import (
     detect_opencv_lab_encoding,
     ensure_reference_repo_importable,
     opencv_lab_to_rgb_uint8,
-    rgb_to_opencv_lab_float_space,
 )
 from core.recipe_order import build_mode_key, convert_recipe_between_orders
+
+
+# Measured median CAM16-UCS / Lab distance ratios over random nearby sRGB
+# pairs: package thresholds and margins are stored in the package's Lab
+# encoding (defaults 5.0 / 0.7) and are rescaled once at load time.
+_UCS_PER_OPENCV_UINT8_LAB = 0.44
+_UCS_PER_STANDARD_LAB = 0.61
 
 
 @dataclass(frozen=True)
@@ -42,6 +51,32 @@ class PredictiveModeRuntime:
     margin: float
     substrate_idx: Optional[int] = None
 
+    encoding: str = ""
+
+    def __post_init__(self) -> None:
+        if not self.encoding:
+            object.__setattr__(self, "encoding", detect_opencv_lab_encoding(self.pred_lab))
+
+    @cached_property
+    def pred_ucs(self) -> np.ndarray:
+        """Decode the package's OpenCV Lab encoding once and map it to CAM16-UCS (D65/10°)."""
+        lab = self.pred_lab.astype(np.float64, copy=False)
+        if self.encoding == "uint8":
+            # Serialized byte-space predictions may have fractional channels.
+            lab = lab * [100 / 255, 1, 1] - [0, 128, 128]
+        return lab_to_cam16_ucs(lab)
+
+    @classmethod
+    def from_package(cls, **fields: object) -> "PredictiveModeRuntime":
+        """Convert package distances once. Runtime overrides are already UCS."""
+        encoding = detect_opencv_lab_encoding(fields["pred_lab"])
+        scale = (
+            _UCS_PER_OPENCV_UINT8_LAB if encoding == "uint8" else _UCS_PER_STANDARD_LAB
+        )
+        fields["threshold"] = round(float(fields["threshold"]) * scale, 6)
+        fields["margin"] = round(float(fields["margin"]) * scale, 6)
+        return cls(encoding=encoding, **fields)
+
 
 def _rgb_to_opencv_lab(rgb_array: np.ndarray) -> np.ndarray:
     """Convert RGB uint8 colors to OpenCV Lab working space.
@@ -50,15 +85,6 @@ def _rgb_to_opencv_lab(rgb_array: np.ndarray) -> np.ndarray:
     rgb_3d = np.asarray(rgb_array, dtype=np.uint8).reshape(1, -1, 3)
     bgr = cv2.cvtColor(rgb_3d, cv2.COLOR_RGB2BGR)
     return cv2.cvtColor(bgr, cv2.COLOR_BGR2Lab).reshape(-1, 3).astype(np.float32)
-
-
-def _rgb_to_runtime_opencv_lab(rgb_array: np.ndarray, runtime_lab: np.ndarray) -> np.ndarray:
-    """Convert RGB uint8 colors into the OpenCV Lab encoding used by one runtime payload.
-    将 RGB uint8 颜色转换为指定运行时载荷所使用的 OpenCV Lab 编码。
-    """
-    if detect_opencv_lab_encoding(runtime_lab) == "float":
-        return rgb_to_opencv_lab_float_space(rgb_array)
-    return _rgb_to_opencv_lab(rgb_array)
 
 
 def _parse_mode_block(
@@ -82,7 +108,7 @@ def _parse_mode_block(
     layer_order = str(payload.get("layer_order", "Top2Bottom"))
     substrate_idx = payload.get("substrate_idx")
 
-    return PredictiveModeRuntime(
+    return PredictiveModeRuntime.from_package(
         mode_key=mode_key,
         layer_height_mm=layer_height_mm,
         color_layers=color_layers,
@@ -146,7 +172,7 @@ def _load_native_package_modes(package_path: str) -> dict[str, PredictiveModeRun
             continue
         recipes = np.frombuffer(item.get("candidate_recipes", b""), dtype=np.uint8).reshape(num_candidates, color_layers).astype(np.int32)
         pred_lab = np.frombuffer(item.get("pred_lab", b""), dtype="<f4").reshape(num_candidates, 3).astype(np.float32)
-        modes[mode_key] = PredictiveModeRuntime(
+        modes[mode_key] = PredictiveModeRuntime.from_package(
             mode_key=mode_key,
             layer_height_mm=layer_height_mm,
             color_layers=color_layers,
@@ -220,7 +246,7 @@ def _build_stage_runtime_mode(
         int(substrate_idx),
     )
     pred_lab = linear_rgb_to_opencv_lab_batch(linear_rgb).astype(np.float32)
-    return PredictiveModeRuntime(
+    return PredictiveModeRuntime.from_package(
         mode_key=build_mode_key(layer_height_mm, color_layers),
         layer_height_mm=float(layer_height_mm),
         color_layers=int(color_layers),
@@ -274,6 +300,7 @@ def select_predictive_mode(
         layer_order=layer_order,
         candidate_recipes=converted,
         pred_lab=selected.pred_lab,
+        encoding=selected.encoding,
         threshold=selected.threshold,
         margin=selected.margin,
         substrate_idx=selected.substrate_idx,
@@ -395,6 +422,7 @@ def predict_recipe_color(
             layer_order=runtime.layer_order,
             candidate_recipes=converted,
             pred_lab=runtime.pred_lab[:1] if runtime.pred_lab.shape[0] else np.zeros((1, 3), dtype=np.float32),
+            encoding=runtime.encoding,
             threshold=runtime.threshold,
             margin=runtime.margin,
             substrate_idx=runtime.substrate_idx,
@@ -451,7 +479,7 @@ def predict_recipe_color(
         raise ValueError("Recipe is not present in the runtime package; exact prediction unavailable for package-only source")
     idx = int(np.argmax(same_mask))
     pred_lab = runtime.pred_lab[idx : idx + 1]
-    pred_rgb = opencv_lab_to_rgb_uint8(pred_lab)
+    pred_rgb = opencv_lab_to_rgb_uint8(pred_lab, encoding=runtime.encoding)
     return {
         "rgb": pred_rgb[0].astype(int).tolist(),
         "lab": pred_lab[0].astype(float).tolist(),
@@ -467,38 +495,12 @@ def match_unique_colors_with_runtime(
     """Match unique colors to predictive runtime candidates.
     将唯一颜色匹配到预测式运行时候选集。
     """
-    unique_lab = _rgb_to_runtime_opencv_lab(unique_colors, runtime.pred_lab)
-    pred_lab = runtime.pred_lab.astype(np.float32, copy=False)
-    # Photo palettes can contain tens of thousands of colors. Bound both axes
-    # instead of allocating targets × all recipes × Lab (41 GiB in one report).
-    # Keep float32 arithmetic and first-candidate tie order identical to the
-    # full search; no quantization or approximate nearest-neighbor matching.
-    candidate_count = pred_lab.shape[0]
-    if candidate_count == 0:
+    if not len(runtime.pred_lab):
         raise ValueError("Predictive runtime has no candidate recipes")
-    candidate_chunk = min(candidate_count, 8192)
-    # Each pair needs three float32 differences and one squared distance.
-    target_chunk = max(1, (32 * 1024 * 1024) // (candidate_chunk * 16))
-    nearest = np.zeros(len(unique_lab), dtype=np.intp)
-    best_dist2 = np.full(len(unique_lab), np.inf, dtype=np.float32)
-    for start in range(0, len(unique_lab), target_chunk):
-        stop = min(start + target_chunk, len(unique_lab))
-        block_best = best_dist2[start:stop]
-        block_nearest = nearest[start:stop]
-        rows = np.arange(stop - start)
-        for offset in range(0, candidate_count, candidate_chunk):
-            diff = unique_lab[start:stop, None, :] - pred_lab[None, offset:offset + candidate_chunk, :]
-            np.square(diff, out=diff)
-            dist2 = np.sum(diff, axis=2)
-            local_nearest = np.argmin(dist2, axis=1)
-            local_dist2 = dist2[rows, local_nearest]
-            improved = local_dist2 < block_best
-            block_best[improved] = local_dist2[improved]
-            block_nearest[improved] = offset + local_nearest[improved]
-            del diff, dist2
-    distances = np.sqrt(best_dist2)
-    matched_lab = pred_lab[nearest]
-    matched_rgb = opencv_lab_to_rgb_uint8(matched_lab)
+    nearest, distances = exact_cam16_ucs_best_indices(
+        srgb_to_cam16_ucs(unique_colors), runtime.pred_ucs
+    )
+    matched_rgb = opencv_lab_to_rgb_uint8(runtime.pred_lab[nearest], encoding=runtime.encoding)
     recipes = runtime.candidate_recipes[nearest].astype(np.int32, copy=False)
 
     return {

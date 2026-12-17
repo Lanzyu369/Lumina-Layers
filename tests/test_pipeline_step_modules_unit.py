@@ -387,7 +387,7 @@ class TestS02ImageProcessing:
             def __init__(self, *_args, **_kwargs) -> None:
                 self.enable_cleanup = True
                 self.last_match_info = None
-                self.kdtree = _FakeTree()
+                self.ucs_tree = _FakeTree()
                 self.ref_stacks = np.array(
                     [[1, 1, 1, 1, 1], [2, 2, 2, 2, 2]],
                     dtype=np.int16,
@@ -1078,8 +1078,8 @@ class TestS03ColorReplacement:
 
         processor = MagicMock()
         processor._rgb_to_lab = MagicMock(return_value=np.array([[50.0, 0.0, 0.0]]))
-        processor.kdtree = MagicMock()
-        processor.kdtree.query = MagicMock(return_value=(np.array([0.0]), np.array([0])))
+        processor.ucs_tree = MagicMock()
+        processor.ucs_tree.query = MagicMock(return_value=(np.array([0.0]), np.array([0])))
         processor.ref_stacks = np.zeros((10, 5), dtype=int)
         processor.lut_rgb = np.zeros((10, 3), dtype=np.uint8)
 

@@ -16,6 +16,7 @@ from api.structured_logging import get_logger
 import time
 
 import numpy as np
+from core.color_science import srgb_to_cam16_ucs
 
 from config import (
     SVG_PIXELS_PER_MM_DEFAULT,
@@ -1135,10 +1136,10 @@ def run(ctx: dict) -> dict:
                 if not np.any(source_mask):
                     continue
                 target_rgb = ColorReplacementManager._hex_to_color(target_hex)
-                target_lab = processor._rgb_to_lab(
+                target_ucs = srgb_to_cam16_ucs(
                     np.array([target_rgb], dtype=np.uint8)
                 )
-                _, lut_index = processor.kdtree.query(target_lab)
+                _, lut_index = processor.ucs_tree.query(target_ucs)
                 material_matrix[source_mask] = processor.ref_stacks[lut_index[0]]
 
     # ---- 写入输出 ----
