@@ -18,6 +18,7 @@ import cv2
 from scipy.spatial import KDTree
 
 from config import PrinterConfig, ColorSystem, get_capabilities, get_source_kind, get_supported_modes, get_asset_path
+from core.color_modes import ColorMode
 from core.native_reference import SOURCE_KIND_PACKAGE, SOURCE_KIND_STAGE_MODEL
 from core.predictive_lut import list_predictive_supported_modes, resolve_predictive_runtime
 from core.recipe_order import convert_recipe_between_orders
@@ -472,42 +473,21 @@ def _load_lut_uncached(
     measured_colors = rgb.reshape(-1, 3)
     total_colors = measured_colors.shape[0]
 
-    # Determine if stacks data is usable (non-None, non-empty, has columns)
-    has_stacks = (
-        stacks is not None
-        and isinstance(stacks, np.ndarray)
-        and stacks.ndim == 2
-        and stacks.shape[0] > 0
-        and stacks.shape[1] > 0
-    )
-
-    _log.debug(f"Loading LUT with {total_colors} points (has_stacks={has_stacks})...")
-
-    # ── .npz 合并 LUT：直接使用 rgb + stacks ─────────────────────
-    if lut_path.endswith(".npz"):
-        if has_stacks:
-            lut_rgb = measured_colors
-            ref_stacks = stacks
-            if ref_stacks.ndim == 2 and not (
-                color_layers is not None and getattr(metadata, "supports_dynamic_layer_count", lambda: False)()
-            ):
-                layer_count = int(ref_stacks.shape[1])
-            _log.debug(f"Merged LUT loaded: {len(lut_rgb)} colors (.npz format, Lab KDTree)")
-            return _finalize_loaded_lut(
-                lut_rgb,
-                ref_stacks,
-                layer_count,
-                metadata,
-                requested_layer_height_mm,
-                enable_predictive_matching=enable_predictive_matching,
-                model_threshold=model_threshold,
-                model_margin=model_margin,
-            )
-        else:
+    # Use the recorded board order for missing serialized recipes. Legacy NPY
+    # files still use the channel inference and outlier filtering below.
+    ext = os.path.splitext(lut_path)[1].lower()
+    if stacks is None and ext in {".npz", ".json"} and not is_native_reference_source:
+        if ColorMode.from_lut_size(total_colors) is not None:
+            stacks = LUTManager._legacy_standard_stacks_for_count(total_colors)
+        elif ext == ".npz":
             raise ValueError(f"Merged LUT file missing stacks: {lut_path}")
 
-    # ── 如果 stacks 有数据（来自 JSON recipe 或其他格式），直接使用 ──
-    if has_stacks and stacks.shape[0] == total_colors:
+    if (
+        isinstance(stacks, np.ndarray)
+        and stacks.ndim == 2
+        and stacks.shape[0] == total_colors
+        and stacks.shape[1] > 0
+    ):
         lut_rgb = measured_colors
         ref_stacks = stacks
         if ref_stacks.ndim == 2 and not (

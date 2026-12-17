@@ -437,6 +437,29 @@ def test_exact_search_uses_stable_candidate_index_ties(prefer_numba: bool) -> No
     np.testing.assert_array_equal(result.cumulative_best_delta_e00, [[0.0, 0.0]])
 
 
+def test_opposite_hues_agree_in_compiled_and_numpy_search() -> None:
+    pytest.importorskip("numba")
+    target = np.array([[204, 55, 232]], dtype=np.uint8)
+    candidates = np.array([[6, 243, 88], [190, 239, 152]], dtype=np.uint8)
+    catalog = build_dynamic_candidate_catalog(
+        candidates, np.zeros((2, 5), dtype=np.int32), [5, 5], 5
+    )
+    reference = search_dynamic_catalog_exact(target, catalog, 5, 5, prefer_numba=False)
+    compiled = search_dynamic_catalog_exact(target, catalog, 5, 5, prefer_numba=True)
+    assert (reference.engine, compiled.engine) == ("numpy", "numba")
+    for result in (reference, compiled):
+        np.testing.assert_array_equal(result.cumulative_best_candidate_indices, [[0]])
+        assert result.cumulative_best_delta_e00[0, 0] == pytest.approx(
+            64.07202633, abs=1e-7
+        )
+    np.testing.assert_allclose(
+        compiled.cumulative_best_delta_e00,
+        reference.cumulative_best_delta_e00,
+        atol=1e-12,
+        rtol=0,
+    )
+
+
 def test_exact_search_uses_ciede2000_not_cie76_ordering() -> None:
     target = np.asarray([[223, 149, 167]], dtype=np.uint8)
     candidates = np.asarray([[184, 137, 148], [187, 141, 147]], dtype=np.uint8)

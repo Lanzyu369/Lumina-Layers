@@ -12,14 +12,41 @@ from core.color_science import (
     cam16_ucs_to_srgb,
     decode_opencv_lab_to_std_lab,
     delta_e00,
+    exact_cam16_ucs_best_indices,
     lab_to_cam16_ucs,
     relative_xyz_to_cam16_ucs,
+    relative_xyz_to_xyz_d65_10deg,
     rgb_to_lab,
     srgb_to_cam16_ucs,
     srgb_to_linear,
+    xyz_to_lab,
 )
 from core.color_science import cam16_ucs as cam
 from core.km_xyz import linear_srgb_to_km_relative_xyz
+
+
+@pytest.mark.parametrize("dtype", [np.int32, np.int64, np.uint16, bool, list])
+def test_only_byte_or_floating_srgb_is_accepted(dtype: type) -> None:
+    red = [255, 0, 0]
+    with pytest.raises(TypeError, match="uint8"):
+        srgb_to_linear(red if dtype is list else np.array(red, dtype=dtype))
+    np.testing.assert_equal(srgb_to_linear(np.array(red, dtype=np.uint8)), [1, 0, 0])
+    np.testing.assert_equal(srgb_to_linear([1.0, 0.0, 0.0]), [1, 0, 0])
+
+
+def test_explicit_xyz_white_scales_compose_with_lab() -> None:
+    relative = np.array([[1, 1, 1], [0.4, 0.2, 0.7]])
+    unit = relative_xyz_to_xyz_d65_10deg(relative, yw=1)
+    cam_xyz = relative_xyz_to_xyz_d65_10deg(relative, yw=100)
+    np.testing.assert_allclose(cam_xyz, unit * 100)
+    np.testing.assert_allclose(
+        xyz_to_lab(unit), xyz_to_lab(cam_xyz, yw=100), atol=1e-12
+    )
+    np.testing.assert_allclose(xyz_to_lab(cam_xyz, yw=100)[0], [100, 0, 0], atol=1e-12)
+    with pytest.raises(ValueError, match="yw=100"):
+        xyz_to_lab(relative_xyz_to_xyz_d65_10deg(np.ones(3)))
+    with pytest.raises(ValueError, match="yw"):
+        xyz_to_lab(unit, yw=255)
 
 
 def test_three_routes_agree_across_chunk_boundary() -> None:
@@ -54,14 +81,25 @@ def test_gamut_mapping_preserves_hue() -> None:
     ucs = srgb_to_cam16_ucs(rgb)
     for delta in [-15, 15]:
         shifted = ucs + [delta, 0, 0]
-        mapped = srgb_to_cam16_ucs(cam16_ucs_to_srgb(shifted))
+        output = cam16_ucs_to_srgb(shifted)
+        mapped = srgb_to_cam16_ucs(output)
         dh = cam16_ucs_to_lch(mapped)[:, 2] - cam16_ucs_to_lch(ucs)[:, 2]
-        assert np.max(abs((dh + 180) % 360 - 180)) < 3
-        valid = shifted[:, 0] < 100
+        valid = (shifted[:, 0] > 0) & (shifted[:, 0] < 100)
+        assert np.max(abs((dh[valid] + 180) % 360 - 180)) < 3
+        np.testing.assert_equal(output[shifted[:, 0] >= 100], 255)
         np.testing.assert_allclose(mapped[valid, 0], shifted[valid, 0], atol=0.2)
         assert np.all(
             np.linalg.norm(mapped[:, 1:], axis=1) < np.linalg.norm(ucs[:, 1:], axis=1)
         )
+
+
+def test_highlights_saturate_without_lightness_reversal() -> None:
+    jp = np.array([97, 98, 99, 99.9, 100, 100.001, 110, 243])
+    for a, b in [(0.01, 0), (30, -45), (-30, 80)]:
+        ucs = np.column_stack((jp, np.full_like(jp, a), np.full_like(jp, b)))
+        output = cam16_ucs_to_srgb(ucs)
+        np.testing.assert_equal(output[jp >= 100], 255)
+        assert np.all(np.diff(srgb_to_cam16_ucs(output)[:, 0]) >= 0)
 
 
 def test_inverse_extremes_and_neutral_hue() -> None:
@@ -103,7 +141,7 @@ def test_numba_real_dispatch(monkeypatch: pytest.MonkeyPatch) -> None:
     actual = srgb_to_cam16_ucs(rgb)
     np.testing.assert_allclose(actual, expected, atol=1e-10)
     assert cam._xyz_to_cam16_ucs_numba_block.nopython_signatures
-    monkeypatch.setattr(cam.np, "einsum", fail)
+    monkeypatch.setattr(cam, "_squared_distances", fail)
     assert Cam16ColorIndex(actual).query(actual)[0].tolist() == [0, 1]
     assert cam._exact_cam16_ucs_numba_kernel.nopython_signatures
 
@@ -119,8 +157,7 @@ def test_numba_real_dispatch(monkeypatch: pytest.MonkeyPatch) -> None:
 def test_index_threads_and_precision(count: int, source: type, dtype: type) -> None:
     values = np.random.default_rng(42).random((count, 3)).astype(source)
     targets = values[:16].copy()
-    if count == 8192:
-        values[-1] = values[0]
+    values[-1] = values[0]
     index = Cam16ColorIndex(values)
     values[:] = 0
     assert index.candidates.dtype == dtype
@@ -128,6 +165,29 @@ def test_index_threads_and_precision(count: int, source: type, dtype: type) -> N
         for indices, distances in pool.map(index.query, [targets] * 8):
             np.testing.assert_equal(indices, np.arange(16))
             np.testing.assert_equal(distances, 0)
+
+
+@pytest.mark.parametrize("prefer_numba", [False, True])
+def test_permuted_components_are_ties(prefer_numba: bool) -> None:
+    targets = np.zeros((1, 3))
+    candidates = np.array([[1, 1.3, 3], [1, 3, 1.3]])
+    indices, distances = exact_cam16_ucs_best_indices(
+        targets, candidates, prefer_numba=prefer_numba
+    )
+    np.testing.assert_equal(indices, [0])
+    np.testing.assert_allclose(distances, [np.sqrt(11.69)])
+    large = np.full((8193, 3), 10.0)
+    large[[0, 2048, 8192]] = candidates[[0, 1, 1]]
+    np.testing.assert_equal(Cam16ColorIndex(large).query(targets)[0], [0])
+
+
+@pytest.mark.parametrize("bad", [np.nan, np.inf, -np.inf])
+def test_direct_search_rejects_nonfinite_inputs(bad: float) -> None:
+    valid = np.zeros((1, 3))
+    invalid = np.array([[1, 2, bad]])
+    for targets, candidates in [(valid, invalid), (invalid, valid)]:
+        with pytest.raises(ValueError, match="finite"):
+            exact_cam16_ucs_best_indices(targets, candidates)
 
 
 def test_numpy_ties_across_both_chunk_axes() -> None:
@@ -138,6 +198,13 @@ def test_numpy_ties_across_both_chunk_axes() -> None:
     indices, distances = Cam16ColorIndex(candidates).query(targets, prefer_numba=False)
     np.testing.assert_equal(indices, 0)
     np.testing.assert_equal(distances, 1)
+
+    # The second block lowers the rounded distance by one ulp.
+    candidates[:] = 10
+    candidates[0] = [1, 1.3, 3]
+    candidates[-1] = [1, 3, 1.3]
+    indices, _ = Cam16ColorIndex(candidates).query(targets, prefer_numba=False)
+    np.testing.assert_equal(indices, 0)
 
 
 def test_cache_decoding() -> None:

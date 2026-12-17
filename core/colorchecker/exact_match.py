@@ -6,6 +6,8 @@ import math
 
 import numpy as np
 
+from core.color_science.delta_e import OPPOSITE_HUE_TOLERANCE_DEG
+
 try:
     from numba import njit, prange
     from numba.core.errors import NumbaError
@@ -48,14 +50,17 @@ def _delta_e00_scalar_components(
 
     delta_lightness = lightness2 - lightness1
     delta_chroma = adjusted_chroma2 - adjusted_chroma1
+    hue_difference = hue2 - hue1
+    if abs(abs(hue_difference) - 180.0) <= OPPOSITE_HUE_TOLERANCE_DEG:
+        hue_difference = math.copysign(180.0, hue_difference)
     if adjusted_chroma1 * adjusted_chroma2 == 0.0:
         delta_hue_degrees = 0.0
-    elif abs(hue2 - hue1) <= 180.0:
-        delta_hue_degrees = hue2 - hue1
-    elif hue2 - hue1 > 180.0:
-        delta_hue_degrees = hue2 - hue1 - 360.0
+    elif abs(hue_difference) <= 180.0:
+        delta_hue_degrees = hue_difference
+    elif hue_difference > 180.0:
+        delta_hue_degrees = hue_difference - 360.0
     else:
-        delta_hue_degrees = hue2 - hue1 + 360.0
+        delta_hue_degrees = hue_difference + 360.0
     delta_hue = (
         2.0
         * math.sqrt(adjusted_chroma1 * adjusted_chroma2)
@@ -66,7 +71,7 @@ def _delta_e00_scalar_components(
     mean_adjusted_chroma = (adjusted_chroma1 + adjusted_chroma2) / 2.0
     if adjusted_chroma1 * adjusted_chroma2 == 0.0:
         mean_hue = hue1 + hue2
-    elif abs(hue1 - hue2) <= 180.0:
+    elif abs(hue_difference) <= 180.0:
         mean_hue = (hue1 + hue2) / 2.0
     elif hue1 + hue2 < 360.0:
         mean_hue = (hue1 + hue2 + 360.0) / 2.0

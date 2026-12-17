@@ -305,7 +305,7 @@ def _convert(
         elif source == "lab":
             xyz = lab_to_xyz(flat[part]) * 100.0
         else:
-            xyz = relative_xyz_to_xyz_d65_10deg(flat[part])
+            xyz = relative_xyz_to_xyz_d65_10deg(flat[part], yw=100)
         # The legacy matrix Y row sums to 1.0000001. Recognize just
         # that gray ray in all three input paths, without changing KM data.
         x, y, z = xyz.T
@@ -332,6 +332,16 @@ def cam16_ucs_distance(ucs1: np.ndarray, ucs2: np.ndarray) -> np.ndarray:
     return np.linalg.norm(a - b, axis=-1)
 
 
+# Three squared terms can round differently even for permutations of a
+# vector. A relative bound keeps exact matches distinct from near-zero ones.
+_TIE_FACTOR = 1.0 + 4.0 * np.finfo(np.float64).eps
+
+
+def _squared_distances(diff: np.ndarray) -> np.ndarray:
+    j, a, b = np.moveaxis(diff, -1, 0)
+    return j * j + a * a + b * b
+
+
 @njit(nogil=True, fastmath=False, cache=True)
 def _exact_cam16_ucs_numba_kernel(
     targets: np.ndarray,
@@ -348,15 +358,28 @@ def _exact_cam16_ucs_numba_kernel(
         tb = float(targets[i, 2])
         best_idx = -1
         best_sq = np.inf
+        recheck = False
         for j in range(candidate_count):
             dj = tj - float(candidates[j, 0])
             da = ta - float(candidates[j, 1])
             db = tb - float(candidates[j, 2])
             sq = dj * dj + da * da + db * db
             if sq < best_sq:
+                recheck = best_sq <= sq * _TIE_FACTOR
                 best_sq = sq
                 best_idx = j
                 if sq == 0.0:
+                    break
+        # Compare against the final minimum, not a chain of near-ties.
+        if recheck:
+            for j in range(best_idx):
+                dj = tj - float(candidates[j, 0])
+                da = ta - float(candidates[j, 1])
+                db = tb - float(candidates[j, 2])
+                sq = dj * dj + da * da + db * db
+                if sq <= best_sq * _TIE_FACTOR:
+                    best_sq = sq
+                    best_idx = j
                     break
         indices[i] = best_idx
         distances[i] = math.sqrt(best_sq) if best_idx >= 0 else np.inf
@@ -386,6 +409,8 @@ def exact_cam16_ucs_best_indices(
         raise ValueError("target_ucs must have shape (T, 3)")
     if candidates.ndim != 2 or candidates.shape[1] != 3:
         raise ValueError("candidate_ucs must have shape (K, 3)")
+    if not np.isfinite(targets).all() or not np.isfinite(candidates).all():
+        raise ValueError("target_ucs and candidate_ucs must be finite")
 
     target_count = targets.shape[0]
     candidate_count = candidates.shape[0]
@@ -429,20 +454,36 @@ def exact_cam16_ucs_best_indices(
         part = slice(row, row + _SEARCH_CHUNK_SIZE)
         block = targets[part]
         width = max(1, 524_288 // len(block))
+        minima = np.full(len(block), np.inf)
+        recheck = np.zeros(len(block), dtype=bool)
         for start in range(0, candidate_count, width):
             chunk = candidates[start : start + width].astype(np.float64, copy=False)
             diff = block[:, None, :] - chunk[None, :, :]
-            sq = np.einsum("ijk,ijk->ij", diff, diff)
-            local_indices = np.argmin(sq, axis=1)
+            sq = _squared_distances(diff)
+            local_min = sq.min(axis=1)
+            limit = local_min * _TIE_FACTOR
+            local_indices = np.argmax(sq <= limit[:, None], axis=1)
             local_sq = sq[np.arange(len(block)), local_indices]
-            improved = local_sq < best_sq[part]
-            best_sq[part][improved] = local_sq[improved]
-            best_indices[part][improved] = start + local_indices[improved]
+            improved = local_min < minima
+            replace = improved & (best_sq[part] > limit)
+            recheck[replace] = minima[replace] <= limit[replace]
+            minima[improved] = local_min[improved]
+            best_sq[part][replace] = local_sq[replace]
+            best_indices[part][replace] = start + local_indices[replace]
+        # A later block may have lowered the minimum by only a few ulps.
+        for i in np.flatnonzero(recheck):
+            for start in range(0, best_indices[row + i], width):
+                sq = _squared_distances(block[i] - candidates[start : start + width])
+                tied = np.flatnonzero(sq <= minima[i] * _TIE_FACTOR)
+                if tied.size:
+                    best_indices[row + i] = start + tied[0]
+                    best_sq[row + i] = sq[tied[0]]
+                    break
     return best_indices, np.sqrt(best_sq)
 
 
 class Cam16ColorIndex:
-    """Immutable candidate snapshot. Small tables preserve first-index ties."""
+    """Immutable candidate snapshot with first-index ties at every size."""
 
     def __init__(self, candidate_ucs: np.ndarray) -> None:
         values = np.asarray(candidate_ucs)
@@ -476,8 +517,25 @@ class Cam16ColorIndex:
             min_parallel_work_units=_MIN_PARALLEL_SEARCH_COMPARISONS,
             outer_demand=1 if current_demand_snapshot_path() is None else None,
         )
-        distances, indices = self._tree.query(targets, workers=plan.workers)
-        return indices, distances
+        distances, indices = self._tree.query(targets, k=2, workers=plan.workers)
+        # cKDTree does not promise an order for equal distances. Only expand
+        # ambiguous queries, one neighborhood at a time to bound memory.
+        tied = distances[:, 1] <= distances[:, 0] * _TIE_FACTOR
+        if tied.any():
+            unique, first, inverse = np.unique(
+                targets[tied], axis=0, return_index=True, return_inverse=True
+            )
+            radii = distances[tied, 1][first] * _TIE_FACTOR
+            winners = np.empty(len(unique), dtype=np.int64)
+            for i, (target, radius) in enumerate(zip(unique, radii)):
+                neighbors = np.asarray(self._tree.query_ball_point(target, radius))
+                sq = _squared_distances(target - self.candidates[neighbors])
+                winners[i] = neighbors[sq <= sq.min() * _TIE_FACTOR].min()
+            indices[tied, 0] = winners[inverse]
+            distances[tied, 0] = np.sqrt(
+                _squared_distances(targets[tied] - self.candidates[indices[tied, 0]])
+            )
+        return indices[:, 0], distances[:, 0]
 
 
 def cam16_ucs_to_lch(ucs: np.ndarray) -> np.ndarray:
@@ -537,8 +595,7 @@ def _outside(rgb: np.ndarray) -> np.ndarray:
 def cam16_ucs_to_srgb(ucs: np.ndarray) -> np.ndarray:
     """Return byte sRGB. Reduce only out-of-gamut chroma at fixed J' and hue.
 
-    Nonfinite rows become black. Above display white, chromatic requests
-    use J'=98 to leave room for visible hue. Achromatic ones become white.
+    Nonfinite rows become black. J' saturates at display black and white.
     """
     arr = np.asarray(ucs, dtype=np.float64)
     if arr.ndim < 1 or arr.shape[-1] != 3:
@@ -552,7 +609,8 @@ def cam16_ucs_to_srgb(ucs: np.ndarray) -> np.ndarray:
         # Bound before hypot/expm1 and inversion of the UCS lightness curve.
         hue = np.arctan2(b, a)
         mp = np.minimum(np.hypot(np.minimum(abs(a), 128), np.minimum(abs(b), 128)), 128)
-        jp = np.where((jp > 100) & (mp > 1e-3), 98, np.clip(jp, 0, 100))
+        jp = np.clip(jp, 0.0, 100.0)
+        mp[(jp == 0) | (jp == 100)] = 0.0
         rgb = _inverse_linear(jp, mp, hue)
         mask = _outside(rgb)
         if mask.any():

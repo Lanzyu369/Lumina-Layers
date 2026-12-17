@@ -172,7 +172,11 @@ for _constant in (
 def srgb_to_linear(rgb: np.ndarray) -> np.ndarray:
     """Decode byte sRGB or floating point sRGB in [0, 1]."""
     arr = np.asarray(rgb)
-    return SRGB_U8_TO_LINEAR[arr] if arr.dtype == np.uint8 else unit_srgb_to_linear(arr)
+    if arr.dtype == np.uint8:
+        return SRGB_U8_TO_LINEAR[arr]
+    if not np.issubdtype(arr.dtype, np.floating):
+        raise TypeError("sRGB must be uint8 or floating point in [0, 1]")
+    return unit_srgb_to_linear(arr)
 
 
 def linear_srgb_to_xyz(rgb: np.ndarray) -> np.ndarray:
@@ -184,9 +188,20 @@ def xyz_to_linear_srgb(xyz: np.ndarray) -> np.ndarray:
     return np.asarray(xyz, dtype=np.float64) @ XYZ_D65_TO_RGB.T
 
 
-def xyz_to_lab(xyz: np.ndarray) -> np.ndarray:
+def xyz_to_lab(xyz: np.ndarray, *, yw: float | None = None) -> np.ndarray:
+    """Assume unit D65/10 XYZ within display range. Specify yw for CAM16 or HDR."""
+    values = np.asarray(xyz, dtype=np.float64)
+    if yw is None:
+        # Allow the rounded sRGB white (Y=1.0000001) and float32 rounding.
+        if np.any(values[..., 1] > 1.000001):
+            raise ValueError(
+                "Y exceeds unit white. Specify yw=100 for CAM16 XYZ or yw=1 for HDR"
+            )
+        yw = 1.0
+    if yw not in (1.0, 100.0):
+        raise ValueError("XYZ reference luminance yw must be 1 or 100")
     # Preserve the exact neutral axis despite the rounded sRGB Y row.
-    relative = np.asarray(xyz, dtype=np.float64) / WHITE_D65
+    relative = values / (WHITE_D65 * yw)
     x, y, z = np.moveaxis(relative, -1, 0)
     gray = (np.abs(x - z) < 1e-14) & (np.abs(y - x * RGB_TO_XYZ_D65[1].sum()) < 1e-14)
     relative[gray] = relative[gray, :1]
@@ -198,7 +213,7 @@ def lab_to_xyz(lab: np.ndarray) -> np.ndarray:
 
 
 def linear_srgb_to_lab(rgb: np.ndarray) -> np.ndarray:
-    return xyz_to_lab(linear_srgb_to_xyz(rgb))
+    return xyz_to_lab(linear_srgb_to_xyz(rgb), yw=1)
 
 
 def lab_to_linear_srgb(lab: np.ndarray) -> np.ndarray:
@@ -212,9 +227,13 @@ def rgb_to_lab(rgb_u8: np.ndarray) -> np.ndarray:
     return linear_srgb_to_lab(SRGB_U8_TO_LINEAR[rgb_u8])
 
 
-def relative_xyz_to_xyz_d65_10deg(relative_xyz: np.ndarray) -> np.ndarray:
-    """Scale KM responses once by the CIE 1964 D65 white (Yw=100)."""
-    return np.asarray(relative_xyz, dtype=np.float64) * (WHITE_D65 * 100.0)
+def relative_xyz_to_xyz_d65_10deg(
+    relative_xyz: np.ndarray, *, yw: float = 100.0
+) -> np.ndarray:
+    """Scale KM responses for CAM16 (Yw=100) or unit XYZ/Lab (pass yw=1)."""
+    if yw not in (1.0, 100.0):
+        raise ValueError("XYZ reference luminance yw must be 1 or 100")
+    return np.asarray(relative_xyz, dtype=np.float64) * (WHITE_D65 * yw)
 
 
 def decode_opencv_lab_to_std_lab(lab: np.ndarray) -> np.ndarray:

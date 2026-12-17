@@ -2,6 +2,8 @@
 
 import numpy as np
 
+OPPOSITE_HUE_TOLERANCE_DEG = 1e-12
+
 
 def delta_e_2000(
     lab1: np.ndarray,
@@ -33,7 +35,7 @@ def delta_e_2000(
 
     dh_raw = h2p - h1p
     # Diametrically opposite hues may round a few ulps past 180 degrees.
-    opposite = np.abs(np.abs(dh_raw) - 180.0) <= 1e-12
+    opposite = np.abs(np.abs(dh_raw) - 180.0) <= OPPOSITE_HUE_TOLERANCE_DEG
     dh_raw = np.where(opposite, np.copysign(180.0, dh_raw), dh_raw)
     dhp = np.where(dh_raw > 180.0, dh_raw - 360.0, dh_raw)
     dhp = np.where(dh_raw < -180.0, dh_raw + 360.0, dhp)
