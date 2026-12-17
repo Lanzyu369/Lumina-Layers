@@ -19,10 +19,12 @@ from typing import Iterable
 import numpy as np
 from scipy.optimize import least_squares
 
-from core.colorchecker.color_metrics import (
+from core.color_science.spaces import (
+    D65_2_WHITE_XYZ,
+    D65_10_WHITE_XYZ,
     linear_to_srgb,
-    linear_srgb_to_xyz,
-    xyz_to_linear_srgb,
+    linear_srgb_to_xyz_2deg as linear_srgb_to_xyz,
+    xyz_to_linear_srgb_2deg as xyz_to_linear_srgb,
 )
 from core.errors import CoreValidationError
 
@@ -39,10 +41,6 @@ KM_XYZ_MEASUREMENT_GEOMETRY = "45:0"
 KM_XYZ_MEASUREMENT_REFLECTION_BOUNDARY_ID = "instrument_diffuser_scaled/v1"
 KM_XYZ_MEASUREMENT_THICKNESS_OFFSET_MAX_MM = 0.4
 KM_XYZ_VALUE_SCALE = "0..1"
-
-# CIE standard illuminant D65 tristimulus values, normalized to Y = 1.
-D65_2_WHITE_XYZ = np.array([0.95047, 1.0, 1.08883], dtype=np.float64)
-D65_10_WHITE_XYZ = np.array([0.94811, 1.0, 1.07304], dtype=np.float64)
 
 _CHANNEL_NAMES = ("X", "Y", "Z")
 _FIT_PARAMETER_MIN = 1.0e-10
