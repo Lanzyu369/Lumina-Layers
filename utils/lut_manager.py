@@ -1096,30 +1096,14 @@ class LUTManager:
             return np.asarray(rows, dtype=np.int32)
 
         if color_count == 1296:
-            from core.calibration import get_top_1296_colors
+            from core.calibration import smart_6color_stacks
 
-            rows = [
-                convert_recipe_between_orders(row, "Bottom2Top", "Top2Bottom")
-                for row in get_top_1296_colors()
-            ]
-            return np.asarray(rows[:color_count], dtype=np.int32)
+            return smart_6color_stacks()
 
         if color_count == 2468:
-            from core.calibration import select_extended_1444_colors
+            from core.calibration import extended_5color_stacks
 
-            base_5layer = [
-                tuple(
-                    convert_recipe_between_orders(
-                        [index // 4**pos % 4 for pos in range(5)],
-                        "Bottom2Top",
-                        "Top2Bottom",
-                    )
-                )
-                for index in range(1024)
-            ]
-            rows: list[tuple[int, ...]] = [(-1,) + row for row in base_5layer]
-            rows.extend(tuple(row) for row in select_extended_1444_colors(base_5layer))
-            return np.asarray(rows[:color_count], dtype=np.int32)
+            return extended_5color_stacks()
 
         if color_count == 2738:
             from config import get_asset_path

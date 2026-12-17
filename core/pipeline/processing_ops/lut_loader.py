@@ -595,19 +595,9 @@ def _load_lut_uncached(
     elif "6-Color" in color_mode or total_colors == 1296:
         _log.debug("Detected 6-Color Smart 1296 mode")
 
-        from core.calibration import get_top_1296_colors
+        from core.calibration import smart_6color_stacks
 
-        smart_stacks = get_top_1296_colors()
-        # 约定转换：get_top_1296_colors() 返回底到顶约定（stack[0]=背面），
-        # 转换为顶到底约定（stack[0]=观赏面, stack[4]=背面），与 4 色模式统一
-        smart_stacks = [
-            tuple(convert_recipe_between_orders(s, "Bottom2Top", "Top2Bottom"))
-            for s in smart_stacks
-        ]
-        _log.debug(
-            "Stacks converted from bottom-to-top to top-to-bottom convention (matching 4-color mode)."
-        )
-
+        smart_stacks = smart_6color_stacks()
         if len(smart_stacks) != total_colors:
             _log.warning(f"Stacks count ({len(smart_stacks)}) != LUT count ({total_colors})")
             min_len = min(len(smart_stacks), total_colors)
@@ -615,7 +605,7 @@ def _load_lut_uncached(
             measured_colors = measured_colors[:min_len]
 
         lut_rgb = measured_colors
-        ref_stacks = np.array(smart_stacks)
+        ref_stacks = smart_stacks
         if isinstance(ref_stacks, np.ndarray) and ref_stacks.ndim == 2:
             layer_count = int(ref_stacks.shape[1])
 
@@ -625,39 +615,10 @@ def _load_lut_uncached(
     elif "5-Color Extended" in color_mode or total_colors == 2468:
         _log.debug("Detected 5-Color Extended (2468) mode")
 
-        # Fallback: generate stacks from index
-        # First 1024: base 5-layer (4^5 combinations), pad to 6 layers
-        # Next 1444: extended 6-layer from select_extended_1444_colors()
-        _ref_stacks = []
-
-        # Generate base 1024 stacks (5-layer, pad with air(-1) at viewing end)
-        # Air at index 0 offsets the base viewing surface by 1 Z level
-        # so it doesn't share the same Z as extended viewing surfaces.
-        for i in range(min(1024, total_colors)):
-            digits = []
-            temp = i
-            for _ in range(5):
-                digits.append(temp % 4)
-                temp //= 4
-            stack = (-1,) + tuple(convert_recipe_between_orders(digits, "Bottom2Top", "Top2Bottom"))
-            _ref_stacks.append(stack)
-
-        # Generate extended 1444 stacks using select_extended_1444_colors
-        if total_colors > 1024:
-            from core.calibration import select_extended_1444_colors
-
-            base_5layer = [
-                tuple(convert_recipe_between_orders([i // 4**j % 4 for j in range(5)], "Bottom2Top", "Top2Bottom"))
-                for i in range(1024)
-            ]
-            extended_stacks = select_extended_1444_colors(base_5layer)
-
-            # Add extended stacks (already in correct 6-layer format)
-            for i in range(min(len(extended_stacks), total_colors - 1024)):
-                _ref_stacks.append(extended_stacks[i])
+        from core.calibration import extended_5color_stacks
 
         lut_rgb = measured_colors
-        ref_stacks = np.array(_ref_stacks)
+        ref_stacks = extended_5color_stacks()[:total_colors]
         if isinstance(ref_stacks, np.ndarray) and ref_stacks.ndim == 2:
             layer_count = int(ref_stacks.shape[1])
 

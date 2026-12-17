@@ -890,8 +890,7 @@ class TestMergeAndIntegration:
         expected = np.vectorize(expected_remap.__getitem__)(
             raw[:, ::-1]
         ).astype(np.int32)
-        np.testing.assert_array_equal(loaded_stacks[0], expected[0])
-        np.testing.assert_array_equal(loaded_stacks[23], expected[23])
+        np.testing.assert_array_equal(loaded_stacks, expected)
 
     def test_save_merged_json_preserves_recipe_name_after_palette_reindex(self):
         """Merged JSON 导出时应先重建为本地 palette 索引，避免 Red 错写成 Yellow。"""
