@@ -249,60 +249,26 @@ def _format_attachments_table(attachments: Any) -> str:
     return "\n".join(lines) + "\n"
 
 
-def _dynamic_tolerance_labels(context: dict[str, Any]) -> tuple[str, str]:
+def _dynamic_tolerance_labels(context: dict[str, Any]) -> tuple[str, str, str]:
     """Format dynamic tolerance without mislabeling historical Delta-E00 tickets.
 
     格式化动态叠层容差，避免把历史工单里的 ΔE00 数值误标为 CAM16-UCS。
     """
-    has_cam = (
-        "material_cam16_ucs_tolerance" in context
-        and context.get("material_cam16_ucs_tolerance") is not None
-    )
-    has_legacy = (
-        "material_delta_e00_tolerance" in context
-        and context.get("material_delta_e00_tolerance") is not None
-    )
-    if has_cam and has_legacy:
-        cam_val = context["material_cam16_ucs_tolerance"]
-        legacy_val = context["material_delta_e00_tolerance"]
-        if cam_val != legacy_val:
-            return (
-                f"CAM16-UCS 容差 {cam_val}（历史 ΔE00 容差 {legacy_val}）",
-                f"CAM16-UCS tolerance {cam_val} (legacy ΔE00 tolerance {legacy_val})",
-            )
-        return (f"CAM16-UCS 容差 {cam_val}", f"CAM16-UCS tolerance {cam_val}")
-    if has_cam:
-        cam_val = context["material_cam16_ucs_tolerance"]
-        return (f"CAM16-UCS 容差 {cam_val}", f"CAM16-UCS tolerance {cam_val}")
-    if has_legacy:
-        legacy_val = context["material_delta_e00_tolerance"]
+    cam = context.get("material_cam16_ucs_tolerance")
+    legacy = context.get("material_delta_e00_tolerance")
+    if legacy is not None and cam is None:
         return (
-            f"历史 ΔE00 容差 {legacy_val}",
-            f"legacy ΔE00 tolerance {legacy_val}",
+            f"历史 ΔE00 容差 {legacy}",
+            f"legacy ΔE00 tolerance {legacy}",
+            f"历史 ΔE00 容差：{legacy}",
         )
-    return ("CAM16-UCS 容差 None", "CAM16-UCS tolerance None")
-
-
-def _format_summary_dynamic_tolerance(context: dict[str, Any]) -> str:
-    has_cam = (
-        "material_cam16_ucs_tolerance" in context
-        and context.get("material_cam16_ucs_tolerance") is not None
-    )
-    has_legacy = (
-        "material_delta_e00_tolerance" in context
-        and context.get("material_delta_e00_tolerance") is not None
-    )
-    if has_cam and has_legacy:
-        cam_val = context["material_cam16_ucs_tolerance"]
-        legacy_val = context["material_delta_e00_tolerance"]
-        if cam_val != legacy_val:
-            return f"CAM16-UCS 容差：{cam_val}；历史 ΔE00 容差：{legacy_val}"
-        return f"CAM16-UCS 容差：{cam_val}"
-    if has_cam:
-        return f"CAM16-UCS 容差：{context['material_cam16_ucs_tolerance']}"
-    if has_legacy:
-        return f"历史 ΔE00 容差：{context['material_delta_e00_tolerance']}"
-    return "CAM16-UCS 容差：None"
+    if legacy is not None and cam != legacy:
+        return (
+            f"CAM16-UCS 容差 {cam}（历史 ΔE00 容差 {legacy}）",
+            f"CAM16-UCS tolerance {cam} (legacy ΔE00 tolerance {legacy})",
+            f"CAM16-UCS 容差：{cam}；历史 ΔE00 容差：{legacy}",
+        )
+    return f"CAM16-UCS 容差 {cam}", f"CAM16-UCS tolerance {cam}", f"CAM16-UCS 容差：{cam}"
 
 
 def _reproduction_suggestion(
@@ -339,7 +305,7 @@ def _reproduction_suggestion(
     ):
         minimum = context.get("material_min_layer_count")
         maximum = context.get("material_max_layer_count")
-        tol_zh, tol_en = _dynamic_tolerance_labels(context)
+        tol_zh, tol_en, _ = _dynamic_tolerance_labels(context)
         lines.append(
             "用户启用了耗材档案动态层数"
             f"（{minimum}-{maximum} 层，{tol_zh}）；"
@@ -907,7 +873,7 @@ def generate_summary_text(ticket_id: str, payload: dict[str, Any]) -> str:
         if context.get("material_dynamic_layer_count_enabled") is True:
             minimum = context.get("material_min_layer_count")
             maximum = context.get("material_max_layer_count")
-            tol_summary = _format_summary_dynamic_tolerance(context)
+            _, _, tol_summary = _dynamic_tolerance_labels(context)
             material_block = (
                 f"选中耗材：{selected_materials}；动态层数：开启；"
                 f"最小层数：{minimum}；最大层数：{maximum}；"

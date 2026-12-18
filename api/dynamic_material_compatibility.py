@@ -90,36 +90,11 @@ def normalize_compatibility_aliases(
     if not isinstance(value, dict):
         return value
 
-    normalized: dict[str, Any] = {}
-    origins: dict[str, str] = {}
-    for raw_key, raw_value in value.items():
-        key = str(raw_key)
-        canonical_key = aliases.get(key, key)
-        item_path = f"{path}.{key}"
-        item = normalize_compatibility_aliases(
-            raw_value, aliases, path=item_path
-        )
-        if canonical_key in normalized:
-            previous_key = origins[canonical_key]
-            previous = normalized[canonical_key]
-            # Prefer the canonical spelling when equal values arrive in either
-            # order; otherwise report the actual conflicting object path.
-            equal = _alias_values_equal(previous, item)
-            if not equal and key != previous_key:
-                if aliases.get(previous_key) == canonical_key:
-                    legacy_key, new_key = previous_key, key
-                else:
-                    legacy_key, new_key = key, previous_key
-                raise DynamicMaterialAliasConflict(
-                    f"{path}.{canonical_key}", legacy_key, new_key
-                )
-            if key == canonical_key:
-                normalized[canonical_key] = item
-                origins[canonical_key] = key
-            continue
-        normalized[canonical_key] = item
-        origins[canonical_key] = key
-    return normalized
+    items = {
+        key: normalize_compatibility_aliases(item, aliases, path=f"{path}.{key}")
+        for key, item in value.items()
+    }
+    return normalize_top_level_aliases(items, aliases, path=path)
 
 
 def normalize_top_level_aliases(
@@ -139,29 +114,14 @@ def normalize_top_level_aliases(
     if not any(legacy_key in value for legacy_key in aliases):
         return value
 
-    normalized: dict[str, Any] = {}
-    origins: dict[str, str] = {}
-    for raw_key, raw_value in value.items():
-        key = str(raw_key)
-        canonical_key = aliases.get(key, key)
-        if canonical_key in normalized:
-            previous_key = origins[canonical_key]
-            previous = normalized[canonical_key]
-            equal = _alias_values_equal(previous, raw_value)
-            if not equal and key != previous_key:
-                if aliases.get(previous_key) == canonical_key:
-                    legacy_key, new_key = previous_key, key
-                else:
-                    legacy_key, new_key = key, previous_key
-                raise DynamicMaterialAliasConflict(
-                    f"{path}.{canonical_key}", legacy_key, new_key
-                )
-            if key == canonical_key:
-                normalized[canonical_key] = raw_value
-                origins[canonical_key] = key
+    normalized = dict(value)
+    for legacy, canonical in aliases.items():
+        if legacy not in normalized:
             continue
-        normalized[canonical_key] = raw_value
-        origins[canonical_key] = key
+        item = normalized.pop(legacy)
+        if canonical in normalized and not _alias_values_equal(item, normalized[canonical]):
+            raise DynamicMaterialAliasConflict(f"{path}.{canonical}", legacy, canonical)
+        normalized.setdefault(canonical, item)
     return normalized
 
 

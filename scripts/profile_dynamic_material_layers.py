@@ -139,7 +139,13 @@ def _parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--warm-runs", type=_positive_int, default=3)
     parser.add_argument("--min-layers", type=int, default=5)
     parser.add_argument("--max-layers", type=int, default=10)
-    parser.add_argument("--delta-e00-tolerance", type=float, default=0.5)
+    parser.add_argument(
+        "--cam16-ucs-tolerance",
+        "--delta-e00-tolerance",
+        dest="cam16_ucs_tolerance",
+        type=float,
+        default=0.5,
+    )
     parser.add_argument("--layer-height-mm", type=float, default=0.08)
     parser.add_argument(
         "--substrate",
@@ -639,7 +645,7 @@ def _compare_search_backends(
         "numpy": numpy_payload,
         "numba": numba_payload,
         # The candidate indices define the visible recipe/result identity.
-        # CIEDE2000 is evaluated by different numeric kernels, so keep the
+        # CAM16-UCS is evaluated by different numeric kernels, so keep the
         # bitwise distance check separate from the meaningful solver contract.
         "selected_candidate_identity": bool(indices_equal),
         "exact_identity": exact_identity,

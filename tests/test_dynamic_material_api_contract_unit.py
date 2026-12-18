@@ -695,7 +695,10 @@ def test_require_session_cold_read_migrates_legacy_tolerance_and_cache() -> None
                 "material_dynamic_layer_info": {
                     "delta_e00_tolerance": 0.0,
                     "colors": [],
-                }
+                },
+                "original_material_dynamic_layer_info": {"selected_delta_e00": 0.3},
+                "material_solver_info": {"dynamic_delta_e00_tolerance": 0.0},
+                "original_material_solver_info": {"dynamic_delta_e00_tolerance": 0.1},
             },
         },
     )
@@ -718,6 +721,10 @@ def test_require_session_cold_read_migrates_legacy_tolerance_and_cache() -> None
         "delta_e00_tolerance"
         not in data["preview_cache"]["metadata"]["material_dynamic_layer_info"]
     )
+    metadata = data["preview_cache"]["metadata"]
+    assert metadata["original_material_dynamic_layer_info"] == {"selected_cam16_ucs_distance": 0.3}
+    assert metadata["material_solver_info"] == {"dynamic_cam16_ucs_tolerance": 0.0}
+    assert metadata["original_material_solver_info"] == {"dynamic_cam16_ucs_tolerance": 0.1}
     # Shallow top-level normalization leaves unrelated nested dicts untouched.
     assert data["nested_historical_log"]["material_delta_e00_tolerance"] == 0.3
     stored = store.get(session_id)
@@ -731,3 +738,125 @@ def test_require_session_cold_read_migrates_legacy_tolerance_and_cache() -> None
     with pytest.raises(HTTPException) as exc_info:
         _require_session(store, conflict_session)
     assert exc_info.value.status_code == 409
+
+
+def test_cold_read_cannot_overwrite_concurrent_editor_publication(monkeypatch: pytest.MonkeyPatch) -> None:
+    from concurrent.futures import ThreadPoolExecutor
+    from threading import Event
+
+    from api.replacement_history import replacement_history_lock
+    from api.routers.converter.common import _require_session
+    from api.session_store import SessionStore
+
+    store = SessionStore()
+    sid = store.create()
+    store.put(sid, "preview_cache", {
+        "revision": 1,
+        "material_dynamic_layer_info": {"selected_delta_e00": 0.1},
+    })
+    first_read = Event()
+    published = Event()
+    get = store.get
+
+    def delayed_get(session_id: str) -> dict:
+        # A detached first read also models a database-backed session.
+        snapshot = dict(get(session_id))
+        if not first_read.is_set():
+            first_read.set()
+            assert published.wait(5)
+        return snapshot
+
+    monkeypatch.setattr(store, "get", delayed_get)
+    pixels = np.array([2], dtype=np.uint8)
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        reader = pool.submit(_require_session, store, sid)
+        try:
+            assert first_read.wait(5)
+            with replacement_history_lock(sid):
+                current = _require_session(store, sid)
+                store.put(sid, "preview_cache", {
+                    **current["preview_cache"], "revision": 2, "matched_rgb": pixels,
+                })
+                store.put(sid, "editor_content_revision", 2)
+                store.put(sid, "replacement_undo_stack", [{"label": "edit"}])
+        finally:
+            published.set()
+        for state in (reader.result(timeout=5), get(sid)):
+            assert state["preview_cache"]["revision"] == state["editor_content_revision"] == 2
+            assert state["preview_cache"]["matched_rgb"] is pixels
+            assert state["replacement_undo_stack"] == [{"label": "edit"}]
+
+
+def test_cold_read_retries_when_cache_revision_changes_outside_editor_lock(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from api.routers.converter.common import _require_session
+    from api.session_store import SessionStore
+
+    store = SessionStore()
+    sid = store.create()
+    store.put(sid, "preview_cache", {
+        "preview_cache_revision": "old",
+        "material_dynamic_layer_info": {"selected_delta_e00": 0.1},
+    })
+    compare_and_set = store.compare_and_set
+
+    def publish_first(*args: object, **kwargs: object) -> bool:
+        store.put(sid, "preview_cache", {
+            "preview_cache_revision": "new",
+            "material_dynamic_layer_info": {"selected_cam16_ucs_distance": 0.9},
+        })
+        return compare_and_set(*args, **kwargs)
+
+    monkeypatch.setattr(store, "compare_and_set", publish_first)
+    session = _require_session(store, sid)
+    assert session["preview_cache"]["preview_cache_revision"] == "new"
+    assert session["preview_cache"]["material_dynamic_layer_info"] == {
+        "selected_cam16_ucs_distance": 0.9,
+    }
+
+
+def test_undo_migrates_legacy_snapshot_and_rejects_conflict_before_popping() -> None:
+    from api.replacement_history import restore_from_history
+    from api.session_store import SessionStore
+
+    store = SessionStore()
+    sid = store.create()
+    info = {"dynamic_delta_e00_tolerance": 0.0, "dynamic_cam16_ucs_tolerance": 0.2}
+    checkpoint = {"preview_cache_arrays": {"material_solver_info": info}}
+    store.put(sid, "replacement_undo_stack", [checkpoint])
+    data = store.get(sid)
+    with pytest.raises(HTTPException) as exc:
+        restore_from_history(sid, store, data, action="undo")
+    assert exc.value.status_code == 409
+    assert data["replacement_undo_stack"] == [checkpoint]
+    assert "preview_cache" not in data
+    del info["dynamic_cam16_ucs_tolerance"]
+    restore_from_history(sid, store, data, action="undo")
+    assert data["preview_cache"]["material_solver_info"] == {"dynamic_cam16_ucs_tolerance": 0.0}
+
+
+def test_editor_status_projects_legacy_dynamic_receipts_and_rejects_conflicts() -> None:
+    from api.routers.converter.replace import get_editor_commit_status
+    from api.session_store import SessionStore
+
+    store = SessionStore()
+    sid = store.create()
+    recipe = {"selected_delta_e00": 0.3, "layer_cap_options": [{"delta_e00": 0.2}]}
+    point = {"weighted_mean_delta_e00": 0.23, "marginal_delta_e00_reduction": 0.0}
+    result = {"material_dynamic_recipes": [recipe], "material_layer_benefit_curve": [point]}
+    store.put(sid, "editor_commit_receipts", {"op": {"status": "committed", "result": result}})
+    projected = get_editor_commit_status(sid, "op", store).result
+    assert projected.material_dynamic_recipes == [{
+        "selected_cam16_ucs_distance": 0.3,
+        "layer_cap_options": [{"cam16_ucs_distance": 0.2}],
+    }]
+    assert projected.material_layer_benefit_curve == [{
+        "weighted_mean_cam16_ucs_distance": 0.23, "marginal_cam16_ucs_distance_reduction": 0.0,
+    }]
+    for item, key in ((recipe, "selected_cam16_ucs_distance"), (point, "weighted_mean_cam16_ucs_distance")):
+        item[key] = 0.99
+        with pytest.raises(HTTPException) as exc:
+            get_editor_commit_status(sid, "op", store)
+        assert exc.value.status_code == 409
+        del item[key]

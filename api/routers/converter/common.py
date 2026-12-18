@@ -18,18 +18,21 @@ from api.errors import to_http_exception
 from api.dynamic_material_compatibility import (
     LEGACY_MATERIAL_DELTA_E00_TOLERANCE_FIELD,
     MATERIAL_CAM16_UCS_TOLERANCE_FIELD,
-    DynamicMaterialAliasConflict,
-    canonical_dynamic_material_cache_info,
     normalize_material_tolerance_request,
 )
 from api.dynamic_material_settings import normalize_dynamic_material_settings
 from api.file_bridge import ndarray_to_png_bytes, pil_to_png_bytes
 from api.gradient_group_payload import compute_gradient_group_payload
 from api.preview_cache_artifacts import (
+    PREVIEW_CACHE_REVISION_KEY,
     get_preview_cache_metadata,
     hydrate_preview_cache,
     is_preview_cache_artifact_ref,
-    merge_preview_cache_metadata,
+)
+from api.replacement_history import (
+    legacy_dynamic_cache_fields,
+    migrate_dynamic_cache_metadata,
+    replacement_history_lock,
 )
 from api.selection_state import RECIPE_OVERRIDE_APPLIED_MASKS_KEY
 from api.session_store import SessionStore
@@ -833,57 +836,65 @@ def _handle_core_error(e: Exception, context: str) -> NoReturn:
     raise to_http_exception(e, context)
 
 
+def _publish_cache_migration(
+    store: SessionStore, session_id: str, cache: dict, updated: dict,
+) -> bool:
+    """Guard against publications outside the process-local editor lock."""
+    artifact = is_preview_cache_artifact_ref(cache)
+    metadata = cache.get("metadata", {}) if artifact else cache
+    if PREVIEW_CACHE_REVISION_KEY in metadata:
+        path = ("metadata", PREVIEW_CACHE_REVISION_KEY) if artifact else (PREVIEW_CACHE_REVISION_KEY,)
+        expected = metadata[PREVIEW_CACHE_REVISION_KEY]
+    elif artifact and "manifest_revision" in cache:
+        path = ("manifest_revision",)
+        expected = cache["manifest_revision"]
+    else:
+        # Unversioned legacy sessions rely on the locked re-read.
+        store.put(session_id, "preview_cache", updated)
+        return True
+    return store.compare_and_set(
+        session_id, "preview_cache", updated, revision_path=path, expected_revision=expected,
+    )
+
+
 def _require_session(store: SessionStore, session_id: str) -> dict:
     bind_session_id(session_id)
     data = store.get(session_id)
     if data is None:
         raise HTTPException(status_code=404, detail=f"Session {session_id} not found")
 
-    had_legacy_tolerance = LEGACY_MATERIAL_DELTA_E00_TOLERANCE_FIELD in data
-    migrated = normalize_material_tolerance_request(data) if had_legacy_tolerance else data
-    cache = migrated.get("preview_cache")
-    updated_cache = cache
-    if isinstance(cache, dict):
-        metadata = get_preview_cache_metadata(cache)
-        info = metadata.get("material_dynamic_layer_info")
-        if isinstance(info, dict):
-            try:
-                canonical_info = canonical_dynamic_material_cache_info(info)
-            except DynamicMaterialAliasConflict as exc:
-                raise HTTPException(
-                    status_code=409,
-                    detail={
-                        "code": "dynamic_material_parameter_conflict",
-                        "message": str(exc),
-                        "fields": [exc.legacy_key, exc.canonical_key],
-                    },
-                ) from exc
-            if canonical_info != info:
-                if is_preview_cache_artifact_ref(cache):
-                    updated_cache = merge_preview_cache_metadata(
-                        cache,
-                        {"material_dynamic_layer_info": canonical_info},
-                    )
-                else:
-                    updated_cache = dict(cache)
-                    updated_cache["material_dynamic_layer_info"] = canonical_info
+    cache = data.get("preview_cache")
+    if LEGACY_MATERIAL_DELTA_E00_TOLERANCE_FIELD not in data and (
+        not isinstance(cache, dict) or not legacy_dynamic_cache_fields(cache)
+    ):
+        return data
 
-    if had_legacy_tolerance:
-        store.put(
-            session_id,
-            MATERIAL_CAM16_UCS_TOLERANCE_FIELD,
-            migrated[MATERIAL_CAM16_UCS_TOLERANCE_FIELD],
-        )
-        delete_field = getattr(store, "delete", None)
-        if callable(delete_field):
-            delete_field(session_id, LEGACY_MATERIAL_DELTA_E00_TOLERANCE_FIELD)
-        else:
-            data.pop(LEGACY_MATERIAL_DELTA_E00_TOLERANCE_FIELD, None)
-        data = migrated
-    if updated_cache is not cache:
-        store.put(session_id, "preview_cache", updated_cache)
-        data["preview_cache"] = updated_cache
-    return data
+    # The first read is only a probe. A concurrent edit may already have
+    # published new arrays, metadata and history while we inspected it.
+    with replacement_history_lock(session_id):
+        while True:
+            data = store.get(session_id)
+            if data is None:
+                raise HTTPException(status_code=404, detail=f"Session {session_id} not found")
+            migrated = normalize_material_tolerance_request(data)
+            cache = data.get("preview_cache")
+            if isinstance(cache, dict):
+                updated = migrate_dynamic_cache_metadata(cache)
+                if updated is not cache:
+                    if not _publish_cache_migration(store, session_id, cache, updated):
+                        continue
+                    # Detached stores need the new projection. Never reassign
+                    # through a live session dict after the atomic publication.
+                    if migrated.get("preview_cache") is cache:
+                        migrated = {**migrated, "preview_cache": updated}
+            if LEGACY_MATERIAL_DELTA_E00_TOLERANCE_FIELD in data:
+                store.put(
+                    session_id,
+                    MATERIAL_CAM16_UCS_TOLERANCE_FIELD,
+                    migrated[MATERIAL_CAM16_UCS_TOLERANCE_FIELD],
+                )
+                store.delete(session_id, LEGACY_MATERIAL_DELTA_E00_TOLERANCE_FIELD)
+            return migrated
 
 
 def load_session_lut_runtime(

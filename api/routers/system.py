@@ -966,6 +966,9 @@ def get_settings() -> UserSettingsResponse:
         data = json.loads(SETTINGS_FILE.read_text(encoding="utf-8"))
         if not isinstance(data, dict):
             return UserSettingsResponse(status="success", settings=UserSettings())
+        # Older builds can save the legacy preference beside an unknown newer one.
+        if "material_cam16_ucs_tolerance" in data:
+            data.pop("material_delta_e00_tolerance", None)
         return UserSettingsResponse(status="success", settings=UserSettings(**data))
     except OSError as exc:
         log.warning(

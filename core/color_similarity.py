@@ -1,7 +1,7 @@
 """Perceptual colour-similarity helpers for the colour workspace.
 
 颜色工作台使用的感知色差工具：按 CAM16-UCS 色差判断“相近颜色”，并为
-目标颜色排序可打印的相似配方。模块只依赖 NumPy/OpenCV，不感知 API 或会话。
+目标颜色排序可打印的相似配方。模块使用 NumPy 和 core.color_science，不感知 API 或会话。
 """
 
 from __future__ import annotations

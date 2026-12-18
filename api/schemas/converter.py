@@ -11,11 +11,14 @@ from __future__ import annotations
 
 from enum import Enum
 from math import ceil
-from typing import Dict, List, Literal, Optional, Set, Tuple
+from typing import Any, Dict, List, Literal, Optional, Set, Tuple
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
-from api.dynamic_material_compatibility import normalize_material_tolerance_request
+from api.dynamic_material_compatibility import (
+    normalize_dynamic_material_request,
+    normalize_material_tolerance_request,
+)
 from api.dynamic_material_settings import normalize_dynamic_material_settings
 from api.schemas.dynamic_material import DynamicMaterialResultResponse
 from api.schemas.lut import LutSourceSelection
@@ -1052,6 +1055,11 @@ class EditorCommitResult(BaseModel):
     material_layer_benefit_curve: list[dict] | None = None
     material_layer_benefit_scope: str | None = None
     material_layer_benefit_pixel_count: int | None = Field(None, ge=0)
+
+    @field_validator("material_dynamic_recipes", "material_layer_benefit_curve", mode="before")
+    @classmethod
+    def _normalize_receipt_dynamic_fields(cls, value: Any) -> Any:
+        return normalize_dynamic_material_request(value)
 
 
 class EditorCommitStatusResponse(BaseModel):

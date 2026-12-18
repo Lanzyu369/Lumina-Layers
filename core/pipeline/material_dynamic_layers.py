@@ -79,8 +79,8 @@ def recompute_dynamic_material_benefit_curve(
 
     Args:
         color_entries: Saved exact results grouped by target color, including
-            per-layer-cap Delta-E00 values. 按目标色分组的已保存精确结果，包含
-            各层数上限对应的 Delta-E00。
+            per-layer-cap CAM16-UCS distances. 按目标色分组的已保存精确结果，包含
+            各层数上限对应的 CAM16-UCS 距离。
         target_rgb_map: Final ``H x W x 3`` uint8-compatible target ownership
             map. 最终的 ``H x W x 3``、可转换为 uint8 的目标色归属图。
         mask_solid: Optional ``H x W`` solid-pixel mask. ``None`` treats every

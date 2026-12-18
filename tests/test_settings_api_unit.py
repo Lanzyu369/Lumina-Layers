@@ -251,7 +251,7 @@ class TestGetSettings:
         )
         assert "material_delta_e00_tolerance" not in response.json()["settings"]
 
-    def test_get_settings_rejects_conflicting_tolerance_keys(
+    def test_get_settings_prefers_canonical_tolerance_on_disk(
         self,
         tmp_path: Path,
     ) -> None:
@@ -261,6 +261,7 @@ class TestGetSettings:
                 {
                     "material_delta_e00_tolerance": 0.3,
                     "material_cam16_ucs_tolerance": 0.9,
+                    "language": "en",
                 }
             ),
             encoding="utf-8",
@@ -268,7 +269,11 @@ class TestGetSettings:
         with patch("api.routers.system.SETTINGS_FILE", settings_file):
             response = client.get("/api/system/settings")
 
-        assert response.status_code == 409
+        assert response.status_code == 200
+        settings = response.json()["settings"]
+        assert settings["material_cam16_ucs_tolerance"] == 0.9
+        assert "material_delta_e00_tolerance" not in settings
+        assert settings["language"] == "en"
 
 
 # =========================================================================

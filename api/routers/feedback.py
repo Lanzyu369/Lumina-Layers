@@ -256,7 +256,8 @@ class BugReportContext(BaseModel):
         ge=0.0,
         le=5.0,
     )
-    material_dynamic: BugReportMaterialDynamic | None = None
+    material_delta_e00_tolerance: float | None = Field(default=None, ge=0.0, le=5.0)
+    material_dynamic: dict[str, Any] | None = None
     material_layer_height_mm: float | None = Field(default=None, ge=0.0, le=10.0)
     material_backing_material_dir_name: str | None = Field(default=None)
     preserve_upload_filename_for_3mf: bool | None = None
@@ -278,8 +279,18 @@ class BugReportContext(BaseModel):
 
     @model_validator(mode="before")
     @classmethod
-    def _normalize_legacy_material_tolerance(cls, value: Any) -> Any:
-        return normalize_material_tolerance_request(value)
+    def _check_material_tolerance_conflicts(cls, value: Any) -> Any:
+        normalize_material_tolerance_request(value)
+        return value
+
+    @field_validator("material_dynamic", mode="before")
+    @classmethod
+    def _validate_original_evidence(cls, value: Any) -> Any:
+        # Validate both byte limits and the typed projection, but archive the
+        # submitted keys. Older clients used the same spelling for two metrics.
+        if value is not None:
+            BugReportMaterialDynamic.model_validate(value)
+        return value
 
     @model_validator(mode="after")
     def _clear_inapplicable_material_dynamic(self) -> "BugReportContext":
@@ -363,6 +374,7 @@ _DYNAMIC_MATERIAL_CONTEXT_FIELDS = {
     "material_min_layer_count",
     "material_max_layer_count",
     "material_cam16_ucs_tolerance",
+    "material_delta_e00_tolerance",
     "material_dynamic",
 }
 

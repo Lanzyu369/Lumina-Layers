@@ -1492,6 +1492,18 @@ def test_submit_bug_report_legacy_tolerance_zero_vs_conflict_and_post_close_hash
     store = get_session_store()
     session_id = store.create()
 
+    evidence = _valid_material_dynamic()
+    recipe = evidence["recipes"][0]
+    recipe["selected_delta_e00"] = recipe.pop("selected_cam16_ucs_distance")
+    recipe["best_range_delta_e00"] = recipe.pop("best_range_cam16_ucs_distance")
+    recipe["fixed_max_delta_e00"] = recipe.pop("fixed_max_cam16_ucs_distance")
+    recipe["delta_e00_sacrifice"] = recipe.pop("cam16_ucs_distance_sacrifice")
+    for option in recipe["layer_cap_options"]:
+        option["delta_e00"] = option.pop("cam16_ucs_distance")
+    for point in evidence["benefit_curve"]:
+        point["weighted_mean_delta_e00"] = point.pop("weighted_mean_cam16_ucs_distance")
+        point["marginal_delta_e00_reduction"] = point.pop("marginal_cam16_ucs_distance_reduction")
+
     zero_payload = _payload()
     zero_payload["context"].update(
         {
@@ -1500,6 +1512,7 @@ def test_submit_bug_report_legacy_tolerance_zero_vs_conflict_and_post_close_hash
             "material_min_layer_count": 5,
             "material_max_layer_count": 7,
             "material_delta_e00_tolerance": 0.0,
+            "material_dynamic": evidence,
             "active_session_ids": {"converter": session_id, "single_stage": None},
         }
     )
@@ -1507,13 +1520,16 @@ def test_submit_bug_report_legacy_tolerance_zero_vs_conflict_and_post_close_hash
     assert ok_resp.status_code == 200
     ticket_id = ok_resp.json()["ticket_id"]
 
-    # Closing the source session must not affect the archived ticket evidence.
-    store.close(session_id)
     ticket_path = next(feedback_root.rglob(f"{ticket_id}/ticket.json"))
     expected_sha = hashlib.sha256(ticket_path.read_bytes()).hexdigest()
+    store.close(session_id)
+    assert hashlib.sha256(ticket_path.read_bytes()).hexdigest() == expected_sha
     ticket_json = json.loads(ticket_path.read_text(encoding="utf-8"))
-    assert ticket_json["context"]["material_cam16_ucs_tolerance"] == 0.0
-    assert "material_delta_e00_tolerance" not in ticket_json["context"]
+    assert ticket_json["schema_version"] == 3
+    assert ticket_json["context"]["material_delta_e00_tolerance"] == 0.0
+    assert "material_cam16_ucs_tolerance" not in ticket_json["context"]
+    assert ticket_json["context"]["material_dynamic"] == evidence
+    assert "历史 ΔE00" in ticket_path.with_name("summary.txt").read_text(encoding="utf-8")
 
     repro = load_bug_repro(
         ticket_id,
