@@ -10,7 +10,6 @@ import sys
 import time
 from typing import Any, NoReturn
 
-import cv2
 import numpy as np
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Response, UploadFile
 from api.editor_project import (
@@ -83,6 +82,7 @@ from api.visible_region_cache import (
 from config import LUTMetadata, OUTPUT_DIR, PaletteEntry
 from core.color_merger import ColorMerger
 from core.color_replacement import ColorReplacementManager
+from core.color_science import srgb_to_cam16_ucs
 from core.gradient_group_analyzer import REGION_ID_ENCODING_MULTIPLIER
 from core.gradient_region_requantize import (
     MaterialCandidateRuntimeCatalog,
@@ -120,7 +120,11 @@ from core.pipeline._input_validation_common import (
     load_and_validate_material_archive_profile,
 )
 from core.pipeline.processing_ops.lut_loader import load_lut
-from core.predictive_lut import predict_recipe_color
+from core.predictive_lut import (
+    predict_recipe_color,
+    recipe_prediction_from_rgb,
+    standardize_recipe_prediction,
+)
 from core.recipe_order import (
     convert_recipe_between_orders,
     normalize_layer_order,
@@ -4883,19 +4887,10 @@ def predict_recipe(
                     layer_height_mm=request.layer_height_mm,
                     substrate=substrate,
                 )
-                prediction = {
-                    "rgb": [int(v) for v in predicted_rgb_uint8.tolist()],
-                    "lab": [
-                        float(v)
-                        for v in _rgb_to_lab(
-                            predicted_rgb_uint8.reshape(1, 1, 3)
-                        )
-                        .reshape(3)
-                        .tolist()
-                    ],
-                    "source": "material_archive_forward_model",
-                    "runtime_mode_key": None,
-                }
+                prediction = recipe_prediction_from_rgb(
+                    predicted_rgb_uint8,
+                    source="material_archive_forward_model",
+                )
             except (FileNotFoundError, ValueError, OSError) as _exc:
                 # If material params are missing (e.g. test fixtures without
                 # real material archives), degrade to the previous top-layer
@@ -4912,17 +4907,11 @@ def predict_recipe(
                 )
                 if preview_rgb is None:
                     preview_rgb = np.asarray((128, 128, 128), dtype=np.uint8)
-                prediction = {
-                    "rgb": [int(v) for v in preview_rgb.tolist()],
-                    "lab": [
-                        float(v)
-                        for v in _rgb_to_lab(preview_rgb.reshape(1, 1, 3))
-                        .reshape(3)
-                        .tolist()
-                    ],
-                    "source": "material_archive_preview",
-                    "runtime_mode_key": None,
-                }
+                prediction = recipe_prediction_from_rgb(
+                    preview_rgb,
+                    source="material_archive_preview",
+                )
+        prediction = standardize_recipe_prediction(prediction)
     except (ValueError, TypeError, OSError, RuntimeError) as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
 
@@ -5571,9 +5560,10 @@ def apply_recipe_override(
                 )
                 predicted_lab = [
                     float(v)
-                    for v in _rgb_to_lab(
-                        predicted_rgb.reshape(1, 1, 3)
-                    ).reshape(3).tolist()
+                    for v in recipe_prediction_from_rgb(
+                        predicted_rgb,
+                        source="virtual_material",
+                    )["lab"]
                 ]
                 prediction_source = "virtual_material"
                 runtime_mode_key = None
@@ -5651,9 +5641,10 @@ def apply_recipe_override(
                         )
                         predicted_lab = [
                             float(v)
-                            for v in _rgb_to_lab(
-                                predicted_rgb.reshape(1, 1, 3)
-                            ).reshape(3).tolist()
+                            for v in recipe_prediction_from_rgb(
+                                predicted_rgb,
+                                source="material_archive_forward_model",
+                            )["lab"]
                         ]
                         prediction_source = "material_archive_forward_model"
                         runtime_mode_key = None
@@ -5664,12 +5655,14 @@ def apply_recipe_override(
                             + str(mat_exc)
                         ) from mat_exc
                 else:
-                    prediction = predict_recipe_color(
-                        metadata,
-                        recipe=request.recipe,
-                        layer_height_mm=request.layer_height_mm,
-                        color_layers=request.color_layers,
-                        layer_order=request.layer_order,
+                    prediction = standardize_recipe_prediction(
+                        predict_recipe_color(
+                            metadata,
+                            recipe=request.recipe,
+                            layer_height_mm=request.layer_height_mm,
+                            color_layers=request.color_layers,
+                            layer_order=request.layer_order,
+                        )
                     )
                     predicted_rgb = np.asarray(prediction.get("rgb", []), dtype=np.uint8)
                     if predicted_rgb.shape != (3,):
@@ -5708,12 +5701,6 @@ def apply_recipe_override(
                 if fallback_rgb is None:
                     fallback_rgb = np.asarray((128, 128, 128), dtype=np.uint8)
                 predicted_rgb = fallback_rgb
-                predicted_lab = [
-                    float(v)
-                    for v in _rgb_to_lab(
-                        predicted_rgb.reshape(1, 1, 3)
-                    ).reshape(3).tolist()
-                ]
                 # Distinguish the material-archive cache-backed fallback from
                 # the LUT pure-stack fallback so downstream logs and the UI
                 # can differentiate "no forward model, used archive preview"
@@ -5727,6 +5714,13 @@ def apply_recipe_override(
                         predict_exc
                     )
                 )
+                predicted_lab = [
+                    float(v)
+                    for v in recipe_prediction_from_rgb(
+                        predicted_rgb,
+                        source=prediction_source,
+                    )["lab"]
+                ]
                 runtime_mode_key = None
                 match_mode = prediction_source
 
@@ -6354,21 +6348,6 @@ def region_recipe(
     )
 
 
-def _rgb_to_lab(rgb_array: np.ndarray) -> np.ndarray:
-    """Convert RGB array to CIELAB color space via OpenCV.
-    通过 OpenCV 将 RGB 数组转换为 CIELAB 色彩空间。
-
-    Args:
-        rgb_array (np.ndarray): RGB values of shape (N, 3), dtype uint8. (RGB 值，形状 (N, 3))
-
-    Returns:
-        np.ndarray: LAB values of shape (N, 3), dtype float64. (LAB 值，形状 (N, 3))
-    """
-    rgb_2d = rgb_array.reshape(1, -1, 3).astype(np.uint8)
-    lab_2d = cv2.cvtColor(rgb_2d, cv2.COLOR_RGB2LAB)
-    return lab_2d.reshape(-1, 3).astype(np.float64)
-
-
 @router.post("/merge-colors")
 def merge_colors(
     request: ColorMergePreviewRequest,
@@ -6381,12 +6360,12 @@ def merge_colors(
     This endpoint is intentionally kept synchronous (no process pool offload)
     because the computation is lightweight: it operates on the cached palette
     (typically 3-64 colors) and the cached matched_rgb array from the /preview
-    step. Delta-E calculations involve small NumPy arrays (palette-sized, not
+    step. CAM16-UCS calculations involve small NumPy arrays (palette-sized, not
     image-sized), and pixel replacement uses simple mask operations.
     The heavy image processing was already completed in the /preview step.
     此端点有意保持同步执行（不卸载到进程池），因为计算量很小：
     仅对缓存的调色板（通常 3-64 色）和 /preview 步骤缓存的 matched_rgb 数组操作。
-    Delta-E 计算涉及小型 NumPy 数组（调色板级别，非图像级别），
+    CAM16-UCS 色距计算涉及小型 NumPy 数组（调色板级别，非图像级别），
     像素替换使用简单的掩码操作。
     繁重的图像处理已在 /preview 步骤中完成。
 
@@ -6423,7 +6402,7 @@ def merge_colors(
 
         if request.merge_enable:
             # Build merge map using ColorMerger
-            merger = ColorMerger(rgb_to_lab_func=_rgb_to_lab)
+            merger = ColorMerger(rgb_to_lab_func=srgb_to_cam16_ucs)
             merge_map = merger.build_merge_map(
                 palette,
                 threshold_percent=request.merge_threshold,

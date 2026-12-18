@@ -17,6 +17,7 @@ from api.app import app
 from api.dependencies import get_session_store, get_file_registry
 from api.file_registry import FileRegistry
 from api.session_store import SessionStore
+from api.schemas.converter import ColorMergePreviewRequest
 
 # Isolated store/registry per test module
 _test_store: SessionStore = SessionStore(ttl=1800)
@@ -42,6 +43,13 @@ def teardown_module(module):
 setup_module(None)
 
 client: TestClient = TestClient(app)
+
+
+def test_merge_request_phase_3a_defaults() -> None:
+    request = ColorMergePreviewRequest(session_id="session")
+
+    assert request.merge_threshold == 0.5
+    assert request.merge_max_distance == 10
 
 
 def _create_session_with_preview() -> str:
@@ -144,7 +152,7 @@ class TestSuccessfulMerge:
         """Create a session where some colors are low-usage and close to others."""
         sid = _test_store.create()
         # 10x10 image: 90 red(255,0,0), 5 near-red(254,0,0), 5 blue(0,0,255)
-        # near-red is 5% usage and very close to red in CIELAB space
+        # near-red is 5% usage and very close to red in CAM16-UCS
         matched = np.zeros((10, 10, 3), dtype=np.uint8)
         matched[:, :] = [255, 0, 0]          # 90 red
         matched[0, :5] = [254, 0, 0]         # 5 near-red (5%)

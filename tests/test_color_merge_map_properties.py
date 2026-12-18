@@ -14,23 +14,19 @@ from __future__ import annotations
 
 from typing import List, Tuple
 
-import cv2
 import numpy as np
 import hypothesis.strategies as st
+import pytest
 from hypothesis import given, settings
 
 from core.color_merger import ColorMerger
+from core.color_science import cam16_ucs_distance, srgb_to_cam16_ucs
 
 
 # ---------------------------------------------------------------------------
 # Helper: RGB to LAB conversion using OpenCV
 # ---------------------------------------------------------------------------
 
-def _rgb_to_lab(rgb_array: np.ndarray) -> np.ndarray:
-    """Convert RGB uint8 array (N,3) to LAB float64 array (N,3)."""
-    rgb_2d = rgb_array.reshape(1, -1, 3).astype(np.uint8)
-    lab_2d = cv2.cvtColor(rgb_2d, cv2.COLOR_RGB2LAB)
-    return lab_2d.reshape(-1, 3).astype(np.float64)
 
 
 # ---------------------------------------------------------------------------
@@ -103,7 +99,7 @@ class TestMergeMapConsistency:
           2. tgt is NOT a low-usage color
           3. No reverse mapping (tgt, src) exists (no cycles)
         """
-        merger = ColorMerger(_rgb_to_lab)
+        merger = ColorMerger(srgb_to_cam16_ucs)
         merge_map = merger.build_merge_map(palette, threshold_percent, max_distance)
 
         # Clamped threshold (same logic as build_merge_map)
@@ -125,3 +121,71 @@ class TestMergeMapConsistency:
             assert merge_map.get(tgt) != src, (
                 f"Cycle detected: {src} -> {tgt} and {tgt} -> {src}"
             )
+
+
+def _scaled_rgb_coordinates(rgb_array: np.ndarray) -> np.ndarray:
+    """Small deterministic coordinate space for exact boundary/tie fixtures."""
+    return np.asarray(rgb_array, dtype=np.float64) * 0.5
+
+
+def _entry(rgb: Tuple[int, int, int], percentage: float) -> dict:
+    return {
+        "hex": f"#{rgb[0]:02x}{rgb[1]:02x}{rgb[2]:02x}",
+        "color": rgb,
+        "percentage": percentage,
+    }
+
+
+def test_color_merger_uses_ucs_distance_and_phase_3a_default() -> None:
+    merger = ColorMerger(srgb_to_cam16_ucs)
+    color1 = (255, 0, 0)
+    color2 = (240, 10, 20)
+
+    expected = float(cam16_ucs_distance(
+        srgb_to_cam16_ucs(np.array([color1], dtype=np.uint8)),
+        srgb_to_cam16_ucs(np.array([color2], dtype=np.uint8)),
+    )[0])
+
+    assert merger.DEFAULT_MAX_DISTANCE == 10.0
+    assert merger.calculate_color_distance(color1, color2) == expected
+
+
+def test_merge_target_equal_distance_prefers_usage_and_includes_threshold() -> None:
+    merger = ColorMerger(_scaled_rgb_coordinates)
+    source = _entry((20, 0, 0), 0.4)
+    lower = _entry((0, 0, 0), 40.0)
+    higher_usage = _entry((40, 0, 0), 59.6)
+    palette = [source, lower, higher_usage]
+
+    # Both targets are exactly 10 units away; the inclusive boundary accepts
+    # both, and the higher-usage target wins the equal-distance tie.
+    assert merger.find_merge_target(source["hex"], palette, 10.0, {source["hex"]}) == higher_usage["hex"]
+    assert merger.find_merge_target(source["hex"], palette, 9.999, {source["hex"]}) is None
+
+
+def test_merge_map_does_not_chain_through_other_low_usage_colors() -> None:
+    merger = ColorMerger(_scaled_rgb_coordinates)
+    high = _entry((0, 0, 0), 99.0)
+    near_high = _entry((20, 0, 0), 0.4)
+    tail = _entry((40, 0, 0), 0.6)
+
+    merge_map = merger.build_merge_map(
+        [high, near_high, tail], threshold_percent=1.0, max_distance=15.0
+    )
+
+    # tail -> near_high -> high would be a transitive chain through a color
+    # that is itself removed. Only the direct high-usage merge is legal.
+    assert merge_map == {near_high["hex"]: high["hex"]}
+
+
+def test_merge_quality_has_10_5_ucs_half_life() -> None:
+    merger = ColorMerger(_scaled_rgb_coordinates)
+    target = _entry((0, 0, 0), 99.5)
+    source = _entry((21, 0, 0), 0.5)
+    merge_map = {source["hex"]: target["hex"]}
+
+    quality = merger.calculate_quality_metric(
+        [target, source], [_entry(target["color"], 100.0)], merge_map
+    )
+
+    assert quality == pytest.approx(50.0)

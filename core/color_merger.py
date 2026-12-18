@@ -3,7 +3,7 @@ Lumina Studio - Color Merger
 
 Intelligent color merger for simplifying color palettes.
 Identifies low-usage colors and merges them with perceptually similar
-high-usage colors using CIELAB color space.
+high-usage colors using CAM16-UCS (D65/10°).
 """
 
 from typing import Dict, List, Optional, Set, Tuple, Callable
@@ -18,25 +18,25 @@ class ColorMerger:
     Intelligent color merger for simplifying color palettes.
 
     This class identifies low-usage colors and merges them with
-    perceptually similar high-usage colors using CIELAB color space.
+    perceptually similar high-usage colors using CAM16-UCS (D65/10°).
 
-    The merger uses Delta-E (CIE76) distance metric to find perceptually
-    similar colors, ensuring that merged colors look natural to the human eye.
+    Distances are Euclidean in CAM16-UCS. The conversion function remains
+    injectable for compatibility and focused tests.
     """
 
     # Default configuration values
     DEFAULT_THRESHOLD_PERCENT = 0.5  # Default usage threshold (0.5%)
-    DEFAULT_MAX_DISTANCE = 20.0  # Default max Delta-E distance
+    DEFAULT_MAX_DISTANCE = 10.0  # Default maximum CAM16-UCS distance
 
     def __init__(self, rgb_to_lab_func: Callable):
         """
         Initialize the color merger.
 
         Args:
-            rgb_to_lab_func: Function to convert RGB to LAB color space.
+            rgb_to_lab_func: Function to convert RGB to CAM16-UCS coordinates.
                             Should accept np.ndarray of shape (N, 3) with dtype uint8
-                            and return np.ndarray of shape (N, 3) with LAB values.
-                            Example: LuminaImageProcessor._rgb_to_lab
+                            and return np.ndarray of shape (N, 3).
+                            Production callers use ``srgb_to_cam16_ucs``.
         """
         self.rgb_to_lab = rgb_to_lab_func
 
@@ -76,17 +76,16 @@ class ColorMerger:
 
     def calculate_color_distance(self, color1_rgb: Tuple[int, int, int], color2_rgb: Tuple[int, int, int]) -> float:
         """
-        Calculate perceptual distance between two colors using Delta-E (CIE76).
+        Calculate perceptual distance between two colors in CAM16-UCS.
 
-        The Delta-E distance is calculated in CIELAB color space using the formula:
-        Delta-E = sqrt((L2-L1)² + (a2-a1)² + (b2-b1)²)
+        The distance is the Euclidean norm of the ``(J', a', b')`` difference.
 
         Args:
             color1_rgb: RGB tuple (0-255)
             color2_rgb: RGB tuple (0-255)
 
         Returns:
-            Delta-E distance (CIE76 formula)
+            CAM16-UCS Euclidean distance
 
         Example:
             >>> merger = ColorMerger(some_rgb_to_lab_func)
@@ -98,14 +97,12 @@ class ColorMerger:
         rgb1 = np.array([color1_rgb], dtype=np.uint8)
         rgb2 = np.array([color2_rgb], dtype=np.uint8)
 
-        # Convert to LAB color space
-        lab1 = self.rgb_to_lab(rgb1)[0]  # Shape: (3,)
-        lab2 = self.rgb_to_lab(rgb2)[0]  # Shape: (3,)
+        # Convert to CAM16-UCS coordinates
+        ucs1 = self.rgb_to_lab(rgb1)[0]  # Shape: (3,)
+        ucs2 = self.rgb_to_lab(rgb2)[0]  # Shape: (3,)
 
-        # Calculate Euclidean distance in LAB space (Delta-E CIE76)
-        delta_e = np.sqrt(np.sum((lab2 - lab1) ** 2))
-
-        return float(delta_e)
+        # Calculate Euclidean distance in CAM16-UCS
+        return float(np.sqrt(np.sum((ucs2 - ucs1) ** 2)))
 
     def find_merge_target(
         self, source_color: str, palette: List[dict], max_distance: float, excluded_colors: Set[str]
@@ -114,7 +111,7 @@ class ColorMerger:
         Find the best merge target for a low usage color.
 
         The best target is the color with:
-        1. Smallest Delta-E distance to the source color
+        1. Smallest CAM16-UCS distance to the source color
         2. Not in the excluded_colors set (other low usage colors)
         3. Distance within max_distance threshold
         4. If multiple colors have the same distance, select the one with highest usage
@@ -122,7 +119,7 @@ class ColorMerger:
         Args:
             source_color: Hex color code to merge
             palette: Color palette with usage information
-            max_distance: Maximum Delta-E distance for merging
+            max_distance: Maximum CAM16-UCS distance for merging
             excluded_colors: Set of colors to exclude (other low usage colors)
 
         Returns:
@@ -195,7 +192,7 @@ class ColorMerger:
         Args:
             palette: Color palette from extract_color_palette()
             threshold_percent: Minimum usage percentage
-            max_distance: Maximum Delta-E distance
+            max_distance: Maximum CAM16-UCS distance
 
         Returns:
             Dict mapping source hex colors to target hex colors
@@ -314,7 +311,7 @@ class ColorMerger:
 
         The metric is calculated based on:
         1. Number of colors merged (fewer merges = higher quality)
-        2. Average Delta-E distance of merged colors (smaller distances = higher quality)
+        2. Average CAM16-UCS distance of merged colors (smaller distances = higher quality)
         3. Usage percentage of merged colors (merging low-usage colors has less impact)
 
         Args:
@@ -348,7 +345,7 @@ class ColorMerger:
         # Build palette lookup
         palette_dict = {entry["hex"]: entry for entry in original_palette}
 
-        # Calculate weighted average Delta-E distance
+        # Calculate weighted average CAM16-UCS distance
         total_weight = 0.0
         weighted_distance = 0.0
 
@@ -369,21 +366,12 @@ class ColorMerger:
 
         avg_distance = weighted_distance / total_weight
 
-        # Convert distance to quality score
-        # Typical Delta-E values:
-        # 0-1: Not perceptible
-        # 1-2: Perceptible through close observation
-        # 2-10: Perceptible at a glance
-        # 10-50: Colors are more different than similar
-        # 50+: Colors are completely different
-
-        # Map distance to quality score (0-100)
-        # Use exponential decay: quality = 100 * exp(-distance / scale)
-        # where scale is chosen so that distance=20 gives quality~50
-        scale = 20.0 / np.log(2)  # ~28.85
+        # Convert distance to quality score. The exponential half-life is
+        # 10.5 CAM16-UCS units: an average merge at that distance scores 50.
+        scale = 10.5 / np.log(2)
 
         # Clamp to avoid overflow and ensure 0-100 range
-        avg_distance = min(avg_distance, 200.0)  # Cap at 200 Delta-E
+        avg_distance = min(avg_distance, 200.0)
         quality = 100.0 * np.exp(-avg_distance / scale)
         quality = max(0.0, min(100.0, quality))  # Clamp to [0, 100]
 

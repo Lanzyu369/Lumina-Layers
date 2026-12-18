@@ -1335,6 +1335,7 @@ class TestPredictRecipeColor:
         data = response.json()
         assert data["status"] == "ok"
         assert data["rgb"] == [255, 255, 255]
+        assert data["lab"] == [100.0, 0.0, 0.0]
         assert data["runtime_mode_key"] == "0.08x5"
 
     @patch(
@@ -2207,3 +2208,4 @@ def test_recipe_search_preserves_package_encoding_on_ambiguous_slice(monkeypatch
     )
     assert response.status_code == 200, response.text
     np.testing.assert_allclose(response.json()["items"][0]["rgb"], [0, 81, 116], atol=1)
+    np.testing.assert_allclose(response.json()["items"][0]["lab"], [30.0, -20.0, -30.0])

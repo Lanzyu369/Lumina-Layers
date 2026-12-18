@@ -1170,9 +1170,9 @@ def update_preview_with_replacements(
     # Apply merge map first (if provided)
     if merge_map:
         from core.color_merger import ColorMerger
-        from core.image_processing import LuminaImageProcessor
+        from core.color_science import srgb_to_cam16_ucs
 
-        merger = ColorMerger(LuminaImageProcessor._rgb_to_lab)
+        merger = ColorMerger(srgb_to_cam16_ucs)
         matched_rgb = merger.apply_color_merging(matched_rgb, merge_map)
 
     # Apply region replacements in-order (later items override earlier items)

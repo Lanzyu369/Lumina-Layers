@@ -1163,8 +1163,8 @@ class ColorMergePreviewRequest(BaseModel):
     预览颜色合并结果的请求模型。
 
     Used by ``POST /api/convert/merge-colors`` to preview the effect of
-    merging similar colors based on CIELAB distance thresholds.
-    用于 ``POST /api/convert/merge-colors``，预览基于 CIELAB 色差阈值
+    merging similar colors based on CAM16-UCS distance thresholds.
+    用于 ``POST /api/convert/merge-colors``，预览基于 CAM16-UCS 色差阈值
     合并相似颜色的效果。
 
     Attributes:
@@ -1172,16 +1172,16 @@ class ColorMergePreviewRequest(BaseModel):
             Session ID。
         merge_enable: Whether color merging is enabled.
             是否启用颜色合并。
-        merge_threshold: CIELAB color difference threshold for merging.
-            CIELAB 色差阈值。
-        merge_max_distance: Maximum pixel distance for merge candidates.
-            最大合并距离 (px)。
+        merge_threshold: Low-usage pixel percentage threshold for merging.
+            低用量颜色的像素占比阈值。
+        merge_max_distance: Maximum CAM16-UCS distance for merge candidates.
+            合并候选色的最大 CAM16-UCS 色距。
     """
 
     session_id: str = Field(..., description="Session ID")
     merge_enable: bool = Field(True, description="启用颜色合并")
-    merge_threshold: float = Field(0.5, ge=0.1, le=5.0, description="CIELAB 色差阈值")
-    merge_max_distance: int = Field(20, ge=5, le=50, description="最大合并距离 (px)")
+    merge_threshold: float = Field(0.5, ge=0.1, le=5.0, description="低用量颜色像素占比阈值 (%)")
+    merge_max_distance: int = Field(10, ge=5, le=50, description="最大 CAM16-UCS 合并色距")
 
 
 class ColorHighlightRequest(BaseModel):
