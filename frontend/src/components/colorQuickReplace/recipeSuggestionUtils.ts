@@ -9,15 +9,15 @@ export interface RecipeChannel {
   hex: string | null;
 }
 
-/** ΔE00 thresholds that map to user-facing match-quality labels. */
-const DELTA_E_CLOSE = 2;
-const DELTA_E_NEAR = 5;
+/** CAM16-UCS thresholds that map to user-facing match-quality labels. */
+const CAM16_UCS_CLOSE = 2;
+const CAM16_UCS_NEAR = 5;
 
-/** Return the i18n key describing how close a ΔE00 match is. */
-export function deltaEQualityKey(deltaE: number): string {
-  if (deltaE <= DELTA_E_CLOSE) return "quick_replace_delta_e_close";
-  if (deltaE <= DELTA_E_NEAR) return "quick_replace_delta_e_near";
-  return "quick_replace_delta_e_far";
+/** Return the i18n key describing how close a CAM16-UCS match is. */
+export function cam16UcsQualityKey(distance: number): string {
+  if (distance <= CAM16_UCS_CLOSE) return "quick_replace_cam16_ucs_close";
+  if (distance <= CAM16_UCS_NEAR) return "quick_replace_cam16_ucs_near";
+  return "quick_replace_cam16_ucs_far";
 }
 
 /** Human-readable layer list, viewing face first (e.g. ``Red / White``). */

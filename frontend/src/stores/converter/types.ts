@@ -506,7 +506,7 @@ export interface ConverterState {
   /** Unconfirmed gesture intents for immediate visual feedback only. */
   pendingSelectionMutations: PendingSelectionMutation[];
   brushSizePx: number;
-  /** CIEDE2000 tolerance used by the colour-range selection tool. */
+  /** CAM16-UCS tolerance used by the colour-range selection tool. */
   colorRangeTolerance: number;
   selectedColors: Set<string>;
   regionData: RegionData | null;

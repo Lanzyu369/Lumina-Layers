@@ -39,25 +39,25 @@ const DYNAMIC_RECIPE: DynamicMaterialRecipe = {
   padding_layer_count: 2,
   actual_recipe_top_to_bottom: [0, 1, 0, 1, 0],
   print_recipe_top_to_bottom: [0, 1, 0, 1, 0, 1, 1],
-  selected_delta_e00: 0.7,
-  best_range_delta_e00: 0.4,
-  fixed_max_delta_e00: 0.5,
-  delta_e00_sacrifice: 0.3,
+  selected_cam16_ucs_distance: 0.7,
+  best_range_cam16_ucs_distance: 0.4,
+  fixed_max_cam16_ucs_distance: 0.5,
+  cam16_ucs_distance_sacrifice: 0.3,
   layer_cap_options: ([5, 6, 7] as const).map((cap) => ({
       max_effective_layer_count: cap,
       actual_layer_count: 5,
       matched_srgb: [238, 218, 198],
       actual_recipe_top_to_bottom: [0, 1, 0, 1, 0],
       print_recipe_top_to_bottom: [0, 1, 0, 1, 0, 1, 1],
-      delta_e00: 0.7,
+      cam16_ucs_distance: 0.7,
     })),
 };
 
 const BENEFIT_CURVE: MaterialLayerBenefitPoint[] = ([5, 6, 7] as const).map(
   (cap) => ({
     max_effective_layer_count: cap,
-    weighted_mean_delta_e00: 0.7,
-    marginal_delta_e00_reduction: 0.2,
+    weighted_mean_cam16_ucs_distance: 0.7,
+    marginal_cam16_ucs_distance_reduction: 0.2,
   }),
 );
 
@@ -82,7 +82,7 @@ function enableDynamicMaterial(
     material_dynamic_layer_count_enabled: true,
     material_min_layer_count: 5,
     material_max_layer_count: 7,
-    material_delta_e00_tolerance: 0.7,
+    material_cam16_ucs_tolerance: 0.7,
   };
 }
 
@@ -394,7 +394,7 @@ describe("recipe/importRecipe", () => {
         material_dynamic_layer_count_enabled: false,
         material_min_layer_count: 5,
         material_max_layer_count: 10,
-        material_delta_e00_tolerance: 0.65,
+        material_cam16_ucs_tolerance: 0.65,
       };
 
       const { state, warnings } = restoreConverterRecipe(
@@ -537,7 +537,7 @@ describe("recipe/importRecipe", () => {
         } as ConverterState;
         const firstExport = exportConverterRecipe(
           state,
-          { ...DEFAULT_SETTINGS, materialDeltaE00Tolerance: 0.7 },
+          { ...DEFAULT_SETTINGS, materialCam16UcsTolerance: 0.7 },
           "fp123",
         );
         const recipe = createTestRecipe();
@@ -548,7 +548,7 @@ describe("recipe/importRecipe", () => {
         );
         const secondExport = exportConverterRecipe(
           { ...state, ...restored.state } as ConverterState,
-          { ...DEFAULT_SETTINGS, materialDeltaE00Tolerance: 0.7 },
+          { ...DEFAULT_SETTINGS, materialCam16UcsTolerance: 0.7 },
           "fp123",
         );
 
@@ -939,5 +939,84 @@ describe("recipe/migration", () => {
   it("rejects non-object input", () => {
     expect(() => migrateRecipe(null)).toThrow("not an object");
     expect(() => migrateRecipe("string")).toThrow("not an object");
+  });
+
+  it("migrates legacy V5 dynamic material fields preserving explicit zero and rejecting conflicts", () => {
+    const legacy = createTestRecipe({ schema_version: 5 });
+    enableDynamicMaterial(legacy);
+    const source = legacy.recipe.converter!.source as unknown as Record<string, unknown>;
+    delete source.material_cam16_ucs_tolerance;
+    source.material_delta_e00_tolerance = 0;
+    legacy.recipe.converter!.material_dynamic = {
+      recipes: [
+        {
+          target_srgb: [240, 220, 200],
+          matched_srgb: [238, 218, 198],
+          actual_layer_count: 5,
+          padding_layer_count: 2,
+          actual_recipe_top_to_bottom: [0, 1, 0, 1, 0],
+          print_recipe_top_to_bottom: [0, 1, 0, 1, 0, 1, 1],
+          selected_delta_e00: 0.7,
+          best_range_delta_e00: 0.4,
+          fixed_max_delta_e00: 0.5,
+          delta_e00_sacrifice: 0.3,
+          layer_cap_options: ([5, 6, 7] as const).map((cap) => ({
+            max_effective_layer_count: cap,
+            actual_layer_count: 5,
+            matched_srgb: [238, 218, 198],
+            actual_recipe_top_to_bottom: [0, 1, 0, 1, 0],
+            print_recipe_top_to_bottom: [0, 1, 0, 1, 0, 1, 1],
+            delta_e00: 0.7,
+          })),
+        },
+      ],
+      benefit_curve: ([5, 6, 7] as const).map((cap) => ({
+        max_effective_layer_count: cap,
+        weighted_mean_delta_e00: 0.7,
+        marginal_delta_e00_reduction: 0.2,
+      })),
+    } as unknown as LuminaRecipe["recipe"]["converter"] extends infer C
+      ? C extends { material_dynamic?: infer M } ? M : never
+      : never;
+
+    const migrated = migrateRecipe(legacy);
+    expect(migrated.recipe.converter!.source!.material_cam16_ucs_tolerance).toBe(0);
+    expect(
+      "material_delta_e00_tolerance" in migrated.recipe.converter!.source!,
+    ).toBe(false);
+    expect(
+      migrated.recipe.converter!.material_dynamic!.recipes[0].selected_cam16_ucs_distance,
+    ).toBe(0.7);
+    expect(
+      migrated.recipe.converter!.material_dynamic!.recipes[0].layer_cap_options[0].cam16_ucs_distance,
+    ).toBe(0.7);
+    expect(
+      migrated.recipe.converter!.material_dynamic!.benefit_curve[0].weighted_mean_cam16_ucs_distance,
+    ).toBe(0.7);
+
+    // Restoring directly from a migrated legacy card retains dynamic metadata.
+    const restored = restoreConverterRecipe(migrated, LOCAL_LUTS);
+    expect(restored.state.materialDynamicRecipes).toHaveLength(1);
+    expect(restored.state.materialDynamicRecipes![0].selected_cam16_ucs_distance).toBe(0.7);
+
+    // Conflicting legacy and canonical tolerance keys throw on migration.
+    const conflictTol = createTestRecipe({ schema_version: 5 });
+    enableDynamicMaterial(conflictTol);
+    (conflictTol.recipe.converter!.source as unknown as Record<string, unknown>).material_delta_e00_tolerance = 0.2;
+    expect(() => migrateRecipe(conflictTol)).toThrow(/conflicting/i);
+
+    // Conflicting nested dynamic distance keys throw on migration.
+    const conflictDyn = createTestRecipe({ schema_version: 5 });
+    enableDynamicMaterial(conflictDyn);
+    conflictDyn.recipe.converter!.material_dynamic = {
+      recipes: [
+        {
+          ...DYNAMIC_RECIPE,
+          selected_delta_e00: 1.9,
+        } as unknown as DynamicMaterialRecipe,
+      ],
+      benefit_curve: BENEFIT_CURVE,
+    };
+    expect(() => migrateRecipe(conflictDyn)).toThrow(/conflicting/i);
   });
 });

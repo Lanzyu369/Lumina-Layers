@@ -21,6 +21,7 @@ import {
   RECIPE_IMPORT_WARNING_SPATIAL_EDITS_NOT_SERIALIZED,
   restoreConverterRecipe,
 } from "./importRecipe";
+import { normalizeLegacyMaterialToleranceField } from "./dynamicMaterialMetadata";
 import { hasLuminaRecipe } from "./pngMetadata";
 import type { LuminaRecipe } from "./types";
 import type { RestoreResult } from "./importRecipe";
@@ -265,15 +266,21 @@ export function applyImport(
   const store = useConverterStore.getState();
   const conv = restoreResult.recipe.recipe.converter;
 
+  const normalizedSource =
+    conv?.source && typeof conv.source === "object"
+      ? normalizeLegacyMaterialToleranceField(
+          conv.source as unknown as Record<string, unknown>,
+        )
+      : undefined;
   const importedTolerance = isMaterialArchiveSourceVersion(
     conv?.source?.source_version,
   )
-    ? conv?.source?.material_delta_e00_tolerance
+    ? normalizedSource?.material_cam16_ucs_tolerance
     : undefined;
   if (typeof importedTolerance === "number") {
     useSettingsStore
       .getState()
-      .setMaterialDeltaE00Tolerance(importedTolerance);
+      .setMaterialCam16UcsTolerance(importedTolerance);
   }
 
   // 1. Use the named importRecipeState action (handles crop suppression internally)

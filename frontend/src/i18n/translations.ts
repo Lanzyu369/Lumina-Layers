@@ -2896,8 +2896,8 @@ export const translations: Record<string, Record<"zh" | "en", string>> = {
     en: "Tolerance",
   },
   selection_color_range_hint: {
-    zh: "点击图中的颜色，会选中所有色差（ΔE00）不超过容差的色块；容差为 0 时只选完全相同的颜色。再点一次同一颜色可取消。",
-    en: "Click a color on the image to select every block whose color difference (ΔE00) is within the tolerance; 0 selects only the exact color. Click the same color again to deselect.",
+    zh: "点击图中的颜色，会选中所有色差（CAM16-UCS）不超过容差的色块；容差为 0 时只选完全相同的颜色。再点一次同一颜色可取消。",
+    en: "Click a color on the image to select every block whose color difference (CAM16-UCS) is within the tolerance; 0 selects only the exact color. Click the same color again to deselect.",
   },
   quick_replace_title: {
     zh: "快速换色与相似配方",
@@ -3023,19 +3023,19 @@ export const translations: Record<string, Record<"zh" | "en", string>> = {
     zh: "当前图像里已经用到了这个颜色",
     en: "This color is already used in the current image",
   },
-  quick_replace_delta_e_value: {
-    zh: "色差 ΔE {value}",
-    en: "ΔE {value}",
+  quick_replace_cam16_ucs_value: {
+    zh: "色差 CAM16-UCS {value}",
+    en: "CAM16-UCS {value}",
   },
-  quick_replace_delta_e_close: {
+  quick_replace_cam16_ucs_close: {
     zh: "几乎一致",
     en: "Near match",
   },
-  quick_replace_delta_e_near: {
+  quick_replace_cam16_ucs_near: {
     zh: "接近",
     en: "Close",
   },
-  quick_replace_delta_e_far: {
+  quick_replace_cam16_ucs_far: {
     zh: "差异明显",
     en: "Visible difference",
   },
@@ -3375,21 +3375,21 @@ export const translations: Record<string, Record<"zh" | "en", string>> = {
     zh: "构建采用稀疏存储，内存只随实际可达配方数增长（与档位无关），极致档也不会爆内存；查找时间会随档位略有增加，但通常仍是毫秒级。改动后旧缓存不会被覆盖，首次点击「构建」时会产生对应分辨率的新缓存文件。",
     en: "Builds use sparse storage, so memory grows with the number of physically reachable recipes (not with the tier) — even the ultra tiers stay lightweight. Per-lookup time grows mildly with tier but typically stays in the millisecond range. Existing caches are not overwritten — the first build at a new resolution produces a separate cache file.",
   },
-  "settings.material_delta_e00_tolerance_heading": {
+  "settings.material_cam16_ucs_tolerance_heading": {
     zh: "动态叠层颜色容差",
     en: "Dynamic-layer color tolerance",
   },
-  "settings.material_delta_e00_tolerance_description": {
-    zh: "控制动态材料模式可用多少综合色差换取更短的有效配方。",
-    en: "Controls how much color difference dynamic material mode may trade for a shorter effective recipe.",
+  "settings.material_cam16_ucs_tolerance_description": {
+    zh: "控制动态材料模式可用多少感知色差（CAM16-UCS）换取更短的有效配方。",
+    en: "Controls how much perceptual color difference (CAM16-UCS) dynamic material mode may trade for a shorter effective recipe.",
   },
-  "settings.material_delta_e00_tolerance_label": {
-    zh: "动态叠层 ΔE00 容差",
-    en: "Dynamic-layer ΔE00 tolerance",
+  "settings.material_cam16_ucs_tolerance_label": {
+    zh: "动态叠层 CAM16-UCS 容差",
+    en: "Dynamic-layer CAM16-UCS tolerance",
   },
-  "settings.material_delta_e00_tolerance_hint": {
-    zh: "程序先求出范围内的精确 CIEDE2000 最佳值，再选择不超过最佳值加此容差的最短配方。允许范围 0.0–5.0，步进 0.1。",
-    en: "The solver first finds the exact CIEDE2000 optimum in range, then chooses the shortest recipe no worse than that optimum plus this tolerance. Allowed range: 0.0–5.0 in 0.1 steps.",
+  "settings.material_cam16_ucs_tolerance_hint": {
+    zh: "程序先求出范围内的精确 CAM16-UCS 最佳值，再选择不超过最佳值加此容差的最短配方。允许范围 0.0–5.0，步进 0.1。",
+    en: "The solver first finds the exact CAM16-UCS optimum in range, then chooses the shortest recipe no worse than that optimum plus this tolerance. Allowed range: 0.0–5.0 in 0.1 steps.",
   },
   "settings.svg_pixels_per_mm_heading": {
     zh: "SVG 清晰度",
@@ -6205,8 +6205,8 @@ export const translations: Record<string, Record<"zh" | "en", string>> = {
     en: "Hue protection is automatically handled when high-precision matching is enabled; no need to enable manually.",
   },
   adv_hue_protection_dynamic_hint: {
-    zh: "动态有效叠层模式由精确 CIEDE2000 统一评分，色相保护和暗色彩度修正不会参与计算。",
-    en: "Dynamic effective-layer mode is scored entirely by exact CIEDE2000; hue protection and dark-chroma adjustments are not applied.",
+    zh: "动态有效叠层模式由精确 CAM16-UCS 统一评分，色相保护和暗色彩度修正不会参与计算。",
+    en: "Dynamic effective-layer mode is scored entirely by exact CAM16-UCS; hue protection and dark-chroma adjustments are not applied.",
   },
   adv_hue_protection_dynamic_status: {
     zh: "动态叠层模式下，色相保护和暗色彩度修正不可用。",
@@ -6779,17 +6779,17 @@ export const translations: Record<string, Record<"zh" | "en", string>> = {
     zh: "节省层数",
     en: "Layers saved",
   },
-  palette_dynamic_selected_delta_e00: {
-    zh: "当前 ΔE00",
-    en: "Selected ΔE00",
+  palette_dynamic_selected_cam16_ucs_distance: {
+    zh: "当前 CAM16-UCS",
+    en: "Selected CAM16-UCS",
   },
-  palette_dynamic_fixed_delta_e00: {
-    zh: "固定最大层数 ΔE00",
-    en: "Fixed-max ΔE00",
+  palette_dynamic_fixed_cam16_ucs_distance: {
+    zh: "固定最大层数 CAM16-UCS",
+    en: "Fixed-max CAM16-UCS",
   },
-  palette_dynamic_best_delta_e00: {
-    zh: "范围最佳 ΔE00",
-    en: "Range-best ΔE00",
+  palette_dynamic_best_cam16_ucs_distance: {
+    zh: "范围最佳 CAM16-UCS",
+    en: "Range-best CAM16-UCS",
   },
   palette_dynamic_sacrifice: {
     zh: "容差损失",
@@ -6808,8 +6808,8 @@ export const translations: Record<string, Record<"zh" | "en", string>> = {
     en: "{count} layers",
   },
   palette_dynamic_benefit_mean: {
-    zh: "平均 ΔE00 {value}",
-    en: "Mean ΔE00 {value}",
+    zh: "平均 CAM16-UCS {value}",
+    en: "Mean CAM16-UCS {value}",
   },
   palette_dynamic_benefit_baseline: {
     zh: "起始层数",

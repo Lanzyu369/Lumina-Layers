@@ -25,10 +25,10 @@ const DYNAMIC_MATERIAL_RESULT = {
       padding_layer_count: 2,
       actual_recipe_top_to_bottom: [0, 1, 0, 1, 0],
       print_recipe_top_to_bottom: [0, 1, 0, 1, 0, 1, 1],
-      selected_delta_e00: 0.3,
-      best_range_delta_e00: 0.2,
-      fixed_max_delta_e00: 0.4,
-      delta_e00_sacrifice: 0.1,
+      selected_cam16_ucs_distance: 0.3,
+      best_range_cam16_ucs_distance: 0.2,
+      fixed_max_cam16_ucs_distance: 0.4,
+      cam16_ucs_distance_sacrifice: 0.1,
       layer_cap_options: [
         {
           max_effective_layer_count: 5,
@@ -36,7 +36,7 @@ const DYNAMIC_MATERIAL_RESULT = {
           matched_srgb: [20, 30, 40] as [number, number, number],
           actual_recipe_top_to_bottom: [0, 1, 0, 1, 0],
           print_recipe_top_to_bottom: [0, 1, 0, 1, 0, 1, 1],
-          delta_e00: 0.3,
+          cam16_ucs_distance: 0.3,
         },
         {
           max_effective_layer_count: 6,
@@ -44,7 +44,7 @@ const DYNAMIC_MATERIAL_RESULT = {
           matched_srgb: [20, 30, 40] as [number, number, number],
           actual_recipe_top_to_bottom: [0, 1, 0, 1, 0],
           print_recipe_top_to_bottom: [0, 1, 0, 1, 0, 1, 1],
-          delta_e00: 0.3,
+          cam16_ucs_distance: 0.3,
         },
         {
           max_effective_layer_count: 7,
@@ -52,7 +52,7 @@ const DYNAMIC_MATERIAL_RESULT = {
           matched_srgb: [20, 30, 40] as [number, number, number],
           actual_recipe_top_to_bottom: [0, 1, 0, 1, 0],
           print_recipe_top_to_bottom: [0, 1, 0, 1, 0, 1, 1],
-          delta_e00: 0.3,
+          cam16_ucs_distance: 0.3,
         },
       ],
     },
@@ -60,18 +60,18 @@ const DYNAMIC_MATERIAL_RESULT = {
   benefit_curve: [
     {
       max_effective_layer_count: 5,
-      weighted_mean_delta_e00: 0.3,
-      marginal_delta_e00_reduction: 0,
+      weighted_mean_cam16_ucs_distance: 0.3,
+      marginal_cam16_ucs_distance_reduction: 0,
     },
     {
       max_effective_layer_count: 6,
-      weighted_mean_delta_e00: 0.25,
-      marginal_delta_e00_reduction: 0.05,
+      weighted_mean_cam16_ucs_distance: 0.25,
+      marginal_cam16_ucs_distance_reduction: 0.05,
     },
     {
       max_effective_layer_count: 7,
-      weighted_mean_delta_e00: 0.2,
-      marginal_delta_e00_reduction: 0.05,
+      weighted_mean_cam16_ucs_distance: 0.2,
+      marginal_cam16_ucs_distance_reduction: 0.05,
     },
   ],
   scope: "automatic_pixels" as const,
@@ -207,7 +207,7 @@ describe("collectBugReportContext", () => {
       material_dynamic_layer_count_enabled: null,
       material_min_layer_count: null,
       material_max_layer_count: null,
-      material_delta_e00_tolerance: null,
+      material_cam16_ucs_tolerance: null,
       material_dynamic: null,
       material_layer_height_mm: null,
       material_backing_material_dir_name: null,
@@ -454,7 +454,7 @@ describe("collectBugReportContext", () => {
       materialLayerBenefitScope: DYNAMIC_MATERIAL_RESULT.scope,
       materialLayerBenefitPixelCount: DYNAMIC_MATERIAL_RESULT.pixel_count,
     });
-    useSettingsStore.setState({ materialDeltaE00Tolerance: 0.4 });
+    useSettingsStore.setState({ materialCam16UcsTolerance: 0.4 });
     useWidgetStore.setState({ activeTab: "converter" });
 
     const context = collectBugReportContext();
@@ -462,7 +462,7 @@ describe("collectBugReportContext", () => {
     expect(context.material_dynamic_layer_count_enabled).toBe(true);
     expect(context.material_min_layer_count).toBe(5);
     expect(context.material_max_layer_count).toBe(9);
-    expect(context.material_delta_e00_tolerance).toBe(0.4);
+    expect(context.material_cam16_ucs_tolerance).toBe(0.4);
     expect(context.material_backing_material_dir_name).toBe("brand/white");
     expect(context.material_dynamic).toEqual(DYNAMIC_MATERIAL_RESULT);
   });
@@ -484,7 +484,7 @@ describe("collectBugReportContext", () => {
       materialLayerBenefitScope: DYNAMIC_MATERIAL_RESULT.scope,
       materialLayerBenefitPixelCount: DYNAMIC_MATERIAL_RESULT.pixel_count,
     });
-    useSettingsStore.setState({ materialDeltaE00Tolerance: 0.35 });
+    useSettingsStore.setState({ materialCam16UcsTolerance: 0.35 });
     useWidgetStore.setState({ activeTab: "converter" });
     useActionHistoryStore.setState({
       history: [
@@ -524,13 +524,13 @@ describe("collectBugReportContext", () => {
     expect(context.material_dynamic_layer_count_enabled).toBe(true);
     expect(context.material_min_layer_count).toBe(5);
     expect(context.material_max_layer_count).toBe(9);
-    expect(context.material_delta_e00_tolerance).toBe(0.35);
+    expect(context.material_cam16_ucs_tolerance).toBe(0.35);
     expect(context.material_dynamic).toEqual(DYNAMIC_MATERIAL_RESULT);
     expect(context.material_dynamic?.recipes).not.toBe(
       DYNAMIC_MATERIAL_RESULT.recipes,
     );
     expect(advanced.generation.material_dynamic_layer_count_enabled).toBe(true);
-    expect(advanced.generation.material_delta_e00_tolerance).toBe(0.35);
+    expect(advanced.generation.material_cam16_ucs_tolerance).toBe(0.35);
     expect(context.action_history).toHaveLength(1);
     expect(context.action_history?.[0]?.snapshot.source_version).toBe(
       "lumina_box",
@@ -1025,7 +1025,7 @@ describe("collectBugReportContext", () => {
       "material_dynamic_layer_count_enabled",
       "material_min_layer_count",
       "material_max_layer_count",
-      "material_delta_e00_tolerance",
+      "material_cam16_ucs_tolerance",
       "material_dynamic",
       "material_layer_height_mm",
       "material_backing_material_dir_name",

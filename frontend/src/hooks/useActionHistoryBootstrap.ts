@@ -95,7 +95,7 @@ function readSnapshot(): WorkflowSnapshot {
     advanced_params: buildAdvancedParams(converter, widget.activeTab, {
       maxBytes: Number.POSITIVE_INFINITY,
       svgPixelsPerMm: settings.svgPixelsPerMm,
-      materialDeltaE00Tolerance: settings.materialDeltaE00Tolerance,
+      materialCam16UcsTolerance: settings.materialCam16UcsTolerance,
       enableWipeTowerAutoPlacement: settings.enableWipeTowerAutoPlacement,
     }),
   };

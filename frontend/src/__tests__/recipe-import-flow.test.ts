@@ -439,7 +439,7 @@ describe("recipe/importFlow", () => {
         material_dynamic_layer_count_enabled: true,
         material_min_layer_count: 5,
         material_max_layer_count: 7,
-        material_delta_e00_tolerance: 0.8,
+        material_cam16_ucs_tolerance: 0.8,
       };
       const restoreResult: RestoreResult = {
         state: {},
@@ -451,9 +451,47 @@ describe("recipe/importFlow", () => {
 
       applyImport(restoreResult);
 
-      expect(useSettingsStore.getState().materialDeltaE00Tolerance).toBe(0.8);
+      expect(useSettingsStore.getState().materialCam16UcsTolerance).toBe(0.8);
     },
   );
+
+  it("handles unmigrated legacy tolerance zero and rejects conflicts in applyImport", () => {
+    const legacyRecipe = makeRecipe();
+    legacyRecipe.recipe.converter!.source = {
+      source_version: "material",
+      selected_native_brand_key: "",
+      selected_native_db_names: [],
+      color_layers: null,
+      layer_height_mm: null,
+      model_enable: false,
+      model_only: false,
+      model_threshold: null,
+      model_margin: null,
+      selected_material_dir_names: ["brand/white"],
+      material_layer_count: 7,
+      material_layer_height_mm: 0.08,
+      material_backing_material_dir_name: "brand/white",
+      material_dynamic_layer_count_enabled: true,
+      material_min_layer_count: 5,
+      material_max_layer_count: 7,
+      material_delta_e00_tolerance: 0,
+    } as unknown as LuminaRecipe["recipe"]["converter"] extends infer C
+      ? C extends { source?: infer S } ? NonNullable<S> : never
+      : never;
+    const baseRestore: RestoreResult = {
+      state: {},
+      assetFile: new File(["test"], "source.png", { type: "image/png" }),
+      heightmapFile: null,
+      warnings: [],
+      recipe: legacyRecipe,
+    };
+
+    applyImport(baseRestore);
+    expect(useSettingsStore.getState().materialCam16UcsTolerance).toBe(0);
+
+    (legacyRecipe.recipe.converter!.source as unknown as Record<string, unknown>).material_cam16_ucs_tolerance = 1.2;
+    expect(() => applyImport(baseRestore)).toThrow(/conflicting/i);
+  });
 
   it("keeps imported dynamic result evidence after setImageFile invalidation", () => {
     const dynamicRecipe: DynamicMaterialRecipe = {
@@ -463,17 +501,17 @@ describe("recipe/importFlow", () => {
       padding_layer_count: 2,
       actual_recipe_top_to_bottom: [0, 1, 0, 1, 0],
       print_recipe_top_to_bottom: [0, 1, 0, 1, 0, 1, 1],
-      selected_delta_e00: 0.7,
-      best_range_delta_e00: 0.4,
-      fixed_max_delta_e00: 0.5,
-      delta_e00_sacrifice: 0.3,
+      selected_cam16_ucs_distance: 0.7,
+      best_range_cam16_ucs_distance: 0.4,
+      fixed_max_cam16_ucs_distance: 0.5,
+      cam16_ucs_distance_sacrifice: 0.3,
       layer_cap_options: [],
     };
     const benefitCurve: MaterialLayerBenefitPoint[] = [
       {
         max_effective_layer_count: 5,
-        weighted_mean_delta_e00: 0.7,
-        marginal_delta_e00_reduction: 0.2,
+        weighted_mean_cam16_ucs_distance: 0.7,
+        marginal_cam16_ucs_distance_reduction: 0.2,
       },
     ];
     const restoreResult: RestoreResult = {

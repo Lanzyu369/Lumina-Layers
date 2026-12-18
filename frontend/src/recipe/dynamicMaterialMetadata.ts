@@ -6,6 +6,131 @@ import type {
 } from "../api/types";
 import type { ConverterRecipeMaterialDynamic } from "./types";
 
+export const MATERIAL_CAM16_UCS_TOLERANCE_FIELD =
+  "material_cam16_ucs_tolerance";
+export const LEGACY_MATERIAL_DELTA_E00_TOLERANCE_FIELD =
+  "material_delta_e00_tolerance";
+
+export const DYNAMIC_MATERIAL_CAM16_UCS_ALIASES: Readonly<
+  Record<string, string>
+> = {
+  delta_e00: "cam16_ucs_distance",
+  selected_delta_e00: "selected_cam16_ucs_distance",
+  best_range_delta_e00: "best_range_cam16_ucs_distance",
+  fixed_max_delta_e00: "fixed_max_cam16_ucs_distance",
+  delta_e00_sacrifice: "cam16_ucs_distance_sacrifice",
+  weighted_mean_delta_e00: "weighted_mean_cam16_ucs_distance",
+  marginal_delta_e00_reduction: "marginal_cam16_ucs_distance_reduction",
+  delta_e00_tolerance: "cam16_ucs_tolerance",
+  dynamic_delta_e00_tolerance: "dynamic_cam16_ucs_tolerance",
+};
+
+function aliasValuesEqual(left: unknown, right: unknown): boolean {
+  if (typeof left === "boolean" || typeof right === "boolean") {
+    return left === right;
+  }
+  if (
+    typeof left === "number" &&
+    typeof right === "number" &&
+    Number.isFinite(left) &&
+    Number.isFinite(right)
+  ) {
+    return Math.abs(left - right) <= 1e-12;
+  }
+  return Object.is(left, right);
+}
+
+/**
+ * Normalize legacy Delta-E00 keys to CAM16-UCS names recursively.
+ * Rejects disagreeing duplicate keys instead of silently picking one metric.
+ */
+export function normalizeLegacyDynamicMaterialAliases(
+  value: unknown,
+  path = "material_dynamic",
+): unknown {
+  if (Array.isArray(value)) {
+    return value.map((item, index) =>
+      normalizeLegacyDynamicMaterialAliases(item, `${path}[${index}]`),
+    );
+  }
+  if (!isRecord(value)) {
+    return value;
+  }
+
+  const normalized: Record<string, unknown> = {};
+  const origins: Record<string, string> = {};
+  for (const [key, rawValue] of Object.entries(value)) {
+    const canonicalKey =
+      Object.prototype.hasOwnProperty.call(
+        DYNAMIC_MATERIAL_CAM16_UCS_ALIASES,
+        key,
+      )
+        ? DYNAMIC_MATERIAL_CAM16_UCS_ALIASES[key]
+        : key;
+    const item = normalizeLegacyDynamicMaterialAliases(
+      rawValue,
+      `${path}.${key}`,
+    );
+    if (Object.prototype.hasOwnProperty.call(normalized, canonicalKey)) {
+      const previousKey = origins[canonicalKey];
+      const previous = normalized[canonicalKey];
+      if (key !== previousKey && !aliasValuesEqual(previous, item)) {
+        const [legacyKey, newKey] = Object.prototype.hasOwnProperty.call(
+          DYNAMIC_MATERIAL_CAM16_UCS_ALIASES,
+          previousKey,
+        )
+          ? [previousKey, key]
+          : [key, previousKey];
+        throw new Error(
+          `Invalid recipe: conflicting ${legacyKey} and ${newKey} at ${path}.${canonicalKey}`,
+        );
+      }
+      if (key === canonicalKey) {
+        normalized[canonicalKey] = item;
+        origins[canonicalKey] = key;
+      }
+      continue;
+    }
+    normalized[canonicalKey] = item;
+    origins[canonicalKey] = key;
+  }
+  return normalized;
+}
+
+/**
+ * Normalize only the top-level dynamic material tolerance key on a source object.
+ * Preserves explicit zero vs omission and throws when legacy and canonical keys disagree.
+ */
+export function normalizeLegacyMaterialToleranceField(
+  source: Record<string, unknown>,
+  path = "converter.source",
+): Record<string, unknown> {
+  const hasLegacy = Object.prototype.hasOwnProperty.call(
+    source,
+    LEGACY_MATERIAL_DELTA_E00_TOLERANCE_FIELD,
+  );
+  if (!hasLegacy) {
+    return source;
+  }
+  const hasCanonical = Object.prototype.hasOwnProperty.call(
+    source,
+    MATERIAL_CAM16_UCS_TOLERANCE_FIELD,
+  );
+  const legacyValue = source[LEGACY_MATERIAL_DELTA_E00_TOLERANCE_FIELD];
+  const canonicalValue = source[MATERIAL_CAM16_UCS_TOLERANCE_FIELD];
+  if (hasCanonical && !aliasValuesEqual(legacyValue, canonicalValue)) {
+    throw new Error(
+      `Invalid recipe: conflicting ${LEGACY_MATERIAL_DELTA_E00_TOLERANCE_FIELD} and ${MATERIAL_CAM16_UCS_TOLERANCE_FIELD} at ${path}`,
+    );
+  }
+  const migrated: Record<string, unknown> = { ...source };
+  delete migrated[LEGACY_MATERIAL_DELTA_E00_TOLERANCE_FIELD];
+  if (!hasCanonical) {
+    migrated[MATERIAL_CAM16_UCS_TOLERANCE_FIELD] = legacyValue;
+  }
+  return migrated;
+}
+
 function emptyDynamicMaterialMetadata(): ConverterRecipeMaterialDynamic {
   return { recipes: [], benefit_curve: [] };
 }
@@ -72,7 +197,7 @@ function isLayerCapOption(
     printable
       .slice(actualLayerCount)
       .every((entry) => entry === printable[actualLayerCount]) &&
-    isNonNegativeFiniteNumber(value.delta_e00)
+    isNonNegativeFiniteNumber(value.cam16_ucs_distance)
   );
 }
 
@@ -123,10 +248,10 @@ function isDynamicMaterialRecipe(
     printable
       .slice(actualLayerCount)
       .every((entry) => entry === printable[actualLayerCount]) &&
-    isNonNegativeFiniteNumber(value.selected_delta_e00) &&
-    isNonNegativeFiniteNumber(value.best_range_delta_e00) &&
-    isNonNegativeFiniteNumber(value.fixed_max_delta_e00) &&
-    isNonNegativeFiniteNumber(value.delta_e00_sacrifice) &&
+    isNonNegativeFiniteNumber(value.selected_cam16_ucs_distance) &&
+    isNonNegativeFiniteNumber(value.best_range_cam16_ucs_distance) &&
+    isNonNegativeFiniteNumber(value.fixed_max_cam16_ucs_distance) &&
+    isNonNegativeFiniteNumber(value.cam16_ucs_distance_sacrifice) &&
     options.length > 0 &&
     capsAreConsecutive &&
     caps[caps.length - 1] === printable.length &&
@@ -139,7 +264,7 @@ function isDynamicMaterialRecipe(
     options.some(
       (option) =>
         option.actual_layer_count === actualLayerCount &&
-        option.delta_e00 === value.selected_delta_e00 &&
+        option.cam16_ucs_distance === value.selected_cam16_ucs_distance &&
         option.matched_srgb.every(
           (entry, index) => entry === (value.matched_srgb as number[])[index],
         ) &&
@@ -158,8 +283,8 @@ function isMaterialLayerBenefitPoint(
   }
   return (
     isPositiveInteger(value.max_effective_layer_count) &&
-    isNonNegativeFiniteNumber(value.weighted_mean_delta_e00) &&
-    isNonNegativeFiniteNumber(value.marginal_delta_e00_reduction)
+    isNonNegativeFiniteNumber(value.weighted_mean_cam16_ucs_distance) &&
+    isNonNegativeFiniteNumber(value.marginal_cam16_ucs_distance_reduction)
   );
 }
 
@@ -210,8 +335,17 @@ export function restoreImportedDynamicMaterialMetadata(
   if (!applicable || !isRecord(value)) {
     return emptyDynamicMaterialMetadata();
   }
-  const recipes = value.recipes;
-  const benefitCurve = value.benefit_curve;
+  let normalized: unknown;
+  try {
+    normalized = normalizeLegacyDynamicMaterialAliases(value);
+  } catch {
+    return emptyDynamicMaterialMetadata();
+  }
+  if (!isRecord(normalized)) {
+    return emptyDynamicMaterialMetadata();
+  }
+  const recipes = normalized.recipes;
+  const benefitCurve = normalized.benefit_curve;
   if (
     !Array.isArray(recipes) ||
     !recipes.every(isDynamicMaterialRecipe) ||
@@ -242,11 +376,11 @@ export function restoreImportedDynamicMaterialMetadata(
   ) {
     return emptyDynamicMaterialMetadata();
   }
-  const rawScope = value.scope;
+  const rawScope = normalized.scope;
   if (rawScope !== undefined && !isMaterialLayerBenefitScope(rawScope)) {
     return emptyDynamicMaterialMetadata();
   }
-  const rawPixelCount = value.pixel_count;
+  const rawPixelCount = normalized.pixel_count;
   if (rawPixelCount !== undefined && !isNonNegativeInteger(rawPixelCount)) {
     return emptyDynamicMaterialMetadata();
   }

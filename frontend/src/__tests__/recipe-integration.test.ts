@@ -408,17 +408,17 @@ describe("recipe integration", () => {
         padding_layer_count: 3,
         actual_recipe_top_to_bottom: [0, 1, 0, 1, 0],
         print_recipe_top_to_bottom: [0, 1, 0, 1, 0, 1, 1, 1],
-        selected_delta_e00: 0.7,
-        best_range_delta_e00: 0.4,
-        fixed_max_delta_e00: 0.5,
-        delta_e00_sacrifice: 0.3,
+        selected_cam16_ucs_distance: 0.7,
+        best_range_cam16_ucs_distance: 0.4,
+        fixed_max_cam16_ucs_distance: 0.5,
+        cam16_ucs_distance_sacrifice: 0.3,
         layer_cap_options: ([5, 6, 7, 8] as const).map((cap) => ({
           max_effective_layer_count: cap,
           actual_layer_count: 5,
           matched_srgb: [238, 218, 198],
           actual_recipe_top_to_bottom: [0, 1, 0, 1, 0],
           print_recipe_top_to_bottom: [0, 1, 0, 1, 0, 1, 1, 1],
-          delta_e00: 0.7,
+          cam16_ucs_distance: 0.7,
         })),
       };
       const benefitCurve: MaterialLayerBenefitPoint[] = (
@@ -426,8 +426,8 @@ describe("recipe integration", () => {
       ).map(
         (cap) => ({
           max_effective_layer_count: cap,
-          weighted_mean_delta_e00: 0.7,
-          marginal_delta_e00_reduction: 0.2,
+          weighted_mean_cam16_ucs_distance: 0.7,
+          marginal_cam16_ucs_distance_reduction: 0.2,
         }),
       );
       const { recipe } = await buildTestRecipe(
@@ -452,7 +452,7 @@ describe("recipe integration", () => {
           materialLayerBenefitPixelCount: 37,
         },
         undefined,
-        { materialDeltaE00Tolerance: 0.65 },
+        { materialCam16UcsTolerance: 0.65 },
       );
 
       expect(recipe.recipe.converter?.base).toMatchObject({
@@ -472,7 +472,7 @@ describe("recipe integration", () => {
         material_dynamic_layer_count_enabled: true,
         material_min_layer_count: 5,
         material_max_layer_count: 8,
-        material_delta_e00_tolerance: 0.65,
+        material_cam16_ucs_tolerance: 0.65,
       });
 
       const embedded = await embedRecipeInPng(

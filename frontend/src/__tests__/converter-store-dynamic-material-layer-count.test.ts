@@ -182,7 +182,7 @@ describe("converter store dynamic material layer count", () => {
     } as never);
     seedPreviewArtifacts();
 
-    useSettingsStore.getState().setMaterialDeltaE00Tolerance(0.8);
+    useSettingsStore.getState().setMaterialCam16UcsTolerance(0.8);
 
     expectPreviewArtifactsCleared();
   });
@@ -194,7 +194,7 @@ describe("converter store dynamic material layer count", () => {
     } as never);
     seedPreviewArtifacts();
 
-    useSettingsStore.getState().setMaterialDeltaE00Tolerance(0.8);
+    useSettingsStore.getState().setMaterialCam16UcsTolerance(0.8);
 
     expect(useConverterStore.getState()).toMatchObject({
       sessionId: "stale-session",

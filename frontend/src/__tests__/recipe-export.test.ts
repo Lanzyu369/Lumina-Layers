@@ -233,7 +233,7 @@ describe("recipe/exportRecipe", () => {
           materialBackingMaterialDirName: "lb/white",
           materialDynamicLayerCountEnabled: false,
         }),
-        makeSettings({ materialDeltaE00Tolerance: 0.65 }),
+        makeSettings({ materialCam16UcsTolerance: 0.65 }),
         "stale-record-path",
       );
 
@@ -258,7 +258,7 @@ describe("recipe/exportRecipe", () => {
         material_dynamic_layer_count_enabled: false,
         material_min_layer_count: 5,
         material_max_layer_count: 10,
-        material_delta_e00_tolerance: 0.65,
+        material_cam16_ucs_tolerance: 0.65,
       });
       expect(recipe.material_dynamic).toBeUndefined();
       expect(recipe.source?.optical_model_id).toBe("backed_gradient_spectral_six_stream/v4");
@@ -274,17 +274,17 @@ describe("recipe/exportRecipe", () => {
           padding_layer_count: 2,
           actual_recipe_top_to_bottom: [0, 1, 0, 1, 0],
           print_recipe_top_to_bottom: [0, 1, 0, 1, 0, 1, 1],
-          selected_delta_e00: 0.7,
-          best_range_delta_e00: 0.4,
-          fixed_max_delta_e00: 0.5,
-          delta_e00_sacrifice: 0.3,
+          selected_cam16_ucs_distance: 0.7,
+          best_range_cam16_ucs_distance: 0.4,
+          fixed_max_cam16_ucs_distance: 0.5,
+          cam16_ucs_distance_sacrifice: 0.3,
           layer_cap_options: [],
         };
         const benefitCurve: MaterialLayerBenefitPoint[] = [
           {
             max_effective_layer_count: 5,
-            weighted_mean_delta_e00: 0.7,
-            marginal_delta_e00_reduction: 0.2,
+            weighted_mean_cam16_ucs_distance: 0.7,
+            marginal_cam16_ucs_distance_reduction: 0.2,
           },
         ];
         const recipe = exportConverterRecipe(
@@ -296,7 +296,7 @@ describe("recipe/exportRecipe", () => {
             materialDynamicRecipes: [dynamicRecipe],
             materialLayerBenefitCurve: benefitCurve,
           }),
-          makeSettings({ materialDeltaE00Tolerance: 0.7 }),
+          makeSettings({ materialCam16UcsTolerance: 0.7 }),
           "fp",
         );
 
@@ -305,7 +305,7 @@ describe("recipe/exportRecipe", () => {
           material_dynamic_layer_count_enabled: true,
           material_min_layer_count: 5,
           material_max_layer_count: 7,
-          material_delta_e00_tolerance: 0.7,
+          material_cam16_ucs_tolerance: 0.7,
         });
         expect(recipe.material_dynamic?.recipes[0]).toEqual(dynamicRecipe);
         expect(recipe.material_dynamic?.recipes[0]).not.toBe(dynamicRecipe);

@@ -50,10 +50,10 @@ export const SVG_PIXELS_PER_MM_DEFAULT = 10.0;
 export const SVG_PIXELS_PER_MM_MIN = 2.0;
 export const SVG_PIXELS_PER_MM_MAX = 50.0;
 export const SVG_PIXELS_PER_MM_STEP = 0.1;
-export const MATERIAL_DELTA_E00_TOLERANCE_DEFAULT = 0.5;
-export const MATERIAL_DELTA_E00_TOLERANCE_MIN = 0.0;
-export const MATERIAL_DELTA_E00_TOLERANCE_MAX = 5.0;
-export const MATERIAL_DELTA_E00_TOLERANCE_STEP = 0.1;
+export const MATERIAL_CAM16_UCS_TOLERANCE_DEFAULT = 0.5;
+export const MATERIAL_CAM16_UCS_TOLERANCE_MIN = 0.0;
+export const MATERIAL_CAM16_UCS_TOLERANCE_MAX = 5.0;
+export const MATERIAL_CAM16_UCS_TOLERANCE_STEP = 0.1;
 
 export type LuminaBoxMeasurementBackingPercentXYZ = [string, string, string];
 
@@ -140,10 +140,10 @@ export interface SettingsState {
    */
   svgPixelsPerMm: number;
   /**
-   * Maximum accepted Delta-E00 loss when choosing a shorter dynamic material
-   * recipe. 动态材料配方选择更短层数时允许的最大 Delta-E00 损失。
+   * Maximum accepted CAM16-UCS loss when choosing a shorter dynamic material
+   * recipe. 动态材料配方选择更短层数时允许的最大 CAM16-UCS 损失。
    */
-  materialDeltaE00Tolerance: number;
+  materialCam16UcsTolerance: number;
   /**
    * Advanced: when true, successful previews automatically collapse every
    * gradient-banding group to its representative colour (the material with
@@ -203,7 +203,7 @@ export interface SettingsActions {
   setSolverCacheGridResolution: (value: SolverCacheGridResolution) => void;
   setSvgPixelsPerMm: (value: number) => void;
   resetSvgPixelsPerMm: () => void;
-  setMaterialDeltaE00Tolerance: (value: number) => void;
+  setMaterialCam16UcsTolerance: (value: number) => void;
   setAutoReplaceGradientBanding: (enabled: boolean) => void;
   setLuminaBoxMeasurementBackingPercentXYZ: (
     values: LuminaBoxMeasurementBackingPercentXYZ,
@@ -250,7 +250,7 @@ export const DEFAULT_SETTINGS: SettingsState = {
   enableSolverCacheGridSelection: false,
   solverCacheGridResolution: 64,
   svgPixelsPerMm: SVG_PIXELS_PER_MM_DEFAULT,
-  materialDeltaE00Tolerance: MATERIAL_DELTA_E00_TOLERANCE_DEFAULT,
+  materialCam16UcsTolerance: MATERIAL_CAM16_UCS_TOLERANCE_DEFAULT,
   autoReplaceGradientBanding: false,
   luminaBoxMeasurementBackingPercentXYZ: [
     ...DEFAULT_LUMINA_BOX_MEASUREMENT_BACKING_PERCENT_XYZ,
@@ -292,6 +292,23 @@ function patchLegacyPersistedDeviceProfile(
   return snapshot;
 }
 
+function migrateLegacyMaterialToleranceSetting(
+  snapshot: Record<string, unknown>,
+): Record<string, unknown> {
+  if (!Object.prototype.hasOwnProperty.call(snapshot, "materialDeltaE00Tolerance")) {
+    return snapshot;
+  }
+  const migrated: Record<string, unknown> = { ...snapshot };
+  if (
+    !Object.prototype.hasOwnProperty.call(migrated, "materialCam16UcsTolerance") ||
+    migrated.materialCam16UcsTolerance === undefined
+  ) {
+    migrated.materialCam16UcsTolerance = migrated.materialDeltaE00Tolerance;
+  }
+  delete migrated.materialDeltaE00Tolerance;
+  return migrated;
+}
+
 function migratePersistedSettings(
   persistedState: unknown,
 ): PersistedSettingsSnapshot {
@@ -299,7 +316,11 @@ function migratePersistedSettings(
     return {};
   }
   return patchLegacyPersistedDeviceProfile(
-    stripRetiredClientOnlySettings(persistedState as Record<string, unknown>),
+    stripRetiredClientOnlySettings(
+      migrateLegacyMaterialToleranceSetting(
+        persistedState as Record<string, unknown>,
+      ),
+    ),
   );
 }
 
@@ -318,7 +339,9 @@ function readPersistedSettingsSnapshot(): PersistedSettingsSnapshot | null {
     ) {
       return null;
     }
-    return stripRetiredClientOnlySettings(parsed.state);
+    return stripRetiredClientOnlySettings(
+      migrateLegacyMaterialToleranceSetting(parsed.state),
+    );
   } catch {
     return null;
   }
@@ -344,13 +367,13 @@ function normalizeSvgPixelsPerMm(value: number): number {
   return Number(clamped.toFixed(1));
 }
 
-function normalizeMaterialDeltaE00Tolerance(value: unknown): number {
+function normalizeMaterialCam16UcsTolerance(value: unknown): number {
   if (typeof value !== "number" || !Number.isFinite(value)) {
-    return MATERIAL_DELTA_E00_TOLERANCE_DEFAULT;
+    return MATERIAL_CAM16_UCS_TOLERANCE_DEFAULT;
   }
   const clamped = Math.min(
-    MATERIAL_DELTA_E00_TOLERANCE_MAX,
-    Math.max(MATERIAL_DELTA_E00_TOLERANCE_MIN, value),
+    MATERIAL_CAM16_UCS_TOLERANCE_MAX,
+    Math.max(MATERIAL_CAM16_UCS_TOLERANCE_MIN, value),
   );
   return Number(clamped.toFixed(1));
 }
@@ -625,12 +648,15 @@ export function deriveBackendDeviceSettingsPatch(
       ? normalizeSvgPixelsPerMm(settings.svg_pixels_per_mm)
       : undefined,
   );
+  const backendMaterialTolerance =
+    settings.material_cam16_ucs_tolerance !== undefined
+      ? settings.material_cam16_ucs_tolerance
+      : (settings as { material_delta_e00_tolerance?: unknown })
+          .material_delta_e00_tolerance;
   setScalarIfFresh(
-    "materialDeltaE00Tolerance",
-    typeof settings.material_delta_e00_tolerance === "number"
-      ? normalizeMaterialDeltaE00Tolerance(
-          settings.material_delta_e00_tolerance,
-        )
+    "materialCam16UcsTolerance",
+    typeof backendMaterialTolerance === "number"
+      ? normalizeMaterialCam16UcsTolerance(backendMaterialTolerance)
       : undefined,
   );
   setScalarIfFresh(
@@ -879,11 +905,11 @@ export const useSettingsStore = create<SettingsState & SettingsActions>()(
         invalidateGeneratedArtifacts();
       },
 
-      setMaterialDeltaE00Tolerance: (value: number) => {
+      setMaterialCam16UcsTolerance: (value: number) => {
         invalidatePreviewRequest();
         set({
-          materialDeltaE00Tolerance:
-            normalizeMaterialDeltaE00Tolerance(value),
+          materialCam16UcsTolerance:
+            normalizeMaterialCam16UcsTolerance(value),
         });
         invalidatePreviewArtifacts();
       },
@@ -1008,8 +1034,8 @@ export const useSettingsStore = create<SettingsState & SettingsActions>()(
               state.enableSolverCacheGridSelection,
             solver_cache_grid_resolution: state.solverCacheGridResolution,
             svg_pixels_per_mm: state.svgPixelsPerMm,
-            material_delta_e00_tolerance:
-              state.materialDeltaE00Tolerance,
+            material_cam16_ucs_tolerance:
+              state.materialCam16UcsTolerance,
             auto_replace_gradient_banding:
               state.autoReplaceGradientBanding,
             generated_file_directory: state.generatedFileDirectory,
@@ -1027,18 +1053,20 @@ export const useSettingsStore = create<SettingsState & SettingsActions>()(
       merge: (persistedState, currentState) => {
         const persistedSettings = patchLegacyPersistedDeviceProfile(
           stripRetiredClientOnlySettings(
-            persistedState && typeof persistedState === "object"
-              ? (persistedState as Record<string, unknown>)
-              : {},
+            migrateLegacyMaterialToleranceSetting(
+              persistedState && typeof persistedState === "object"
+                ? (persistedState as Record<string, unknown>)
+                : {},
+            ),
           ),
         );
         return {
           ...currentState,
           ...persistedSettings,
           conversionPreferences: normalizeConversionPreferences(persistedSettings.conversionPreferences),
-          materialDeltaE00Tolerance: normalizeMaterialDeltaE00Tolerance(
-            persistedSettings.materialDeltaE00Tolerance ??
-              currentState.materialDeltaE00Tolerance,
+          materialCam16UcsTolerance: normalizeMaterialCam16UcsTolerance(
+            persistedSettings.materialCam16UcsTolerance ??
+              currentState.materialCam16UcsTolerance,
           ),
           luminaBoxMeasurementBackingPercentXYZ:
             normalizeLuminaBoxMeasurementBackingPercentXYZ(

@@ -279,8 +279,8 @@ export function collectBugReportContext(): BugReportContextPayload {
     material_max_layer_count: isMaterialArchiveSource
       ? converter.materialMaxLayerCount
       : null,
-    material_delta_e00_tolerance: isMaterialArchiveSource
-      ? settings.materialDeltaE00Tolerance
+    material_cam16_ucs_tolerance: isMaterialArchiveSource
+      ? settings.materialCam16UcsTolerance
       : null,
     material_dynamic: materialDynamic,
     material_layer_height_mm: isMaterialArchiveSource
@@ -309,7 +309,7 @@ export function collectBugReportContext(): BugReportContextPayload {
     advanced_params: buildAdvancedParams(converter, widget.activeTab, {
       maxBytes: Number.POSITIVE_INFINITY,
       svgPixelsPerMm: settings.svgPixelsPerMm,
-      materialDeltaE00Tolerance: settings.materialDeltaE00Tolerance,
+      materialCam16UcsTolerance: settings.materialCam16UcsTolerance,
       enableWipeTowerAutoPlacement: settings.enableWipeTowerAutoPlacement,
     }),
     workshop: deriveWorkshopContext(isWorkshopActive),

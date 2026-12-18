@@ -335,9 +335,9 @@ function isSvgFile(file: File): boolean {
   );
 }
 
-/** Default CIEDE2000 tolerance for the colour-range selection tool. */
+/** Default CAM16-UCS tolerance for the colour-range selection tool. */
 export const DEFAULT_COLOR_RANGE_TOLERANCE = 6;
-/** Upper bound for the colour-range tolerance slider (ΔE00). */
+/** Upper bound for the colour-range tolerance slider (CAM16-UCS). */
 export const MAX_COLOR_RANGE_TOLERANCE = 30;
 
 export const DEFAULT_MODEL_SURFACE_PLACEMENT: ModelSurfacePlacement = {

@@ -27,7 +27,7 @@ import type {
   RecipeOverrideItem,
 } from "../api/types";
 import {
-  MATERIAL_DELTA_E00_TOLERANCE_DEFAULT,
+  MATERIAL_CAM16_UCS_TOLERANCE_DEFAULT,
   SVG_PIXELS_PER_MM_DEFAULT,
 } from "../stores/settingsStore";
 import { colorRemapToReplacementRegions } from "./colorUtils";
@@ -41,7 +41,7 @@ export interface BuildAdvancedParamsOptions {
   /** Legacy option retained for callers; snapshots are never size-trimmed. */
   maxBytes: number;
   svgPixelsPerMm?: number;
-  materialDeltaE00Tolerance?: number;
+  materialCam16UcsTolerance?: number;
   enableWipeTowerAutoPlacement?: boolean;
 }
 
@@ -156,10 +156,10 @@ function buildGeneration(
     material_backing_material_dir_name: isMaterialArchiveSource
       ? state.materialBackingMaterialDirName
       : null,
-    material_delta_e00_tolerance: isMaterialArchiveSource
-      ? typeof options.materialDeltaE00Tolerance === "number"
-        ? options.materialDeltaE00Tolerance
-        : MATERIAL_DELTA_E00_TOLERANCE_DEFAULT
+    material_cam16_ucs_tolerance: isMaterialArchiveSource
+      ? typeof options.materialCam16UcsTolerance === "number"
+        ? options.materialCam16UcsTolerance
+        : MATERIAL_CAM16_UCS_TOLERANCE_DEFAULT
       : null,
     enable_wipe_tower_auto_placement:
       options.enableWipeTowerAutoPlacement !== false,
