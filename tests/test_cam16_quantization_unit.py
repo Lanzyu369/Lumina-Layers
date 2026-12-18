@@ -105,6 +105,49 @@ def _flat_palette(k: int) -> np.ndarray:
     return np.random.default_rng(1).integers(0, 256, (k, 3), dtype=np.uint8)
 
 
+@pytest.mark.parametrize("k", [47, 48, 49])
+def test_thin_line_keeps_its_recipe_on_repeated_color_blocks(tmp_path: Path, k: int) -> None:
+    from config import ModelingMode
+    from core.image_processing import LuminaImageProcessor
+
+    lut = Path(__file__).resolve().parents[1] / "lut-preset/Aliz/PETG/Aliz&4色PETG&RYBW.npy"
+    processor = LuminaImageProcessor(str(lut), "4-Color")
+    blocks = np.random.default_rng(8).integers(100, 151, (16, 24, 3), dtype=np.uint8)
+    image = blocks.repeat(40, axis=0).repeat(40, axis=1)
+    line = np.s_[2:38, 5]
+    image[line] = [255, 0, 0]
+    path = tmp_path / "line.png"
+    Image.fromarray(image).save(path)
+    result = processor.process_image(str(path), 96, ModelingMode.HIGH_FIDELITY, k)
+
+    # Compare to solid red through the same LUT, including default cleanup.
+    solid = tmp_path / "solid.png"
+    Image.new("RGB", (8, 8), (255, 0, 0)).save(solid)
+    control = processor.process_image(str(solid), 0.8, ModelingMode.HIGH_FIDELITY, k)
+    red_recipe = control["material_matrix"][0, 0]
+    assert red_recipe.tolist() == [1, 2, 2, 0, 0]
+    np.testing.assert_array_equal(result["quantized_image"][line], image[line])
+    assert np.all(result["material_matrix"][line] == red_recipe)
+
+
+@pytest.mark.parametrize("k", [48, 64])
+@pytest.mark.parametrize("multiple", [8, 16])
+@pytest.mark.parametrize("offset", [-1, 0, 1])
+def test_equal_frequency_bands_do_not_gate_line_protection(
+    k: int, multiple: int, offset: int
+) -> None:
+    # One distinct line color plus equally populated background colors on
+    # either side of the former unique-count thresholds.
+    n = multiple * k + offset
+    colors = np.random.default_rng(8).integers(100, 151, (2 * n, 3), dtype=np.uint8)
+    first = np.unique(colors, axis=0, return_index=True)[1]
+    background = colors[np.sort(first)[: n - 1]].repeat(1600, axis=0)
+    line = np.tile(np.array([255, 0, 0], dtype=np.uint8), (36, 1))
+    image = np.concatenate((background, line))[None, :, :]
+    out = quantizer.quantize_colors(image, k)
+    np.testing.assert_array_equal(out[0, -len(line):], line)
+
+
 @pytest.mark.parametrize(("k", "dots"), [(8, 1), (8, 6), (48, 1)])
 def test_isolated_colors_do_not_displace_flat_recipes_after_cleanup(
     tmp_path: Path, k: int, dots: int

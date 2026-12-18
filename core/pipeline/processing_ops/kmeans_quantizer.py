@@ -127,10 +127,12 @@ def _fit_centers(points: np.ndarray, counts: np.ndarray, k: int, seed: int) -> n
     indices = _training_indices(points, counts, k, seed)
     eps = 0.15 if base_size < total else 0.05
     if k <= 256:
-        # Limit extra weight by visible color diversity so repeating a flat
-        # fill cannot amplify a single outlier. Keep the original frequencies
-        # for training and full-resolution representatives.
-        boost_budget = min(base_size, len(points))
+        # Scale the boost by the pixel share outside the K most frequent
+        # colors. A few stray pixels on an otherwise complete flat palette
+        # get negligible weight, while repeated blocks can still need many
+        # more than K colors. Partition only the visible frequency histogram.
+        tail_pixels = total - int(np.partition(counts, -k)[-k:].sum())
+        boost_budget = base_size * tail_pixels // total
         if boost_budget >= max(64, 8 * k):
             # A single draw of a saturated stroke can still be swallowed by
             # the background during Lloyd updates. Boost only the upper 1%
