@@ -117,7 +117,8 @@ class _FakeVectorProcessor:
 
     def analyze_svg(self, **_kwargs):
         return SimpleNamespace(
-            num_layers=5, slot_names=["Slot1"], scale_factor=1.0, matched_shapes=[]
+            num_layers=5, slot_names=["Slot1"], preview_colors={0: [255, 0, 0, 255]},
+            scale_factor=1.0, matched_shapes=[]
         )
 
     def build_mesh(self, **_kwargs):

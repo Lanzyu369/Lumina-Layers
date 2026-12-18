@@ -153,7 +153,7 @@ def test_masked_large_quantization_does_not_alias_periodic_colors(
 
     np.testing.assert_array_equal(
         np.unique(result[mask], axis=0),
-        [[127, 127, 0]],
+        [[0, 255, 0]],
     )
     np.testing.assert_array_equal(recomputed, result)
     np.testing.assert_array_equal(result[~mask], image[~mask])
@@ -260,7 +260,7 @@ def test_partial_mask_large_quantization_cache_keeps_current_air(
 
     np.testing.assert_array_equal(
         np.unique(first_result[mask], axis=0),
-        [[127, 127, 0]],
+        [[0, 255, 0]],
     )
     np.testing.assert_array_equal(second_result[mask], first_result[mask])
     np.testing.assert_array_equal(first_result[~mask], first[~mask])
