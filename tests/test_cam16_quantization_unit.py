@@ -35,8 +35,10 @@ def test_thin_image_uses_real_visible_members_and_repeats_without_cache(
         np.testing.assert_array_equal(out[mask][0], image[mask][nearest])
 
 
-def test_neutral_gradient_and_empty_selection() -> None:
-    image = np.repeat(np.arange(256, dtype=np.uint8)[None, :, None], 3, axis=2)
+@pytest.mark.parametrize("width", [256, 32768, 32769])
+def test_neutral_gradient_and_empty_selection(width: int) -> None:
+    ramp = np.linspace(0, 255, width, dtype=np.uint8)
+    image = np.repeat(ramp[None, :, None], 3, axis=2)
     empty = np.zeros(image.shape[:2], dtype=bool)
     np.testing.assert_array_equal(quantizer.quantize_colors(image, 1, mask=empty), image)
     np.testing.assert_array_equal(quantizer.quantize_colors(image, 257), image)
@@ -70,6 +72,29 @@ def test_rare_saturated_strokes_survive_frequency_sampling(k: int) -> None:
     out = quantizer.quantize_colors(image, k)
     np.testing.assert_array_equal(out[12:15, 78], image[12:15, 78])
     np.testing.assert_array_equal(out[150, 201], image[150, 201])
+
+
+@pytest.mark.parametrize("seed", [8, 42])
+@pytest.mark.parametrize(
+    ("k", "width"),
+    [(k, width) for k in (48, 64) for width in (32767, 32768, 32769)]
+    + [(64, width) for width in (32831, 32832, 32833)],
+)
+def test_rare_colors_survive_across_training_budget(k: int, width: int, seed: int) -> None:
+    # Keep the same image prefix across the budget and the former second
+    # boundary caused by counting up to 64 extra hue extrema as samples.
+    image = np.random.default_rng(8).integers(100, 151, (1, 34000, 3), dtype=np.uint8)
+    image[0, 12:15] = [255, 0, 0]
+    image[0, 150] = [0, 0, 255]
+    image = image[:, :width]
+    out = quantizer.quantize_colors(image, k, seed=seed)
+    rare = [12, 13, 14, 150]
+    np.testing.assert_array_equal(out[0, rare], image[0, rare])
+    palette = set(map(tuple, out[0]))
+    assert len(palette) <= k
+    assert palette <= set(map(tuple, image[0]))
+    quantizer._kmeans_cache.clear()
+    np.testing.assert_array_equal(out, quantizer.quantize_colors(image, k, seed=seed))
 
 
 def test_lut_single_center_uses_full_visible_frequencies() -> None:

@@ -69,6 +69,10 @@ def _histogram(pixels: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     return colors, inverse.reshape(-1), counts
 
 
+def _training_budget(k: int) -> int:
+    return max(2 * k, min(KMEANS_PIXEL_THRESHOLD, 32768 if k <= 256 else 65536))
+
+
 def _training_indices(
     points: np.ndarray, counts: np.ndarray, k: int, seed: int
 ) -> np.ndarray:
@@ -80,7 +84,7 @@ def _training_indices(
     strokes that could otherwise disappear from both samples.
     """
     total = int(counts.sum())
-    budget = max(2 * k, min(KMEANS_PIXEL_THRESHOLD, 32768 if k <= 256 else 65536))
+    budget = _training_budget(k)
     if total <= budget:
         return np.repeat(np.arange(len(counts)), counts)
     distinct = min(len(points), max(k, budget // 4))
@@ -118,21 +122,24 @@ def _cluster_means(
 def _fit_centers(points: np.ndarray, counts: np.ndarray, k: int, seed: int) -> np.ndarray:
     if k == 1:
         return np.average(points, axis=0, weights=counts)[None, :]
+    total = int(counts.sum())
+    base_size = min(total, _training_budget(k))
     indices = _training_indices(points, counts, k, seed)
-    sampled = len(indices) < counts.sum()
-    eps = 0.15 if sampled else 0.05
+    eps = 0.15 if base_size < total else 0.05
     if k <= 256:
-        if sampled:
+        if base_size >= max(64, 8 * k):
             # A single draw of a saturated stroke can still be swallowed by
             # the background during Lloyd updates. Boost only the upper 1%
             # chroma tail, at most 1/64 of training and 1/8 of an average
             # cluster per hue. Full-resolution representatives stay unbiased.
-            extrema = _hue_extrema(points)
-            sample_ab = points[indices, 1:]
+            # Apply the same protection to full and sampled inputs. Exclude
+            # prepended hue extrema from the percentile and weight budget.
+            extrema = indices[:-base_size] if len(indices) > base_size else _hue_extrema(points)
+            sample_ab = points[indices[-base_size:], 1:]
             cutoff = np.percentile(np.linalg.norm(sample_ab, axis=1), 99)
             peaks = extrema[np.linalg.norm(points[extrema, 1:], axis=1) > cutoff]
             if peaks.size:
-                repeats = len(indices) // max(64 * len(peaks), 8 * k)
+                repeats = base_size // max(64 * len(peaks), 8 * k)
                 indices = np.concatenate((indices, np.tile(peaks, repeats)))
         criteria = (cv2.TERM_CRITERIA_EPS | cv2.TERM_CRITERIA_MAX_ITER, 50, eps)
         cv2.setRNGSeed(seed)
