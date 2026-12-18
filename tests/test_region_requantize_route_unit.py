@@ -624,8 +624,10 @@ class _FakeKmRuntime:
 
     def __init__(self) -> None:
         self.lookup_calls = 0
+        self.hue_options = []
 
-    def lookup(self, target_srgb, _user_materials):
+    def lookup(self, target_srgb, _user_materials, *, hue_weight=0.0, chroma_gate=15.0):
+        self.hue_options.append((hue_weight, chroma_gate))
         self.lookup_calls += 1
         colors = np.asarray(target_srgb, dtype=np.uint8).copy()
         recipes = np.ones((colors.shape[0], 1), dtype=np.int32)
@@ -646,6 +648,8 @@ def test_lumina_region_uses_candidate_runtime_and_persists_matching_matrix(
 ):
     client, session_id, store = patched_dependencies
     _seed_lumina_region_session(store, session_id)
+    store.put(session_id, "hue_weight", 0.7)
+    store.put(session_id, "chroma_gate", 0.0)
     runtime = _FakeKmRuntime()
     materials = [SimpleNamespace(), SimpleNamespace()]
     before = np.asarray(store.get(session_id)["preview_cache"]["matched_rgb"]).copy()
@@ -674,6 +678,7 @@ def test_lumina_region_uses_candidate_runtime_and_persists_matching_matrix(
     assert response.status_code == 200, response.text
     runtime_loader.assert_called_once()
     assert runtime.lookup_calls == 2  # region color lookup + matrix recipe sync
+    assert runtime.hue_options == [(0.7, 0.0), (0.0, 15.0)]
     stored_cache = store.get(session_id)["preview_cache"]
     after = np.asarray(stored_cache["matched_rgb"])
     changed = np.any(after != before, axis=-1)

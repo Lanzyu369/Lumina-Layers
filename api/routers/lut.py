@@ -1321,7 +1321,7 @@ def search_recipes_endpoint(
         for idx, recipe in enumerate(runtime.candidate_recipes.tolist()):
             if not _recipe_matches_pattern(recipe, palette_letters, request.pattern):
                 continue
-            rgb = opencv_lab_to_rgb_uint8(runtime.pred_lab[idx : idx + 1])[0].astype(int).tolist()
+            rgb = opencv_lab_to_rgb_uint8(runtime.pred_lab[idx : idx + 1], encoding=runtime.encoding)[0].astype(int).tolist()
             lab = runtime.pred_lab[idx].astype(float).tolist()
             matches.append(RecipeSearchItem(recipe=[int(v) for v in recipe], rgb=rgb, lab=lab))
             if len(matches) >= int(request.limit):

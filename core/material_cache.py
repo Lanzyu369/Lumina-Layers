@@ -29,6 +29,8 @@ Public API:
 from __future__ import annotations
 
 import hashlib
+import inspect
+import threading
 import json
 import os
 import time
@@ -51,6 +53,7 @@ from core.color_matching_hue_aware import (
     build_compact_hue_pool,
     build_dark_achromatic_subset,
     match_ucs_hue_aware,
+    HueRefinementGuard,
 )
 from core.color_science import (
     decode_opencv_lab_to_std_lab,
@@ -727,6 +730,7 @@ def _neighbor_coherence_refine(
     uniform_recipes: np.ndarray | None,
     candidate_block_size: int | None = None,
     parallelism: int = 1,
+    hue_guard: HueRefinementGuard | None = None,
 ) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     """Refine per-color best picks to preserve gradient coherence among neighbours.
     对初始逐色最优匹配做邻近色一致性修正，保持相邻色之间的梯度方向与间距比例。
@@ -783,10 +787,12 @@ def _neighbor_coherence_refine(
         )
 
     # Current matched CAM16-UCS coordinates (from matched_rgb)
-    matched_lab = srgb_to_cam16_ucs(matched_rgb).astype(np.float64)
+    matched_lab = (
+        hue_guard.current.copy() if hue_guard is not None else srgb_to_cam16_ucs(matched_rgb)
+    )
 
     # Track which targets have been refined (to avoid cascading conflicts)
-    refined = np.zeros(C_count, dtype=bool)
+    refined = hue_guard.locked.copy() if hue_guard is not None else np.zeros(C_count, dtype=bool)
     new_matched_rgb = matched_rgb.copy()
     new_recipes = recipes_user_order.copy()
     new_de = delta_e.copy()
@@ -866,7 +872,12 @@ def _neighbor_coherence_refine(
         best_cand_pos = -1
         original_de = new_de[adjust_idx]
 
+        allowed = None
+        if hue_guard is not None:
+            allowed = hue_guard.allowed(np.full(top_k, adjust_idx), cand_labs)
         for k_pos in range(top_k):
+            if allowed is not None and not allowed[k_pos]:
+                continue
             cand_de = cand_des[k_pos]
             # Reject if ΔE penalty too large
             if cand_de - original_de > _NEIGHBOR_COHERENCE_MAX_DE_PENALTY:
@@ -924,6 +935,24 @@ def _neighbor_coherence_refine(
 # ---------------------------------------------------------------------------
 
 
+def lookup_with_compat(
+    cache: Any,
+    targets: np.ndarray,
+    materials: list[MaterialParams],
+    **options: object,
+) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """Forward supported options to current and legacy material catalogs."""
+    lookup = cache.lookup
+    try:
+        params = inspect.signature(lookup).parameters
+    except (TypeError, ValueError):
+        pass
+    else:
+        if not any(p.kind == inspect.Parameter.VAR_KEYWORD for p in params.values()):
+            options = {k: v for k, v in options.items() if k in params}
+    return lookup(targets, materials, **options)
+
+
 @dataclass
 class MaterialSolverCache:
     """Loaded Lab-grid material-recipe cache (default 128³).
@@ -972,57 +1001,59 @@ class MaterialSolverCache:
         if self.uniform_achieved_srgb.size == 0 and self.uniform_achieved_srgb.ndim == 0:
             object.__setattr__(self, "uniform_achieved_srgb",
                                np.zeros((0, 3), dtype=np.uint8))
+        self._ucs_lock = threading.Lock()
         self._ucs: np.ndarray | None = None
         self._ucs_tree: cKDTree | None = None
         self._uniform_ucs: np.ndarray | None = None
-        self._hue_all_ucs: np.ndarray | None = None
-        self._hue_dark_subset: DarkAchromaticSubset | None = None
-        self._hue_pool: CompactHuePool | None = None
+        self._hue_bundle: tuple[np.ndarray, DarkAchromaticSubset, CompactHuePool] | None = None
 
     def _ensure_ucs(self) -> np.ndarray:
         if self._ucs is None:
-            if self.achieved_srgb.shape[0] > 0:
-                ucs = srgb_to_cam16_ucs(self.achieved_srgb)
-            elif self.achieved_lab.shape[0] > 0:
-                ucs = lab_to_cam16_ucs(decode_opencv_lab_to_std_lab(self.achieved_lab))
-            else:
-                ucs = np.zeros((0, 3), dtype=np.float64)
-            ucs.setflags(write=False)
-            self._ucs = ucs
+            with self._ucs_lock:
+                if self._ucs is None:
+                    if self.achieved_srgb.shape[0] > 0:
+                        ucs = srgb_to_cam16_ucs(self.achieved_srgb)
+                    elif self.achieved_lab.shape[0] > 0:
+                        ucs = lab_to_cam16_ucs(decode_opencv_lab_to_std_lab(self.achieved_lab))
+                    else:
+                        ucs = np.zeros((0, 3), dtype=np.float64)
+                    ucs.setflags(write=False)
+                    self._ucs = ucs
         return self._ucs
 
     def _ensure_ucs_tree(self) -> cKDTree:
         if self._ucs_tree is None:
-            self._ucs_tree = cKDTree(self._ensure_ucs())
+            ucs = self._ensure_ucs()
+            with self._ucs_lock:
+                if self._ucs_tree is None:
+                    self._ucs_tree = cKDTree(ucs)
         return self._ucs_tree
 
     def _ensure_uniform_ucs(self) -> np.ndarray:
         if self._uniform_ucs is None:
-            if self.uniform_achieved_srgb.shape[0] > 0:
-                ucs = srgb_to_cam16_ucs(self.uniform_achieved_srgb)
-            else:
-                ucs = np.zeros((0, 3), dtype=np.float64)
-            ucs.setflags(write=False)
-            self._uniform_ucs = ucs
+            with self._ucs_lock:
+                if self._uniform_ucs is None:
+                    if self.uniform_achieved_srgb.shape[0] > 0:
+                        ucs = srgb_to_cam16_ucs(self.uniform_achieved_srgb)
+                    else:
+                        ucs = np.zeros((0, 3), dtype=np.float64)
+                    ucs.setflags(write=False)
+                    self._uniform_ucs = ucs
         return self._uniform_ucs
 
     def _ensure_hue_ucs_bundle(
         self,
     ) -> tuple[np.ndarray, DarkAchromaticSubset, CompactHuePool]:
-        if self._hue_all_ucs is None:
-            if self.uniform_achieved_srgb.shape[0] > 0:
-                all_srgb = np.concatenate(
-                    [self.achieved_srgb, self.uniform_achieved_srgb], axis=0
-                )
-            else:
-                all_srgb = self.achieved_srgb
-            out_dtype = np.float32 if all_srgb.shape[0] > 8192 else np.float64
-            ucs = srgb_to_cam16_ucs(all_srgb, dtype=out_dtype)
-            ucs.setflags(write=False)
-            self._hue_all_ucs = ucs
-            self._hue_dark_subset = build_dark_achromatic_subset(ucs)
-            self._hue_pool = build_compact_hue_pool(ucs)
-        return self._hue_all_ucs, self._hue_dark_subset, self._hue_pool
+        if self._hue_bundle is None:
+            base, uniform = self._ensure_ucs(), self._ensure_uniform_ucs()
+            with self._ucs_lock:
+                if self._hue_bundle is None:
+                    ucs = np.concatenate((base, uniform)) if len(uniform) else base
+                    ucs.setflags(write=False)
+                    self._hue_bundle = (
+                        ucs, build_dark_achromatic_subset(ucs), build_compact_hue_pool(ucs)
+                    )
+        return self._hue_bundle
 
     def _lookup_hue_aware(
         self,
@@ -1031,19 +1062,27 @@ class MaterialSolverCache:
         *,
         hue_weight: float,
         chroma_gate: float,
+        neighbor_coherence: float,
     ) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
         all_ucs, dark_subset, hue_pool = self._ensure_hue_ucs_bundle()
         target_ucs = srgb_to_cam16_ucs(np.asarray(target_srgb, dtype=np.uint8))
+        nearest = exact_cam16_ucs_best_indices(target_ucs, all_ucs)
         best_idx, best_de = match_ucs_hue_aware(
             target_ucs,
             all_ucs,
+            euclidean=nearest,
             hue_weight=float(hue_weight),
             chroma_gate=float(chroma_gate),
             dark_subset=dark_subset,
             hue_pool=hue_pool,
             return_distances=True,
         )
-        base_count = int(self.achieved_srgb.shape[0])
+        base_srgb = self.achieved_srgb
+        if not len(base_srgb) and len(self.achieved_lab):
+            from core.native_reference import standard_lab_to_rgb_uint8
+
+            base_srgb = standard_lab_to_rgb_uint8(decode_opencv_lab_to_std_lab(self.achieved_lab))
+        base_count = len(base_srgb)
         c_count = int(target_srgb.shape[0])
         matched_rgb = np.empty((c_count, 3), dtype=np.uint8)
         recipes_canonical = np.zeros((c_count, self.layer_count), dtype=np.uint8)
@@ -1056,10 +1095,22 @@ class MaterialSolverCache:
         if np.any(~is_uniform):
             b_rows = np.flatnonzero(~is_uniform)
             b_idx = best_idx[b_rows]
-            matched_rgb[b_rows] = self.achieved_srgb[b_idx]
+            matched_rgb[b_rows] = base_srgb[b_idx]
             recipes_canonical[b_rows] = self.recipes[b_idx]
         mapping = np.asarray(canonical_palette_order(user_materials), dtype=np.int32)
         recipes_user_order = mapping[recipes_canonical].astype(np.int32)
+        if neighbor_coherence > 0 and c_count >= 2:
+            return _neighbor_coherence_refine(
+                target_lab=target_ucs, matched_rgb=matched_rgb,
+                recipes_user_order=recipes_user_order, delta_e=best_de,
+                all_lab=self._ensure_ucs(), all_srgb=base_srgb, all_recipes=self.recipes,
+                user_mapping=mapping, coherence_weight=neighbor_coherence,
+                layer_count=self.layer_count, uniform_lab=self._ensure_uniform_ucs(),
+                uniform_srgb=self.uniform_achieved_srgb, uniform_recipes=self.uniform_recipes,
+                hue_guard=HueRefinementGuard(
+                    target_ucs, all_ucs[best_idx], nearest[1], hue_weight, chroma_gate, dark_subset
+                ),
+            )
         return matched_rgb, recipes_user_order, np.asarray(best_de, dtype=np.float64)
 
     @property
@@ -1197,6 +1248,7 @@ class MaterialSolverCache:
                 user_materials,
                 hue_weight=float(hue_weight),
                 chroma_gate=float(chroma_gate),
+                neighbor_coherence=neighbor_coherence,
             )
 
         # ---- Exact mode: brute-force vectorised ΔE over full formula table ----

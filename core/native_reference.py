@@ -283,13 +283,7 @@ def rgb_to_opencv_lab_uint8_space(rgb_array: np.ndarray) -> np.ndarray:
 
 def standard_lab_to_rgb_uint8(lab_array: np.ndarray) -> np.ndarray:
     """Convert standard L/a/b values to RGB uint8 through OpenCV Lab."""
-    if lab_array.size == 0:
-        return np.zeros((0, 3), dtype=np.uint8)
-    lab = np.asarray(lab_array, dtype=np.float32).copy()
-    lab[:, 0] = np.clip(lab[:, 0] * 255.0 / 100.0, 0, 255)
-    lab[:, 1] = np.clip(lab[:, 1] + 128.0, 0, 255)
-    lab[:, 2] = np.clip(lab[:, 2] + 128.0, 0, 255)
-    return opencv_lab_to_rgb_uint8(lab)
+    return opencv_lab_to_rgb_uint8(np.asarray(lab_array, dtype=np.float32), encoding="float")
 
 
 def looks_like_reference_colordb(data: Any) -> bool:

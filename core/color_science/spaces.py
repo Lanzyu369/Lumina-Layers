@@ -237,10 +237,12 @@ def relative_xyz_to_xyz_d65_10deg(
 
 
 def decode_opencv_lab_to_std_lab(lab: np.ndarray) -> np.ndarray:
-    """Decode legacy disk caches. OpenCV floating Lab is already standard."""
+    """Decode byte-scale Lab, including legacy tables persisted as floats."""
     arr = np.asarray(lab)
-    if arr.dtype == np.uint8:
-        return arr * np.array([100 / 255, 1, 1]) - [0, 128, 128]
-    if not np.issubdtype(arr.dtype, np.floating):
+    if arr.dtype != np.uint8 and not np.issubdtype(arr.dtype, np.floating):
         raise TypeError("OpenCV Lab must be uint8 or floating point")
+    from core.native_reference import detect_opencv_lab_encoding
+
+    if arr.size and detect_opencv_lab_encoding(arr) == "uint8":
+        return arr * np.array([100 / 255, 1, 1]) - [0, 128, 128]
     return arr.astype(np.float64, copy=False)

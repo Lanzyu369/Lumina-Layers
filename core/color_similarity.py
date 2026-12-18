@@ -310,7 +310,11 @@ def rank_similar_recipes(
         reference_rgb, lut_rgb, lut_stacks, "lut", int(limit), ucs=lut_ucs
     )
     if predictive_rgb is not None and predictive_recipes is not None:
-        measured = {tuple(int(v) for v in row) for row in np.asarray(lut_rgb).reshape(-1, 3)}
+        printable = np.any(np.asarray(lut_stacks) >= 0, axis=1)
+        measured = {
+            tuple(int(v) for v in row)
+            for row in np.asarray(lut_rgb).reshape(-1, 3)[printable]
+        }
         predicted = _rank_source(
             reference_rgb,
             predictive_rgb,

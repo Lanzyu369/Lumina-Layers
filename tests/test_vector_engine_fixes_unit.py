@@ -1988,7 +1988,8 @@ class TestHueAwareVectorColorMatching:
                 return distances[np.arange(len(values)), indices], indices
 
         processor = SimpleNamespace(
-            hue_matcher=None,
+            # The source should match red, but the manual replacement must bypass this.
+            hue_matcher=SimpleNamespace(match_colors_batch=lambda _: np.array([0])),
             ucs_tree=_NearestKdtree(),
             lut_rgb=np.asarray([[255, 0, 0], [0, 0, 255]], dtype=np.uint8),
             lut_ucs=np.asarray([[255, 0, 0], [0, 0, 255]], dtype=np.float64),
@@ -2000,7 +2001,7 @@ class TestHueAwareVectorColorMatching:
         )
         vector_processor = VectorProcessor.from_img_processor(processor, "Unit")
         replacement_manager = ColorReplacementManager.from_dict(
-            {"#ff0000": "#0000ff"}
+            {"#ff0000": "#0101fe"}
         )
 
         matched = vector_processor._match_colors(

@@ -76,6 +76,8 @@ DEFAULT_LAYER_COUNT: int = 5
 MIN_LAYER_COUNT: int = 5
 MAX_LAYER_COUNT: int = 10
 DEFAULT_BEAM_WIDTH: int = 32
+# A stored float32 candidate and its float64 replay can differ by several ulps.
+UCS_IMPROVEMENT_TOLERANCE: float = 1e-5
 
 
 # ---------------------------------------------------------------------------
@@ -1697,7 +1699,7 @@ def ensure_not_worse_than_smaller_N(
     solver at ``N = k`` on the same substrate, prepends
     ``target_layer_count - k`` white layers to the ``k``-layer recipe, and
     re-evaluates the predicted sRGB through the Beer-Lambert forward model.
-    Targets whose padded ΔE is strictly smaller than ``baseline_delta_e`` are
+    Targets whose padded ΔE beats the baseline by more than the UCS tolerance are
     replaced in-place; all others keep the baseline.
 
     This keeps the ``target_layer_count`` output **lossless on the preview
@@ -1822,14 +1824,7 @@ def ensure_not_worse_than_smaller_N(
     stats["white_material_index"] = int(white_material_index)
     stats["applied"] = True
 
-    substrate_linear = (
-        np.ones(3, dtype=np.float64)
-        if substrate == "white"
-        else np.zeros(3, dtype=np.float64)
-    )
-    target_ucs = srgb_to_cam16_ucs(
-        unique_colors_srgb.astype(np.uint8)
-    ).astype(np.float64)
+    target_ucs = srgb_to_cam16_ucs(unique_colors_srgb.astype(np.uint8))
 
     M = len(materials)
     for k in range(int(min_layer_count), int(target_layer_count)):
@@ -1885,7 +1880,7 @@ def ensure_not_worse_than_smaller_N(
             padded_ucs = srgb_to_cam16_ucs(padded_srgb)
         padded_delta_e = np.linalg.norm(padded_ucs - target_ucs, axis=1)
 
-        improved = padded_delta_e < result_delta_e
+        improved = padded_delta_e < result_delta_e - UCS_IMPROVEMENT_TOLERANCE
         improved_count = int(np.count_nonzero(improved))
         if improved_count == 0:
             continue

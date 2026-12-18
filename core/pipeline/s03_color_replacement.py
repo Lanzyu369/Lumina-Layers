@@ -530,22 +530,10 @@ def _apply_material_archive_color_replacements(
     )
     try:
         if cache is not None:
-            import inspect
+            from core.material_cache import lookup_with_compat
 
-            lookup_kwargs: dict[str, object] = {"hue_weight": 0.0}
-            try:
-                sig = inspect.signature(cache.lookup)
-                if not any(
-                    p.kind == inspect.Parameter.VAR_KEYWORD
-                    for p in sig.parameters.values()
-                ):
-                    lookup_kwargs = {
-                        k: v for k, v in lookup_kwargs.items() if k in sig.parameters
-                    }
-            except (TypeError, ValueError):
-                pass
-            matched_rgb_unique, recipes_unique, delta_e = cache.lookup(
-                unique_repl_srgb, materials, **lookup_kwargs
+            matched_rgb_unique, recipes_unique, delta_e = lookup_with_compat(
+                cache, unique_repl_srgb, materials, hue_weight=0.0
             )
             solver_path = "cache"
         else:

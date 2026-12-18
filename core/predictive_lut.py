@@ -5,12 +5,12 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from functools import cached_property, lru_cache
+from functools import lru_cache
+from threading import Lock
 from pathlib import Path
 import json
 from typing import Optional
 
-import cv2
 import numpy as np
 from core.color_science import (
     exact_cam16_ucs_best_indices, lab_to_cam16_ucs, srgb_to_cam16_ucs,
@@ -24,6 +24,7 @@ from core.native_reference import (
     detect_opencv_lab_encoding,
     ensure_reference_repo_importable,
     opencv_lab_to_rgb_uint8,
+    rgb_to_opencv_lab_uint8_space,
 )
 from core.recipe_order import build_mode_key, convert_recipe_between_orders
 
@@ -54,17 +55,24 @@ class PredictiveModeRuntime:
     encoding: str = ""
 
     def __post_init__(self) -> None:
+        object.__setattr__(self, "_ucs_lock", Lock())
+        object.__setattr__(self, "_pred_ucs", None)
         if not self.encoding:
             object.__setattr__(self, "encoding", detect_opencv_lab_encoding(self.pred_lab))
 
-    @cached_property
+    @property
     def pred_ucs(self) -> np.ndarray:
         """Decode the package's OpenCV Lab encoding once and map it to CAM16-UCS (D65/10°)."""
-        lab = self.pred_lab.astype(np.float64, copy=False)
-        if self.encoding == "uint8":
-            # Serialized byte-space predictions may have fractional channels.
-            lab = lab * [100 / 255, 1, 1] - [0, 128, 128]
-        return lab_to_cam16_ucs(lab)
+        if self._pred_ucs is None:
+            with self._ucs_lock:
+                if self._pred_ucs is None:
+                    lab = self.pred_lab.astype(np.float64, copy=False)
+                    if self.encoding == "uint8":
+                        lab = lab * [100 / 255, 1, 1] - [0, 128, 128]
+                    ucs = lab_to_cam16_ucs(lab)
+                    ucs.setflags(write=False)
+                    object.__setattr__(self, "_pred_ucs", ucs)
+        return self._pred_ucs
 
     @classmethod
     def from_package(cls, **fields: object) -> "PredictiveModeRuntime":
@@ -82,9 +90,7 @@ def _rgb_to_opencv_lab(rgb_array: np.ndarray) -> np.ndarray:
     """Convert RGB uint8 colors to OpenCV Lab working space.
     将 RGB uint8 颜色转换为 OpenCV Lab 工作空间。
     """
-    rgb_3d = np.asarray(rgb_array, dtype=np.uint8).reshape(1, -1, 3)
-    bgr = cv2.cvtColor(rgb_3d, cv2.COLOR_RGB2BGR)
-    return cv2.cvtColor(bgr, cv2.COLOR_BGR2Lab).reshape(-1, 3).astype(np.float32)
+    return rgb_to_opencv_lab_uint8_space(rgb_array)
 
 
 def _parse_mode_block(
@@ -406,29 +412,6 @@ def predict_recipe_color(
     layer_order: str,
 ) -> dict[str, object]:
     """Predict a custom recipe color using native stage model or selected runtime."""
-    runtime = resolve_predictive_runtime(metadata, layer_height_mm, color_layers, layer_order)
-    if runtime is not None:
-        recipe_arr = np.asarray(recipe, dtype=np.int32).reshape(1, -1)
-        converted = recipe_arr
-        if runtime.layer_order != layer_order:
-            converted = np.asarray(
-                [convert_recipe_between_orders(recipe_arr[0], layer_order, runtime.layer_order)],
-                dtype=np.int32,
-            )
-        match_runtime = PredictiveModeRuntime(
-            mode_key=runtime.mode_key,
-            layer_height_mm=runtime.layer_height_mm,
-            color_layers=runtime.color_layers,
-            layer_order=runtime.layer_order,
-            candidate_recipes=converted,
-            pred_lab=runtime.pred_lab[:1] if runtime.pred_lab.shape[0] else np.zeros((1, 3), dtype=np.float32),
-            encoding=runtime.encoding,
-            threshold=runtime.threshold,
-            margin=runtime.margin,
-            substrate_idx=runtime.substrate_idx,
-        )
-        # If a stage model exists, prefer exact forward prediction below.
-
     stage_model_path = metadata.extensions.get("native_stage_model_path")
     db_paths = metadata.extensions.get("native_db_paths") or []
     if isinstance(stage_model_path, str) and stage_model_path:

@@ -44,7 +44,6 @@ REFERENCE_ASSET_TESTS = {
         "test_load_lut_native_model_package_10l_mode_uses_db_first_baseline_from_selected_dbs",
         "test_bambulab_native_model_package_resolves_white_base_channel_not_green",
         "test_load_lut_native_stage_model_uses_requested_bundle_mode_for_exact_lookup",
-        "test_load_lut_native_model_package_uses_runtime_defaults_when_model_threshold_margin_unset",
         "test_reference_colordb_does_not_bind_incompatible_global_predictive_assets",
         "test_reference_colordb_preview_uses_palette_colors_and_in_range_layer_indices",
         "test_native_model_package_preview_preserves_palette_order_colors",

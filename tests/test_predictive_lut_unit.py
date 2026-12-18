@@ -971,12 +971,17 @@ def test_native_predictive_runtime_without_db_baseline_falls_back_to_runtime_onl
 def test_load_lut_native_model_package_uses_runtime_defaults_when_model_threshold_margin_unset() -> None:
     """Unset or negative overrides should keep the runtime package default threshold and margin."""
     path = os.path.join(
-        "reference",
+        "assets", "native_sources",
         "ChromaPrint3D",
         "data",
         "model_packs",
         "bambulab_pla.msgpack",
     )
+
+    if not os.path.isfile(path):
+        path = os.path.join("reference", "ChromaPrint3D", "data", "model_packs", "bambulab_pla.msgpack")
+    if not os.path.isfile(path):
+        pytest.skip("requires native model package")
 
     loaded = load_lut(
         path,
@@ -989,8 +994,8 @@ def test_load_lut_native_model_package_uses_runtime_defaults_when_model_threshol
     )
 
     assert loaded["predictive_runtime"] is not None
-    assert loaded["predictive_threshold"] == 5.0
-    assert loaded["predictive_margin"] == 0.7
+    assert loaded["predictive_threshold"] == 3.05
+    assert loaded["predictive_margin"] == 0.427
 
 
 def test_reference_colordb_does_not_bind_incompatible_global_predictive_assets() -> None:

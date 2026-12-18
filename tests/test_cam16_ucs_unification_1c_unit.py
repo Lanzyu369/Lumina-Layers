@@ -447,3 +447,73 @@ def test_single_stage_suggest_colors_offloads_lookup_to_worker_thread(
     assert len(seen_threads) == 1
     assert len(event_loop_thread) == 1
     assert seen_threads[0] != event_loop_thread[0]
+
+
+def test_exact_six_layers_has_no_spurious_smaller_n_improvements() -> None:
+    runtime = build_material_candidate_runtime(
+        materials=BEER_PALETTE, layer_count=6, layer_height_mm=0.08, substrate="white",
+        config=MaterialCandidateCacheConfig(candidate_budget=5**6, enable_inverse_refinement=False),
+    )
+    assert runtime.exact_recipe_space
+    targets = np.random.default_rng(213).integers(0, 256, size=(128, 3), dtype=np.uint8)
+    baseline = runtime.lookup(targets, BEER_PALETTE, neighbor_coherence=0.0)
+    np.testing.assert_allclose(
+        baseline[2], cam16_ucs_distance(srgb_to_cam16_ucs(targets), srgb_to_cam16_ucs(baseline[0])),
+        rtol=0, atol=1e-10,
+    )
+    matched, recipes, delta, stats = ensure_not_worse_than_smaller_N(
+        targets, BEER_PALETTE, *baseline, target_layer_count=6, white_material_index=0,
+    )
+    assert stats["applied"] and stats["improved_pixels"] == 0
+    for actual, expected in zip((matched, recipes, delta), baseline):
+        np.testing.assert_array_equal(actual, expected)
+
+
+def test_all_air_measured_row_does_not_suppress_real_prediction() -> None:
+    rgb = np.array([[50, 90, 120]], dtype=np.uint8)
+    result = rank_similar_recipes(
+        tuple(rgb[0]), rgb, np.full((1, 5), -1), limit=1,
+        predictive_rgb=rgb, predictive_recipes=np.array([[0, 1, 0, 1, 0]]),
+    )
+    assert [(item.source, item.recipe) for item in result] == [("predictive", (0, 1, 0, 1, 0))]
+
+
+def test_shared_ucs_caches_publish_one_complete_snapshot_across_eight_threads() -> None:
+    from concurrent.futures import ThreadPoolExecutor
+    from threading import Barrier
+
+    palette = BEER_PALETTE[:3]
+    runtime = build_material_candidate_runtime(
+        materials=palette, layer_count=5, layer_height_mm=0.08, substrate="white",
+        config=MaterialCandidateCacheConfig(candidate_budget=243, enable_inverse_refinement=False),
+    )
+    solver = build_material_solver_cache(palette, layer_count=5, layer_height_mm=0.08, substrate="white")
+    predictive = PredictiveModeRuntime(
+        mode_key="test", layer_height_mm=0.08, color_layers=5, layer_order="Top2Bottom",
+        candidate_recipes=runtime.candidate_recipes, pred_lab=runtime.achieved_lab,
+        threshold=3.05, margin=0.427, encoding="float",
+    )
+    size = len(runtime.achieved_lab)
+    dynamic = DynamicCandidateCatalog(
+        score_srgb=runtime.achieved_srgb, score_lab=runtime.achieved_lab,
+        print_recipes=runtime.candidate_recipes, minimum_actual_layer_counts=np.full(size, 5),
+        max_layer_reachable=np.ones(size, dtype=bool), source_indices=np.arange(size),
+    )
+    targets = np.array([[250, 215, 225], [50, 45, 48], [191, 191, 191]], dtype=np.uint8)
+    barrier = Barrier(8)
+
+    def query(_: int) -> tuple:
+        barrier.wait(timeout=30)
+        first = runtime.lookup(targets, palette, hue_weight=0.5)
+        second = solver.lookup(targets, palette, hue_weight=0.5)
+        return (
+            predictive.pred_ucs, dynamic.score_ucs, runtime._ensure_ucs_tree(),
+            runtime._ensure_hue_pool(), solver._ensure_ucs_tree(), solver._ensure_hue_ucs_bundle(),
+            tuple(x.tobytes() for x in (*first, *second)),
+        )
+
+    with ThreadPoolExecutor(max_workers=8) as executor:
+        results = list(executor.map(query, range(32)))
+    for result in results:
+        assert all(x is y for x, y in zip(result[:-1], results[0][:-1]))
+        assert result[-1] == results[0][-1]

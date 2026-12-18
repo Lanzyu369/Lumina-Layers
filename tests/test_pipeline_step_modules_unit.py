@@ -977,7 +977,10 @@ class TestS01InputValidation:
             selected_materials=["fake/material"],
         )
         materials = [self._material("Material A", (255, 0, 0))]
-        with patch("core.pipeline._input_validation_common.load_materials", return_value=materials):
+        with patch(
+            "core.pipeline._input_validation_common.load_and_validate_material_archive_profile",
+            return_value=("stage_a", materials),
+        ):
             result = run(ctx)
 
         assert result["is_svg_vector"] is True
@@ -1003,7 +1006,10 @@ class TestS01InputValidation:
             self._material("PLA Green", (0, 180, 0)),
             self._material("PLA White", (248, 248, 245)),
         ]
-        with patch("core.pipeline._input_validation_common.load_materials", return_value=materials):
+        with patch(
+            "core.pipeline._input_validation_common.load_and_validate_material_archive_profile",
+            return_value=("stage_a", materials),
+        ):
             result = run(ctx)
 
         assert result["material_base_channel_idx"] == 1

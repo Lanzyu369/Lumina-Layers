@@ -437,32 +437,12 @@ class MaterialVectorMatcher:
                     ),
                 },
             )
-            lookup_kwargs = {
-                "hue_weight": self.hue_weight,
-                "chroma_gate": self.chroma_gate,
-                "neighbor_coherence": self.neighbor_coherence,
-                "parallelism": effective_parallelism,
-            }
-            try:
-                import inspect
+            from core.material_cache import lookup_with_compat
 
-                lookup_signature = inspect.signature(self._solver_cache.lookup)
-                accepts_kwargs = any(
-                    param.kind == inspect.Parameter.VAR_KEYWORD
-                    for param in lookup_signature.parameters.values()
-                )
-                if not accepts_kwargs:
-                    lookup_kwargs = {
-                        key: value
-                        for key, value in lookup_kwargs.items()
-                        if key in lookup_signature.parameters
-                    }
-            except (TypeError, ValueError):
-                pass
-            matched_rgb_unique, recipes_b2t, delta_e = self._solver_cache.lookup(
-                new_arr,
-                self.materials,
-                **lookup_kwargs,
+            matched_rgb_unique, recipes_b2t, delta_e = lookup_with_compat(
+                self._solver_cache, new_arr, self.materials,
+                hue_weight=self.hue_weight, chroma_gate=self.chroma_gate,
+                neighbor_coherence=self.neighbor_coherence, parallelism=effective_parallelism,
             )
             fallback_stats = None
             try:

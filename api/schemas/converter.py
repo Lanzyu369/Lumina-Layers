@@ -347,8 +347,8 @@ class ConvertPreviewRequest(LutSourceSelection, SvgHoleCompensationOptions):
     layer_height_mm: Optional[float] = Field(None, gt=0.0, le=1.0, description="叠色层高 (mm)")
     model_enable: bool = Field(False, description="启用模型辅助匹配")
     model_only: bool = Field(False, description="仅使用模型匹配，跳过 DB 匹配")
-    model_threshold: float | None = Field(None, description="模型回退阈值；空值或负数表示使用运行时默认值")
-    model_margin: float | None = Field(None, description="模型回退边距；空值或负数表示使用运行时默认值")
+    model_threshold: float | None = Field(None, description="模型回退阈值（CAM16-UCS 单位）；空值或负数表示使用运行时默认值")
+    model_margin: float | None = Field(None, description="模型回退边距（CAM16-UCS 单位）；空值或负数表示使用运行时默认值")
     spacer_thick: float = Field(1.2, ge=0.2, le=MAX_BACKING_THICKNESS_MM, description="配色使用的实体底板厚度 (mm)")
     quantize_colors: int = Field(48, ge=8, le=8192, description="K-Means 色彩细节（矢量模式下不生效，SVG 渐变见 svg_gradient_color_bands）")
     svg_gradient_color_bands: int = Field(
@@ -568,8 +568,8 @@ class ConvertGenerateRequest(LutSourceSelection, SvgHoleCompensationOptions):
     layer_height_mm: Optional[float] = Field(None, gt=0.0, le=1.0, description="叠色层高 (mm)")
     model_enable: bool = Field(False, description="启用模型辅助匹配")
     model_only: bool = Field(False, description="仅使用模型匹配，跳过 DB 匹配")
-    model_threshold: float | None = Field(None, description="模型回退阈值；空值或负数表示使用运行时默认值")
-    model_margin: float | None = Field(None, description="模型回退边距；空值或负数表示使用运行时默认值")
+    model_threshold: float | None = Field(None, description="模型回退阈值（CAM16-UCS 单位）；空值或负数表示使用运行时默认值")
+    model_margin: float | None = Field(None, description="模型回退边距（CAM16-UCS 单位）；空值或负数表示使用运行时默认值")
     quantize_colors: int = Field(48, ge=8, le=8192, description="K-Means 色彩细节（矢量模式下不生效，SVG 渐变见 svg_gradient_color_bands）")
     svg_gradient_color_bands: int = Field(
         SVG_GRADIENT_COLOR_BANDS_DEFAULT,

@@ -175,7 +175,7 @@ class LutParser:
         metadata.layer_height_mm = float(preferred_mode.layer_height_mm)
         metadata.layer_order = str(preferred_mode.layer_order)
         if rgb.size == 0:
-            rgb = opencv_lab_to_rgb_uint8(preferred_mode.pred_lab)
+            rgb = opencv_lab_to_rgb_uint8(preferred_mode.pred_lab, encoding=preferred_mode.encoding)
         return rgb, metadata
 
     def _lab_from_rgb(self, rgb: np.ndarray) -> np.ndarray:

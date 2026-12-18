@@ -8,7 +8,7 @@ from __future__ import annotations
 import math
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
-from functools import cached_property
+from threading import Lock
 from pathlib import Path
 from typing import Any, Callable, Sequence
 
@@ -51,7 +51,6 @@ from core.material_optical_runtime import (
     BEER_LAMBERT_MODEL_ID,
     validate_material_optical_contract,
 )
-from core.km_xyz import KM_XYZ_MODEL_ID
 from core.material_optical_runtime import is_relative_xyz_model
 from core.task_parallelism import (
     resolve_task_parallelism_plan,
@@ -300,6 +299,8 @@ class DynamicCandidateCatalog:
     optical_model_id: str = BEER_LAMBERT_MODEL_ID
 
     def __post_init__(self) -> None:
+        object.__setattr__(self, "_ucs_lock", Lock())
+        object.__setattr__(self, "_score_ucs", None)
         arrays = (
             ("score_srgb", self.score_srgb, np.uint8),
             ("score_lab", self.score_lab, np.float64),
@@ -341,7 +342,7 @@ class DynamicCandidateCatalog:
         """
         return self.source_indices
 
-    @cached_property
+    @property
     def score_ucs(self) -> np.ndarray:
         """Lazily derive CAM16-UCS (D65/10°) coordinates without altering disk Lab.
 
@@ -349,12 +350,16 @@ class DynamicCandidateCatalog:
         directly to preserve physical metamers; Beer-Lambert catalogs convert
         ``score_srgb`` directly for exact D65/10° alignment with targets.
         """
-        if is_relative_xyz_model(self.optical_model_id):
-            ucs = lab_to_cam16_ucs(self.score_lab, dtype=np.float64)
-        else:
-            ucs = srgb_to_cam16_ucs(self.score_srgb, dtype=np.float64)
-        ucs.setflags(write=False)
-        return ucs
+        if self._score_ucs is None:
+            with self._ucs_lock:
+                if self._score_ucs is None:
+                    if is_relative_xyz_model(self.optical_model_id):
+                        ucs = lab_to_cam16_ucs(self.score_lab, dtype=np.float64)
+                    else:
+                        ucs = srgb_to_cam16_ucs(self.score_srgb, dtype=np.float64)
+                    ucs.setflags(write=False)
+                    object.__setattr__(self, "_score_ucs", ucs)
+        return self._score_ucs
 
 
 @dataclass(frozen=True)

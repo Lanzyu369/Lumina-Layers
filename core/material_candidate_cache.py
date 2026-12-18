@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import json
 import os
+import threading
 import time
 import uuid
 from collections import deque
@@ -16,17 +17,19 @@ from pathlib import Path
 from typing import Any
 
 import numpy as np
-from scipy.spatial import cKDTree
+from scipy.spatial.distance import cdist
 
 from core.color_matching_hue_aware import (
     CompactHuePool,
     DEFAULT_CHROMA_GATE,
     DarkAchromaticSubset,
+    HueRefinementGuard,
     build_compact_hue_pool,
     build_dark_achromatic_subset,
     match_ucs_hue_aware,
 )
 from core.color_science import (
+    Cam16ColorIndex,
     decode_opencv_lab_to_std_lab,
     exact_cam16_ucs_best_indices,
     lab_to_cam16_ucs,
@@ -45,7 +48,6 @@ from core.material_cache import (
     _find_cache_record,
 )
 from core.material_candidate_sampling import (
-    CandidateRecipeBatch,
     _low_discrepancy_recipes,
     _pair_ramp_recipes,
     _recipe_space_chunk,
@@ -58,8 +60,6 @@ from core.material_color_solver import (
     MaterialParams,
     _greedy_lab_spacing_dedup,
     predict_material_recipes_colorimetry,
-    rgb_to_lab,
-    target_srgb_to_material_lab,
 )
 from core.material_inverse_refinement import (
     MaterialInverseRefinementConfig,
@@ -334,15 +334,6 @@ def candidate_cache_file_path(
     return existing or directory / f"candidate-{uuid.uuid4().hex}.npz"
 
 
-def _substrate_linear(substrate: str) -> np.ndarray:
-    normalized = str(substrate).lower()
-    if normalized == "white":
-        return np.ones(3, dtype=np.float64)
-    if normalized == "black":
-        return np.zeros(3, dtype=np.float64)
-    raise ValueError("substrate must be 'white' or 'black'")
-
-
 def _predict_candidate_linear(
     *,
     recipes: np.ndarray,
@@ -529,96 +520,6 @@ def _lab_cell_keys(lab: np.ndarray, grid_resolution: int) -> np.ndarray:
         + a_idx.astype(np.int64) * grid
         + b_idx.astype(np.int64)
     )
-
-
-def _coverage_selected_recipes(
-    *,
-    initial: CandidateRecipeBatch,
-    materials: list[MaterialParams],
-    layer_height_mm: float,
-    substrate: str,
-    config: MaterialCandidateCacheConfig,
-) -> CandidateRecipeBatch:
-    budget = int(config.candidate_budget)
-    multiplier = max(1, int(config.candidate_pool_multiplier))
-    if (
-        multiplier <= 1
-        or initial.recipes.shape[0] == 0
-        or initial.recipes.shape[0] < budget
-    ):
-        return initial
-
-    selected = np.asarray(initial.recipes, dtype=np.uint16).copy()
-    pinned = np.asarray(initial.pinned_mask, dtype=bool).copy()
-    _selected_srgb, selected_lab, _selected_xyz = _predict_candidate_srgb_lab(
-        recipes=selected,
-        materials=materials,
-        layer_height_mm=float(layer_height_mm),
-        substrate=substrate,
-    )
-    cell_keys = _lab_cell_keys(selected_lab, int(config.lab_grid_resolution))
-    cell_counts: dict[int, int] = {}
-    for key in cell_keys:
-        cell_counts[int(key)] = cell_counts.get(int(key), 0) + 1
-    seen_cells = set(cell_counts)
-    replace_cursor = selected.shape[0] - 1
-
-    def _replaceable_index() -> int | None:
-        nonlocal replace_cursor
-        count = selected.shape[0]
-        for _ in range(count):
-            idx = replace_cursor
-            replace_cursor = (replace_cursor - 1) % count
-            if pinned[idx]:
-                continue
-            old_key = int(cell_keys[idx])
-            if cell_counts.get(old_key, 0) > 1:
-                return idx
-        for _ in range(count):
-            idx = replace_cursor
-            replace_cursor = (replace_cursor - 1) % count
-            if not pinned[idx]:
-                return idx
-        return None
-
-    extra_total = max(0, budget * (multiplier - 1))
-    scanned = 0
-    chunk_size = max(1, min(int(config.batch_recipe_count), budget))
-    chunk_index = 0
-    while scanned < extra_total:
-        count = min(chunk_size, extra_total - scanned)
-        chunk = _low_discrepancy_recipes(
-            material_count=len(materials),
-            layer_count=int(selected.shape[1]),
-            count=count,
-            seed=int(config.seed) + 10_000 + chunk_index,
-        )
-        _chunk_srgb, chunk_lab, _chunk_xyz = _predict_candidate_srgb_lab(
-            recipes=chunk,
-            materials=materials,
-            layer_height_mm=float(layer_height_mm),
-            substrate=substrate,
-        )
-        chunk_cells = _lab_cell_keys(chunk_lab, int(config.lab_grid_resolution))
-        for row, key in zip(chunk, chunk_cells, strict=False):
-            key_int = int(key)
-            if key_int in seen_cells:
-                continue
-            idx = _replaceable_index()
-            if idx is None:
-                return CandidateRecipeBatch(recipes=selected, pinned_mask=pinned)
-            old_key = int(cell_keys[idx])
-            cell_counts[old_key] = max(0, cell_counts.get(old_key, 0) - 1)
-            if cell_counts[old_key] == 0:
-                seen_cells.discard(old_key)
-            selected[idx] = row
-            cell_keys[idx] = key_int
-            cell_counts[key_int] = cell_counts.get(key_int, 0) + 1
-            seen_cells.add(key_int)
-        scanned += count
-        chunk_index += 1
-
-    return CandidateRecipeBatch(recipes=selected, pinned_mask=pinned)
 
 
 def _streaming_candidate_selection(
@@ -1000,9 +901,9 @@ class MaterialCandidateRuntime:
     achieved_xyz: np.ndarray | None = None
 
     def __post_init__(self) -> None:
-        self._tree: cKDTree | None = None
+        self._ucs_lock = threading.Lock()
         self._ucs: np.ndarray | None = None
-        self._ucs_tree: cKDTree | None = None
+        self._ucs_tree: Cam16ColorIndex | None = None
         self._dark_subset: DarkAchromaticSubset | None = None
         self._hue_pool: CompactHuePool | None = None
 
@@ -1072,47 +973,80 @@ class MaterialCandidateRuntime:
             seed=int(self.metadata.get("seed", 0)),
         )
 
-    def _ensure_tree(self) -> cKDTree:
-        if self._tree is None:
-            self._tree = cKDTree(self.achieved_lab.astype(np.float64, copy=False))
-        return self._tree
-
     def _ensure_ucs(self) -> np.ndarray:
         if self._ucs is None:
-            out_dtype = np.float32 if self.valid_cell_count > 8192 else np.float64
-            if self.achieved_xyz is not None:
-                ucs = relative_xyz_to_cam16_ucs(self.achieved_xyz, dtype=out_dtype)
-            elif self.achieved_srgb.size > 0:
-                ucs = srgb_to_cam16_ucs(self.achieved_srgb, dtype=out_dtype)
-            elif self.achieved_lab.size > 0:
-                ucs = lab_to_cam16_ucs(
-                    decode_opencv_lab_to_std_lab(self.achieved_lab),
-                    dtype=out_dtype,
-                )
-            else:
-                ucs = np.zeros((0, 3), dtype=out_dtype)
-            ucs.setflags(write=False)
-            self._ucs = ucs
+            with self._ucs_lock:
+                if self._ucs is None:
+                    out_dtype = (
+                        np.float64 if self.exact_recipe_space or self.valid_cell_count <= 262_144
+                        else np.float32
+                    )
+                    if self.achieved_xyz is not None:
+                        ucs = relative_xyz_to_cam16_ucs(self.achieved_xyz, dtype=out_dtype)
+                    elif self.achieved_srgb.size > 0:
+                        ucs = srgb_to_cam16_ucs(self.achieved_srgb, dtype=out_dtype)
+                    elif self.achieved_lab.size > 0:
+                        ucs = lab_to_cam16_ucs(
+                            decode_opencv_lab_to_std_lab(self.achieved_lab),
+                            dtype=out_dtype,
+                        )
+                    else:
+                        ucs = np.zeros((0, 3), dtype=out_dtype)
+                    ucs.setflags(write=False)
+                    self._ucs = ucs
         return self._ucs
 
-    def _ensure_ucs_tree(self) -> cKDTree:
+    def _ensure_ucs_tree(self) -> Cam16ColorIndex:
         if self._ucs_tree is None:
-            self._ucs_tree = cKDTree(self._ensure_ucs())
+            ucs = self._ensure_ucs()
+            with self._ucs_lock:
+                if self._ucs_tree is None:
+                    self._ucs_tree = Cam16ColorIndex(ucs)
         return self._ucs_tree
 
     def _ensure_dark_subset(self) -> DarkAchromaticSubset:
         if self._dark_subset is None:
-            self._dark_subset = build_dark_achromatic_subset(self._ensure_ucs())
+            ucs = self._ensure_ucs()
+            with self._ucs_lock:
+                if self._dark_subset is None:
+                    self._dark_subset = build_dark_achromatic_subset(ucs)
         return self._dark_subset
 
     def _ensure_hue_pool(self) -> CompactHuePool:
         if self._hue_pool is None:
             ucs = self._ensure_ucs()
-            self._hue_pool = build_compact_hue_pool(
-                ucs,
-                candidate_tree=self._ucs_tree if len(ucs) <= 65_536 else None,
-            )
+            with self._ucs_lock:
+                if self._hue_pool is None:
+                    self._hue_pool = build_compact_hue_pool(ucs)
         return self._hue_pool
+
+    def _use_scan(self, target_count: int) -> bool:
+        return self.valid_cell_count > 1_000_000 and target_count <= 512
+
+    def _local_neighbors(self, targets: np.ndarray, k: int) -> np.ndarray:
+        """Bound scratch space even for 33M rows and preserve first-index ties."""
+        if not self._use_scan(len(targets)):
+            return self._ensure_ucs_tree().query_neighbors(targets, k)
+
+        ucs = self._ensure_ucs()
+        result = np.empty((len(targets), k), dtype=np.intp)
+        for row, target in enumerate(targets):
+            indices = np.empty(0, dtype=np.intp)
+            distances = np.empty(0)
+            for start in range(0, len(ucs), 65_536):
+                chunk = ucs[start:start + 65_536]
+                d = cdist(target[None], chunk)[0]
+                if len(d) > k:
+                    threshold = np.partition(d, k - 1)[k - 1]
+                    local = np.flatnonzero(d <= threshold)
+                else:
+                    local = np.arange(len(d))
+                distances = np.concatenate((distances, d[local]))
+                indices = np.concatenate((indices, local + start))
+                order = np.argsort(distances, kind="stable")[:k]
+                distances, indices = distances[order], indices[order]
+            result[row] = indices
+        return result
 
     def lookup(
         self,
@@ -1130,14 +1064,14 @@ class MaterialCandidateRuntime:
         Args:
             target_srgb: ``(C, 3)`` uint8 target colors. (目标色)
             user_materials: Materials in caller-visible order. (调用方耗材顺序)
-            hue_weight: Accepted for API compatibility. (兼容旧接口)
-            neighbor_coherence: Accepted for API compatibility. (兼容旧接口)
+            hue_weight: Hue protection strength in [0, 1].
+            neighbor_coherence: Strength of gradient coherence refinement.
             parallelism: Maximum independent refinement workers.
                 (独立精修 worker 上限)
 
         Returns:
             tuple[np.ndarray, np.ndarray, np.ndarray]: matched RGB, recipes in
-            user order, and CIE76 delta-E. (匹配色、用户顺序配方、Delta-E)
+            user order, and CAM16-UCS distance. (匹配色、用户顺序配方、Delta-E)
         """
         targets = np.asarray(target_srgb, dtype=np.uint8)
         if targets.ndim != 2 or targets.shape[1] != 3:
@@ -1157,98 +1091,41 @@ class MaterialCandidateRuntime:
         if contract.model_id != self.optical_model_id:
             raise ValueError("MaterialCandidateRuntime optical model mismatch")
 
-        if float(hue_weight) > 0.0:
-            target_ucs = srgb_to_cam16_ucs(targets)
-            ucs = self._ensure_ucs()
-            best_indices, best_delta = match_ucs_hue_aware(
-                target_ucs,
-                ucs,
-                candidate_tree=self._ucs_tree,
-                hue_weight=float(hue_weight),
-                chroma_gate=float(chroma_gate),
-                dark_subset=self._ensure_dark_subset(),
-                hue_pool=self._ensure_hue_pool(),
-                return_distances=True,
-            )
-            canonical_to_user = np.asarray(
-                canonical_palette_order(user_materials),
-                dtype=np.int32,
-            )
-            recipes_canonical = self.candidate_recipes[best_indices].astype(
-                np.int32,
-                copy=True,
-            )
-            return (
-                self.achieved_srgb[best_indices].astype(np.uint8, copy=True),
-                canonical_to_user[recipes_canonical].astype(np.int32, copy=False),
-                np.asarray(best_delta, dtype=np.float64),
-            )
-
         target_ucs = srgb_to_cam16_ucs(targets)
         ucs = self._ensure_ucs()
-
-        if is_relative_xyz_model(contract.model_id):
-            if self.exact_recipe_space or self.valid_cell_count <= 8192:
-                best_indices, best_delta = exact_cam16_ucs_best_indices(
-                    target_ucs,
-                    ucs,
-                )
-            else:
-                _distances, indices = self._ensure_ucs_tree().query(
-                    target_ucs,
-                    k=1,
-                )
-                best_indices = np.asarray(indices, dtype=np.int64).reshape(-1)
-                best_delta = np.linalg.norm(
-                    target_ucs - ucs[best_indices].astype(np.float64, copy=False),
-                    axis=1,
-                )
-
-            canonical_to_user = np.asarray(
-                canonical_palette_order(user_materials),
-                dtype=np.int32,
+        if self._use_scan(len(targets)):
+            nearest = exact_cam16_ucs_best_indices(target_ucs, ucs)
+        else:
+            nearest = self._ensure_ucs_tree().query(target_ucs)
+        best_indices, best_delta = nearest
+        guard = None
+        if hue_weight > 0:
+            dark = self._ensure_dark_subset()
+            best_indices, best_delta = match_ucs_hue_aware(
+                target_ucs, ucs, euclidean=nearest,
+                hue_weight=hue_weight, chroma_gate=chroma_gate,
+                dark_subset=dark, hue_pool=self._ensure_hue_pool(),
+                return_distances=True,
             )
-            recipes_canonical = self.candidate_recipes[best_indices].astype(
-                np.int32,
-                copy=True,
+            guard = HueRefinementGuard(
+                target_ucs, ucs[best_indices], nearest[1], hue_weight, chroma_gate, dark
             )
-            return (
-                self.achieved_srgb[best_indices].astype(np.uint8, copy=True),
-                canonical_to_user[recipes_canonical].astype(np.int32, copy=False),
-                np.asarray(best_delta, dtype=np.float64),
-            )
-
-        neighbor_count = min(64, self.valid_cell_count)
-        _distances, indices = self._ensure_ucs_tree().query(
-            target_ucs, k=neighbor_count
-        )
-        if neighbor_count == 1:
-            indices = indices[:, None]
-
-        candidate_ucs = ucs[indices].astype(np.float64, copy=False)
-        delta = np.linalg.norm(candidate_ucs - target_ucs[:, None, :], axis=2)
-        best_offsets = np.argmin(delta, axis=1)
-        best_indices = indices[np.arange(targets.shape[0]), best_offsets]
 
         matched_rgb = self.achieved_srgb[best_indices].astype(np.uint8, copy=True)
         recipes_canonical = self.candidate_recipes[best_indices].astype(
             np.int32,
             copy=True,
         )
-        best_delta = delta[np.arange(targets.shape[0]), best_offsets].astype(
-            np.float64,
-            copy=False,
-        )
-
         refinement_config = self._refinement_config()
-        if refinement_config.enabled:
+        eligible = np.arange(len(targets)) if guard is None else np.flatnonzero(~guard.locked)
+        if refinement_config.enabled and eligible.size:
             canonical_order = canonical_palette_order(user_materials)
             canonical_materials = [user_materials[index] for index in canonical_order]
             refined = refine_material_matches(
-                target_srgb=targets,
-                baseline_matched_srgb=matched_rgb,
-                baseline_recipes=recipes_canonical,
-                baseline_delta_e=best_delta,
+                target_srgb=targets[eligible],
+                baseline_matched_srgb=matched_rgb[eligible],
+                baseline_recipes=recipes_canonical[eligible],
+                baseline_delta_e=best_delta[eligible],
                 materials=canonical_materials,
                 layer_count=self.layer_count,
                 layer_height_mm=self.layer_height_mm,
@@ -1256,9 +1133,16 @@ class MaterialCandidateRuntime:
                 config=refinement_config,
                 parallelism=parallelism,
             )
-            matched_rgb = refined.matched_srgb
-            recipes_canonical = refined.recipes
-            best_delta = refined.delta_e
+            improved = np.flatnonzero(refined.improved_mask)
+            if guard is not None and improved.size:
+                proposed = srgb_to_cam16_ucs(refined.matched_srgb[improved])
+                accepted = guard.allowed(eligible[improved], proposed)
+                improved = improved[accepted]
+                guard.current[eligible[improved]] = proposed[accepted]
+            rows = eligible[improved]
+            matched_rgb[rows] = refined.matched_srgb[improved]
+            recipes_canonical[rows] = refined.recipes[improved]
+            best_delta[rows] = refined.delta_e[improved]
 
         canonical_to_user = np.asarray(
             canonical_palette_order(user_materials),
@@ -1268,10 +1152,16 @@ class MaterialCandidateRuntime:
             np.int32,
             copy=False,
         )
-        if neighbor_coherence > 0.0 and targets.shape[0] >= 2:
+        # Physical catalogs require physical coordinates for the coherence pass.
+        if (
+            neighbor_coherence > 0.0 and len(targets) >= 2
+            and (guard is not None or not is_relative_xyz_model(contract.model_id))
+        ):
+            indices = self._local_neighbors(target_ucs, min(64, self.valid_cell_count))
             coherence_candidate_indices = np.unique(indices.reshape(-1))
             matched_rgb, recipes_user, best_delta = _neighbor_coherence_refine(
                 target_lab=target_ucs,
+                hue_guard=guard,
                 matched_rgb=matched_rgb,
                 recipes_user_order=recipes_user,
                 delta_e=best_delta,
@@ -1337,11 +1227,7 @@ class MaterialCandidateRuntime:
                 max(int(top_k) * 32, 256),
                 self.valid_cell_count,
             )
-            _distances, nearest_idx = self._ensure_ucs_tree().query(
-                target_ucs,
-                k=query_k,
-            )
-            nearest_idx = np.atleast_1d(nearest_idx).astype(np.int64)
+            nearest_idx = self._local_neighbors(target_ucs[None], query_k)[0]
 
         candidate_ucs = ucs[nearest_idx].astype(np.float64, copy=False)
         candidate_srgb = self.achieved_srgb[nearest_idx]

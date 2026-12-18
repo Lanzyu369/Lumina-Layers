@@ -651,28 +651,10 @@ def _run_material_archive_branch(ctx: dict) -> dict:
         cache_layer_count = int(getattr(cache, "layer_count", layer_count))
         cache_grid_resolution = int(getattr(cache, "grid_resolution", requested_grid))
         cache_valid_cell_count = int(getattr(cache, "valid_cell_count", 0))
-        lookup_kwargs: dict[str, object] = {
-            "hue_weight": hue_weight,
-            "chroma_gate": chroma_gate,
-        }
-        try:
-            import inspect
+        from core.material_cache import lookup_with_compat
 
-            lookup_signature = inspect.signature(cache.lookup)
-            accepts_kwargs = any(
-                param.kind == inspect.Parameter.VAR_KEYWORD
-                for param in lookup_signature.parameters.values()
-            )
-            if not accepts_kwargs:
-                lookup_kwargs = {
-                    key: value
-                    for key, value in lookup_kwargs.items()
-                    if key in lookup_signature.parameters
-                }
-        except (TypeError, ValueError):
-            pass
-        matched_rgb_unique, recipes_unique, delta_e = cache.lookup(
-            unique_colors, materials, **lookup_kwargs
+        matched_rgb_unique, recipes_unique, delta_e = lookup_with_compat(
+            cache, unique_colors, materials, hue_weight=hue_weight, chroma_gate=chroma_gate
         )
         solver_path = "cache"
         solver_meta = {

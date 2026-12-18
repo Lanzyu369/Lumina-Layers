@@ -6816,7 +6816,7 @@ class VectorProcessor:
                 updated_shapes.append(item)
         return updated_shapes if changed else clipped_shapes
 
-    def _match_lut_index_for_rgb(self, query_rgb):
+    def _match_lut_index_for_rgb(self, query_rgb, *, use_hue_matcher: bool = True):
         """Return the LUT index and Lab distance for one RGB query.
 
         Uses the shared hue-aware matcher when it is enabled on the
@@ -6840,7 +6840,7 @@ class VectorProcessor:
             np.array([query_rgb], dtype=np.uint8)
         )
         hue_matcher = getattr(self.img_processor, "hue_matcher", None)
-        if hue_matcher is not None:
+        if use_hue_matcher and hue_matcher is not None:
             matched_indices = hue_matcher.match_colors_batch(
                 np.array([query_rgb], dtype=np.uint8)
             )
@@ -6913,7 +6913,9 @@ class VectorProcessor:
                 if replacement_manager is not None:
                     replacement = replacement_manager.get_replacement(matched_rgb)
                     if replacement is not None:
-                        lut_idx, _ = self._match_lut_index_for_rgb(replacement)
+                        lut_idx, _ = self._match_lut_index_for_rgb(
+                            replacement, use_hue_matcher=False
+                        )
                         matched_rgb = tuple(int(c) for c in self.img_processor.lut_rgb[lut_idx])
 
                 stack = self.img_processor.ref_stacks[lut_idx]

@@ -15,7 +15,6 @@ from core.color_matching_hue_aware import (
     DARK_FORCE_J,
     DARK_SUBSET_MAX_J,
     DARK_SUBSET_MAX_M,
-    DARK_TRANSITION_J,
     HueAwareColorMatcher,
     build_compact_hue_pool,
     build_dark_achromatic_subset,
@@ -546,3 +545,108 @@ class TestFixedLayerMaterialModesAndWiring:
                 "white",
             )
         assert recorded == [0.0]
+
+
+def test_hue_presets_trade_distance_for_progressively_smaller_hue_errors() -> None:
+    target = np.array([[85.0, 10.0, 0.0]])
+    candidates = [[85.0, 0.0, 0.0]]
+    # Construct a different optimal hue at each preset, all at the same J'.
+    for angle, distance in [(30, 12), (20, 22), (0, 29)]:
+        theta = np.radians(angle)
+        m = 10 * np.cos(theta) + np.sqrt(distance**2 - (10 * np.sin(theta))**2)
+        candidates.append([85.0, m * np.cos(theta), m * np.sin(theta)])
+    indices = [
+        match_ucs_hue_aware(target, np.array(candidates), hue_weight=weight)[0]
+        for weight in (0.0, 0.3, 0.5, 1.0)
+    ]
+    assert indices == [0, 1, 2, 3]
+
+
+@pytest.mark.parametrize("white_count", [1, 40])
+def test_light_pink_rejects_near_black_both_in_top_k_and_beyond(white_count: int) -> None:
+    target = np.array([[250, 220, 228]], dtype=np.uint8)
+    palette = np.array([[248, 244, 245]] * white_count + [[60, 10, 20], [30, 80, 220]], dtype=np.uint8)
+    for weight in (0.01, 0.3, 0.5, 1.0):
+        index = HueAwareColorMatcher(palette, hue_weight=weight).match_colors_batch(target)[0]
+        assert index < white_count
+    palette = np.vstack([palette, [230, 120, 140]]).astype(np.uint8)
+    assert HueAwareColorMatcher(palette, hue_weight=0.5).match_colors_batch(target)[0] == len(palette) - 1
+
+
+def test_fine_grid_distinguishes_signed_chroma_and_retains_first_representatives() -> None:
+    candidates = np.array([[80, 0, 0], [80, 0.06, 0], [80, 0, -0.06], [80, 0, 0.01],
+                           [80, 40, 40], [80, -40, -40]], dtype=np.float32)
+    pool = build_compact_hue_pool(candidates, grid_step=0.05, max_exact_rows=0)
+    assert pool.indices.tolist() == [0, 1, 2, 4, 5]
+    with pytest.raises(ValueError, match="grid_step"):
+        build_compact_hue_pool(candidates, grid_step=0)
+
+
+def test_large_hue_lookup_is_exact_before_and_after_plain_lookup() -> None:
+    materials = [_make_beer_material("W", (255, 255, 255)), _make_beer_material("K", (0, 0, 0))]
+    palette = np.full((65_540, 3), 230, dtype=np.uint8)
+    palette[1:5] = [[231] * 3, [149] * 3, [150] * 3, [20] * 3]
+    runtime = _synthetic_runtime(materials, palette)
+    targets = np.array([[231] * 3, [150] * 3, [250, 220, 228]], dtype=np.uint8)
+    before = runtime.lookup(targets, materials, hue_weight=0.5, neighbor_coherence=0)
+    plain = runtime.lookup(targets, materials, neighbor_coherence=0)
+    after = runtime.lookup(targets, materials, hue_weight=0.5, neighbor_coherence=0)
+    for first, classic, last in zip(before, plain, after):
+        assert first.tobytes() == last.tobytes() == classic.tobytes()
+    np.testing.assert_array_equal(before[0][:2], targets[:2])
+
+
+def test_oversized_small_query_scans_without_tree_and_keeps_first_tie() -> None:
+    materials = [_make_beer_material("W", (255, 255, 255)), _make_beer_material("K", (0, 0, 0))]
+    runtime = _synthetic_runtime(materials, np.array([[230] * 3, [230] * 3], np.uint8))
+    runtime.candidate_recipes = np.tile(runtime.candidate_recipes, (500_001, 1))
+    runtime.achieved_srgb = np.tile(runtime.achieved_srgb, (500_001, 1))
+    runtime._ucs = np.broadcast_to(srgb_to_cam16_ucs(runtime.achieved_srgb[:1], dtype=np.float32), (1_000_002, 3))
+    with patch.object(runtime, "_ensure_ucs_tree", side_effect=AssertionError("large tree")):
+        _, recipes, _ = runtime.lookup(np.array([[230] * 3], np.uint8), materials)
+    assert recipes.tolist() == [[canonical_palette_order(materials)[0]] * 5]
+
+
+def test_legacy_float_byte_lab_cache_without_srgb_and_standard_dark_cyan() -> None:
+    from core.color_science import decode_opencv_lab_to_std_lab, lab_to_cam16_ucs
+    from core.native_reference import standard_lab_to_rgb_uint8
+
+    np.testing.assert_allclose(standard_lab_to_rgb_uint8([[30, -20, -30]]), [[0, 81, 117]], atol=1)
+    encoded = np.array([[76, 108, 98], [255, 128, 128]], dtype=np.float32)
+    standard = np.array([[76 * 100 / 255, -20, -30], [100, 0, 0]])
+    np.testing.assert_allclose(decode_opencv_lab_to_std_lab(encoded), standard)
+    materials = [_make_beer_material("W", (255, 255, 255))]
+    cache = MaterialSolverCache(
+        lab_centers=encoded, achieved_lab=encoded, achieved_srgb=np.empty((0, 3), np.uint8),
+        recipes=np.zeros((2, 5), np.uint8), center_delta_e=np.zeros(2),
+        uniform_recipes=np.zeros((1, 5), np.uint8), uniform_achieved_srgb=np.array([[10] * 3], np.uint8),
+        metadata={"layer_count": 5, "canonical_materials": describe_palette(materials)},
+    )
+    ucs, _, _ = cache._ensure_hue_ucs_bundle()
+    np.testing.assert_allclose(ucs[:2], lab_to_cam16_ucs(standard))
+    np.testing.assert_allclose(ucs[2:], srgb_to_cam16_ucs(cache.uniform_achieved_srgb))
+    matched, _, _ = cache.lookup(np.array([[255] * 3], np.uint8), materials, hue_weight=0.5)
+    assert matched.tolist() == [[255] * 3]
+
+
+def test_inverse_refinement_cannot_unlock_dark_or_swap_protected_pink_for_white() -> None:
+    from core.material_inverse_refinement import MaterialInverseRefinementResult
+
+    materials = [_make_beer_material("W", (255, 255, 255)), _make_beer_material("K", (0, 0, 0))]
+    palette = np.array([[40] * 3, [255] * 3, [230, 120, 140]], dtype=np.uint8)
+    runtime = _synthetic_runtime(materials, palette)
+    runtime.metadata["inverse_refinement"] = {"enabled": True}
+    targets = np.array([[42, 40, 40], [250, 215, 225], [200, 200, 200]], dtype=np.uint8)
+    proposed = np.array([[255] * 3, [200] * 3], dtype=np.uint8)
+    result = MaterialInverseRefinementResult(
+        matched_srgb=proposed, recipes=np.ones((2, 5), np.int32),
+        delta_e=np.linalg.norm(srgb_to_cam16_ucs(proposed) - srgb_to_cam16_ucs(targets[1:]), axis=1),
+        improved_mask=np.ones(2, bool),
+    )
+    with patch("core.material_candidate_cache.refine_material_matches", return_value=result) as refine:
+        matched, _, de = runtime.lookup(targets, materials, hue_weight=0.5)
+    np.testing.assert_array_equal(refine.call_args.kwargs["target_srgb"], targets[1:])
+    np.testing.assert_array_equal(matched, [palette[0], palette[2], targets[2]])
+    np.testing.assert_allclose(
+        de, np.linalg.norm(srgb_to_cam16_ucs(targets) - srgb_to_cam16_ucs(matched), axis=1)
+    )

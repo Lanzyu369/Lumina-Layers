@@ -229,6 +229,11 @@ class LuminaImageProcessor:
         """Initialize hue-aware color matcher if hue_weight > 0.
         如果 hue_weight > 0，则初始化色相感知的颜色匹配器。
         """
+        if self.predictive_runtime is not None and self.hue_weight > 0:
+            log.debug(
+                "Skipping hue protection because predictive LUT matching is active",
+                extra={"event": "predictive_lut_hue_skipped", "hue_weight": self.hue_weight},
+            )
         if self.hue_weight > 0 and self.predictive_runtime is None:
             if self.lut_rgb.size == 0 or self.lut_ucs.size == 0:
                 return

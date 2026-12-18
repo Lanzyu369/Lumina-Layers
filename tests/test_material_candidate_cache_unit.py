@@ -505,8 +505,9 @@ def test_candidate_runtime_neighbor_coherence_uses_local_candidate_pool(
     assert max(observed_pool_sizes) < runtime.valid_cell_count
 
 
+@pytest.mark.parametrize("hue_weight", [0.0, 0.5])
 def test_candidate_runtime_forwards_parallelism_to_both_refinement_phases(
-    monkeypatch: pytest.MonkeyPatch,
+    monkeypatch: pytest.MonkeyPatch, hue_weight: float,
 ) -> None:
     import core.material_candidate_cache as candidate_cache
     from core.material_inverse_refinement import (
@@ -559,6 +560,7 @@ def test_candidate_runtime_forwards_parallelism_to_both_refinement_phases(
         np.asarray([[180, 80, 60], [185, 82, 62]], dtype=np.uint8),
         MEDIUM_PALETTE,
         neighbor_coherence=0.8,
+        hue_weight=hue_weight,
         parallelism=3,
     )
 

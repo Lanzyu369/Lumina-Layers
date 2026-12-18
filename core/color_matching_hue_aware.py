@@ -31,6 +31,7 @@ from dataclasses import dataclass
 
 import numpy as np
 from scipy.spatial import cKDTree
+from scipy.spatial.distance import cdist
 
 from api.structured_logging import get_logger
 from core.color_science import (
@@ -128,10 +129,12 @@ def adaptive_hue_threshold_vec(chroma_arr: np.ndarray) -> tuple[np.ndarray, np.n
 
 def _pack_ucs_grid_keys(ucs_chunk: np.ndarray, inv_step: float) -> np.ndarray:
     """Pack quantized CAM16-UCS coordinates into deterministic ``int64`` bucket keys."""
-    qj = np.clip(np.rint(ucs_chunk[:, 0] * inv_step), 0.0, 4095.0).astype(np.int64)
-    qa = np.clip(np.rint((ucs_chunk[:, 1] + 256.0) * inv_step), 0.0, 4095.0).astype(np.int64)
-    qb = np.clip(np.rint((ucs_chunk[:, 2] + 256.0) * inv_step), 0.0, 4095.0).astype(np.int64)
-    return (qj << 24) | (qa << 12) | qb
+    def quantize(axis: np.ndarray) -> np.ndarray:
+        scaled = np.rint(axis.astype(np.float64, copy=False) * inv_step)
+        return np.clip(scaled + 1_048_576.0, 0, 2_097_151).astype(np.int64)
+
+    qj, qa, qb = (quantize(axis) for axis in ucs_chunk.T)
+    return (qj << 42) | (qa << 21) | qb
 
 
 def _deduplicate_ucs_indices(
@@ -145,6 +148,8 @@ def _deduplicate_ucs_indices(
     Streams in fixed-size chunks so even 33M-row ``float32`` arrays never allocate
     large temporary copies.
     """
+    if not grid_step > 0:
+        raise ValueError("grid_step must be positive")
     inv_step = 1.0 / float(grid_step)
     total = len(candidate_ucs) if subset_indices is None else len(subset_indices)
     if total == 0:
@@ -269,6 +274,8 @@ def build_compact_hue_pool(
     compressed via fine CAM16-UCS grid deduplication while preserving original
     row indices.
     """
+    if not grid_step > 0:
+        raise ValueError("grid_step must be positive")
     candidates = np.asarray(candidate_ucs)
     if candidates.ndim != 2 or candidates.shape[1] != 3:
         raise ValueError(f"candidate_ucs must have shape (K, 3), got {candidates.shape}")
@@ -283,7 +290,7 @@ def build_compact_hue_pool(
             tree=None,
         )
 
-    if total <= max_exact_rows or grid_step <= 0.0:
+    if total <= max_exact_rows:
         indices = np.arange(total, dtype=np.intp)
         lch = cam16_ucs_to_lch(candidates).astype(out_dtype, copy=False)
         tree = candidate_tree if candidate_tree is not None else cKDTree(candidates)
@@ -319,67 +326,117 @@ def _nearest_euclidean(
     return indices.astype(np.intp, copy=False), dists
 
 
+_MAX_EXTRA_DE = 48.0
+_BASE_JUMP = 12.0
+_EXTRA_JUMP = 26.0
+
+
+def _hue_limits(weight: float) -> tuple[float, float]:
+    # Balanced allows a 24 UCS detour and a 25 J' change for pastel-to-ink
+    # matches. Even strong protection cannot jump from a pastel to near black.
+    return _MAX_EXTRA_DE * weight, _BASE_JUMP + _EXTRA_JUMP * weight
+
+
+def _hue_penalty(target_lch: np.ndarray, candidate_lch: np.ndarray) -> np.ndarray:
+    """Normalized angular loss. Neutrals and out-of-window hues cost one."""
+    m = target_lch[..., 1]
+    strict, relaxed = adaptive_hue_threshold_vec(m)
+    angle = circular_hue_diff(target_lch[..., 2], candidate_lch[..., 2])
+    chroma = candidate_lch[..., 1]
+    minimum = np.maximum(NEUTRAL_CHROMA_MAX, m * 0.3)
+    return np.select(
+        [
+            (angle < strict) & (chroma > minimum),
+            (angle < relaxed) & (chroma > np.maximum(NEUTRAL_CHROMA_MAX, minimum * 0.5)),
+        ],
+        [0.25 * angle / strict, 0.5 + 0.5 * angle / relaxed],
+        default=1.0,
+    )
+
+
+@dataclass
+class HueRefinementGuard:
+    """Preserve dark locks and hue constraints through both refinement passes."""
+
+    targets: np.ndarray
+    current: np.ndarray
+    nearest: np.ndarray
+    weight: float
+    gate: float
+    dark: DarkAchromaticSubset
+
+    def __post_init__(self) -> None:
+        self.lch = cam16_ucs_to_lch(self.targets)
+        self.locked = (
+            (self.dark.tree is not None)
+            & ((self.gate <= 0) | (self.lch[:, 1] <= self.gate))
+            & (
+                (self.lch[:, 0] < DARK_FORCE_J)
+                | (
+                    (self.lch[:, 0] < DARK_TRANSITION_J)
+                    & (self.current[:, 0] < DARK_SUBSET_MAX_J)
+                    & (np.hypot(self.current[:, 1], self.current[:, 2]) <= DARK_SUBSET_MAX_M)
+                )
+            )
+        )
+
+    def allowed(self, rows: np.ndarray, proposed: np.ndarray) -> np.ndarray:
+        extra, dj = _hue_limits(min(self.weight, 1.0))
+        delta = proposed - self.targets[rows]
+        within_limits = (
+            (np.linalg.norm(delta, axis=1) <= self.nearest[rows] + extra)
+            & (np.abs(delta[:, 0]) <= dj)
+        )
+        lch = self.lch[rows]
+        preserves_hue = _hue_penalty(lch, cam16_ucs_to_lch(proposed)) <= _hue_penalty(
+            lch, cam16_ucs_to_lch(self.current[rows])
+        )
+        return ~self.locked[rows] & (
+            (lch[:, 1] <= NEUTRAL_CHROMA_MAX) | (within_limits & preserves_hue)
+        )
+
+
+def _hue_scores(
+    target_lch: np.ndarray,
+    candidate_lch: np.ndarray,
+    distances: np.ndarray,
+    nearest: np.ndarray,
+    weight: float,
+) -> np.ndarray:
+    extra, dj = _hue_limits(weight)
+    jumps = np.abs(candidate_lch[..., 0] - target_lch[:, None, 0])
+    allowed = (distances <= nearest[:, None] + extra) & (jumps <= dj)
+    penalty = _hue_penalty(target_lch[:, None], candidate_lch)
+    # Charge the minimum detour budget needed to admit a lightness jump.
+    # A newly admitted candidate cannot win by sacrificing hue as weight rises.
+    jump_cost = (jumps - _BASE_JUMP) * (_MAX_EXTRA_DE / _EXTRA_JUMP)
+    cost = np.maximum(distances, nearest[:, None] + jump_cost)
+    return np.where(allowed, cost + extra * penalty, np.inf)
+
+
 def _scan_full_pool_for_hue(
     targets: np.ndarray,
-    target_m: np.ndarray,
-    target_h: np.ndarray,
-    strict_ht: np.ndarray,
-    relaxed_ht: np.ndarray,
+    target_lch: np.ndarray,
+    nearest: np.ndarray,
     pool: CompactHuePool,
-) -> tuple[np.ndarray, np.ndarray]:
-    """Scan ``pool`` for targets that had no same-hue hit in top-k neighbors.
-
-    Returns ``(chosen_pool_pos, matched_mask)`` where ``matched_mask`` is True
-    when either a strict same-hue or relaxed-hue candidate was found in ``pool``.
-    """
-    count = targets.shape[0]
-    chosen_pos = np.full(count, -1, dtype=np.intp)
-    matched = np.zeros(count, dtype=bool)
-    pool_ucs = pool.ucs
-    pool_m = pool.lch[:, 1]
-    pool_h = pool.lch[:, 2]
-
-    for start in range(0, count, _FALLBACK_TARGET_BLOCK):
-        end = min(start + _FALLBACK_TARGET_BLOCK, count)
-        blk_targets = targets[start:end]
-        blk_m = target_m[start:end]
-        blk_h = target_h[start:end]
-        blk_strict = strict_ht[start:end]
-        blk_relaxed = relaxed_ht[start:end]
-
-        hdiff = circular_hue_diff(blk_h[:, None], pool_h[None, :])
-        min_cand_m = np.maximum(1.5, blk_m * 0.3)
-
-        same_hue = (hdiff < blk_strict[:, None]) & (pool_m[None, :] > min_cand_m[:, None])
-        has_same = np.any(same_hue, axis=1)
-
-        relaxed = (hdiff < blk_relaxed[:, None]) & (
-            pool_m[None, :] > (min_cand_m * 0.5)[:, None]
-        )
-        has_relaxed = ~has_same & np.any(relaxed, axis=1)
-
-        active = has_same | has_relaxed
-        if not np.any(active):
-            continue
-
-        active_rows = np.flatnonzero(active)
-        diff = blk_targets[active_rows, None, :] - pool_ucs[None, :, :]
-        sq_dist = (
-            diff[:, :, 0] * diff[:, :, 0]
-            + diff[:, :, 1] * diff[:, :, 1]
-            + diff[:, :, 2] * diff[:, :, 2]
-        )
-        allowed = np.where(
-            has_same[active_rows, None],
-            same_hue[active_rows],
-            relaxed[active_rows],
-        )
-        masked_sq = np.where(allowed, sq_dist, np.inf)
-        best_local = np.argmin(masked_sq, axis=1)
-        chosen_pos[start + active_rows] = best_local
-        matched[start + active_rows] = True
-
-    return chosen_pos, matched
+    weight: float,
+    best_scores: np.ndarray,
+    best_indices: np.ndarray,
+) -> None:
+    """Improve top-k winners in bounded blocks using the same score and caps."""
+    for start in range(0, len(targets), _FALLBACK_TARGET_BLOCK):
+        rows = slice(start, start + _FALLBACK_TARGET_BLOCK)
+        for offset in range(0, len(pool.ucs), 4096):
+            cols = slice(offset, offset + 4096)
+            scores = _hue_scores(
+                target_lch[rows], pool.lch[None, cols],
+                cdist(targets[rows], pool.ucs[cols]), nearest[rows], weight,
+            )
+            pos = scores.argmin(axis=1)
+            score = scores[np.arange(len(pos)), pos]
+            improved = score < best_scores[rows]
+            best_indices[rows][improved] = pool.indices[offset + pos[improved]]
+            best_scores[rows][improved] = score[improved]
 
 
 def match_ucs_hue_aware(
@@ -393,6 +450,7 @@ def match_ucs_hue_aware(
     dark_subset: DarkAchromaticSubset | None = None,
     hue_pool: CompactHuePool | None = None,
     return_distances: bool = False,
+    euclidean: tuple[np.ndarray, np.ndarray] | None = None,
 ) -> np.ndarray | tuple[np.ndarray, np.ndarray]:
     """Stateless CAM16-UCS hue-aware and dark-chroma-protected nearest matching.
 
@@ -410,6 +468,7 @@ def match_ucs_hue_aware(
         dark_subset: Optional pre-built :class:`DarkAchromaticSubset`.
         hue_pool: Optional pre-built :class:`CompactHuePool`.
         return_distances: When True, return ``(indices, cam16_ucs_distances)``.
+        euclidean: Optional exact baseline (indices, distances) shared with refinement.
 
     Returns:
         ``(N,)`` ``intp`` candidate indices, or ``(indices, distances)`` when
@@ -431,7 +490,7 @@ def match_ucs_hue_aware(
     if candidates.shape[0] == 0:
         raise ValueError("candidate_ucs must not be empty")
 
-    hw = float(hue_weight)
+    hw = min(float(hue_weight), 1.0)
     if hw <= 0.0:
         indices, dists = _nearest_euclidean(targets, candidates, candidate_tree)
         return (indices, dists) if return_distances else indices
@@ -439,7 +498,6 @@ def match_ucs_hue_aware(
     target_lch = cam16_ucs_to_lch(targets)
     input_j = target_lch[:, 0]
     input_m = target_lch[:, 1]
-    input_h = target_lch[:, 2]
 
     cg = float(chroma_gate)
     # Unified chroma_gate semantics:
@@ -464,7 +522,11 @@ def match_ucs_hue_aware(
         )
     normal_mask = ~dark_force_mask & ~dark_trans_mask
 
-    result = np.empty(n, dtype=np.intp)
+    # The compact pool can propose a better hue, never the Euclidean baseline.
+    if euclidean is None:
+        euclidean = _nearest_euclidean(targets, candidates, candidate_tree)
+    nearest_idx, nearest_dist = euclidean
+    result = nearest_idx.astype(np.intp, copy=True)
 
     # ---- Branch 1: Dark achromatic force (J' < DARK_FORCE_J) ----
     if np.any(dark_force_mask):
@@ -472,30 +534,12 @@ def match_ucs_hue_aware(
         _dist, df_local = dark.tree.query(targets[idx], k=1)
         result[idx] = dark.indices[np.asarray(df_local, dtype=np.intp).reshape(-1)]
 
-    # Lazily resolve hue pool only when needed by Branch 2 (fallback tree) or Branch 3.
-    pool: CompactHuePool | None = hue_pool
-
-    def _get_pool() -> CompactHuePool:
-        nonlocal pool
-        if pool is None:
-            pool = build_compact_hue_pool(candidates, candidate_tree=candidate_tree)
-        return pool
-
     # ---- Branch 2: Dark achromatic transition (DARK_FORCE_J <= J' < DARK_TRANSITION_J) ----
     if np.any(dark_trans_mask):
         idx = np.flatnonzero(dark_trans_mask)
         t = (input_j[idx] - DARK_FORCE_J) / (DARK_TRANSITION_J - DARK_FORCE_J)
 
-        if candidate_tree is not None:
-            dist_full, full_idx = candidate_tree.query(targets[idx], k=1)
-            full_idx = np.asarray(full_idx, dtype=np.intp).reshape(-1)
-            dist_full = np.asarray(dist_full, dtype=np.float64).reshape(-1)
-        else:
-            active_pool = _get_pool()
-            dist_full, pool_pos = active_pool.tree.query(targets[idx], k=1)
-            full_idx = active_pool.indices[np.asarray(pool_pos, dtype=np.intp).reshape(-1)]
-            dist_full = np.asarray(dist_full, dtype=np.float64).reshape(-1)
-
+        full_idx, dist_full = nearest_idx[idx], nearest_dist[idx]
         dist_dark, dark_local = dark.tree.query(targets[idx], k=1)
         dark_idx = dark.indices[np.asarray(dark_local, dtype=np.intp).reshape(-1)]
         dist_dark = np.asarray(dist_dark, dtype=np.float64).reshape(-1)
@@ -503,113 +547,36 @@ def match_ucs_hue_aware(
         use_dark = dist_dark * (1.0 + t) <= dist_full * (2.0 - t)
         result[idx] = np.where(use_dark, dark_idx, full_idx)
 
-    # ---- Branch 3: Normal hue-priority matching ----
-    if np.any(normal_mask):
-        nm_idx = np.flatnonzero(normal_mask)
-        nm_m = input_m[nm_idx]
-        is_gray = nm_m <= NEUTRAL_CHROMA_MAX
+    # ---- Branch 3: Chromatic targets compete against their exact baseline. ----
+    idx = np.flatnonzero(normal_mask & (input_m > NEUTRAL_CHROMA_MAX))
+    if idx.size:
+        pool = hue_pool or build_compact_hue_pool(candidates, candidate_tree=candidate_tree)
+        k_pool = min(max(int(k), 32), len(pool.ucs))
+        distances, positions = pool.tree.query(targets[idx], k=k_pool)
+        distances = distances.reshape(len(idx), -1)
+        positions = positions.reshape(len(idx), -1)
+        lch = target_lch[idx]
+        nearest = nearest_dist[idx]
+        chosen = result[idx]
+        extra, _ = _hue_limits(hw)
+        best = nearest + extra * _hue_penalty(lch, cam16_ucs_to_lch(candidates[chosen]))
+        scores = _hue_scores(lch, pool.lch[positions], distances, nearest, hw)
+        rows = np.arange(len(idx))
+        cols = scores.argmin(axis=1)
+        improved = scores[rows, cols] < best
+        chosen[improved] = pool.indices[positions[rows, cols][improved]]
+        best = np.minimum(best, scores[rows, cols])
 
-        if np.any(is_gray):
-            gray_idx = nm_idx[is_gray]
-            if candidate_tree is None and candidates.shape[0] > _POOL_EXACT_ROW_LIMIT:
-                active_pool = _get_pool()
-                _d, gray_pos = active_pool.tree.query(targets[gray_idx], k=1)
-                result[gray_idx] = active_pool.indices[
-                    np.asarray(gray_pos, dtype=np.intp).reshape(-1)
-                ]
-            else:
-                gray_best, _ = _nearest_euclidean(
-                    targets[gray_idx], candidates, candidate_tree
-                )
-                result[gray_idx] = gray_best
-
-        if np.any(~is_gray):
-            chrom_idx = nm_idx[~is_gray]
-            active_pool = _get_pool()
-            pool_size = active_pool.ucs.shape[0]
-            k_pool = min(max(int(k), 32), pool_size)
-
-            cand_dists, cand_pos = active_pool.tree.query(targets[chrom_idx], k=k_pool)
-            cand_dists = np.asarray(cand_dists, dtype=np.float64)
-            cand_pos = np.asarray(cand_pos, dtype=np.intp)
-            if k_pool == 1:
-                cand_dists = cand_dists.reshape(-1, 1)
-                cand_pos = cand_pos.reshape(-1, 1)
-
-            cand_lch = active_pool.lch[cand_pos]
-            cand_m = cand_lch[:, :, 1]
-            cand_h = cand_lch[:, :, 2]
-
-            chrom_m = input_m[chrom_idx]
-            chrom_h = input_h[chrom_idx]
-            ht, ht_relaxed = adaptive_hue_threshold_vec(chrom_m)
-
-            hdiff = circular_hue_diff(chrom_h[:, None], cand_h)
-            min_cand_m = np.maximum(1.5, chrom_m * 0.3)
-
-            same_hue = (hdiff < ht[:, None]) & (cand_m > min_cand_m[:, None])
-            has_same = np.any(same_hue, axis=1)
-
-            chosen_pool_pos = np.empty(chrom_idx.shape[0], dtype=np.intp)
-            fallback_euclidean = np.zeros(chrom_idx.shape[0], dtype=bool)
-
-            if np.any(has_same):
-                same_rows = np.flatnonzero(has_same)
-                masked_dist = np.where(same_hue[same_rows], cand_dists[same_rows], np.inf)
-                best_col = np.argmin(masked_dist, axis=1)
-                chosen_pool_pos[same_rows] = cand_pos[same_rows, best_col]
-
-            missed_rows = np.flatnonzero(~has_same)
-            if missed_rows.size > 0:
-                if k_pool >= pool_size:
-                    # Top-k already covered the entire pool; check relaxed window directly.
-                    relaxed = (hdiff[missed_rows] < ht_relaxed[missed_rows, None]) & (
-                        cand_m[missed_rows] > (min_cand_m[missed_rows] * 0.5)[:, None]
-                    )
-                    has_relaxed = np.any(relaxed, axis=1)
-                    if np.any(has_relaxed):
-                        rel_sub = np.flatnonzero(has_relaxed)
-                        rel_rows = missed_rows[rel_sub]
-                        masked_rel = np.where(
-                            relaxed[rel_sub], cand_dists[rel_rows], np.inf
-                        )
-                        best_col = np.argmin(masked_rel, axis=1)
-                        chosen_pool_pos[rel_rows] = cand_pos[rel_rows, best_col]
-                    if np.any(~has_relaxed):
-                        fb_rows = missed_rows[~has_relaxed]
-                        fallback_euclidean[fb_rows] = True
-                else:
-                    # Scan the compact representative pool for same-hue / relaxed hits
-                    # beyond top-k (solves gray/white crowding on large tables).
-                    scan_pos, scan_hit = _scan_full_pool_for_hue(
-                        targets[chrom_idx[missed_rows]],
-                        chrom_m[missed_rows],
-                        chrom_h[missed_rows],
-                        ht[missed_rows],
-                        ht_relaxed[missed_rows],
-                        active_pool,
-                    )
-                    if np.any(scan_hit):
-                        hit_sub = np.flatnonzero(scan_hit)
-                        chosen_pool_pos[missed_rows[hit_sub]] = scan_pos[hit_sub]
-                    if np.any(~scan_hit):
-                        fallback_euclidean[missed_rows[~scan_hit]] = True
-
-            non_fb = ~fallback_euclidean
-            if np.any(non_fb):
-                result[chrom_idx[non_fb]] = active_pool.indices[chosen_pool_pos[non_fb]]
-            if np.any(fallback_euclidean):
-                fb_idx = chrom_idx[fallback_euclidean]
-                if candidate_tree is None and candidates.shape[0] > _POOL_EXACT_ROW_LIMIT:
-                    _d, fb_pos = active_pool.tree.query(targets[fb_idx], k=1)
-                    result[fb_idx] = active_pool.indices[
-                        np.asarray(fb_pos, dtype=np.intp).reshape(-1)
-                    ]
-                else:
-                    fb_best, _ = _nearest_euclidean(
-                        targets[fb_idx], candidates, candidate_tree
-                    )
-                    result[fb_idx] = fb_best
+        # No unseen candidate can beat its own unweighted distance.
+        missed = (distances[:, -1] < best) & (k_pool < len(pool.ucs))
+        if missed.any():
+            winners = chosen[missed]
+            _scan_full_pool_for_hue(
+                targets[idx[missed]], lch[missed], nearest[missed],
+                pool, hw, best[missed], winners,
+            )
+            chosen[missed] = winners
+        result[idx] = chosen
 
     if not return_distances:
         return result

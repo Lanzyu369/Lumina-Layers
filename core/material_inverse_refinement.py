@@ -18,6 +18,7 @@ from core.color_science import srgb_to_cam16_ucs
 from core.material_candidate_sampling import generate_candidate_recipes
 from core.material_color_solver import (
     MaterialParams,
+    UCS_IMPROVEMENT_TOLERANCE,
     _compute_material_affines,
     linear_to_srgb_uint8,
     srgb_to_linear,
@@ -370,7 +371,7 @@ def _best_refined_row_with_workspace(
     best_flat = int(np.argmin(delta))
     best_delta = float(delta[best_flat])
 
-    if best_delta >= float(baseline_delta_e) - 1e-12:
+    if best_delta >= float(baseline_delta_e) - UCS_IMPROVEMENT_TOLERANCE:
         baseline_srgb = linear_to_srgb_uint8(
             _predict_linear_for_recipes(
                 recipes=baseline_recipe.reshape(1, -1),
@@ -396,7 +397,7 @@ def _best_refined_row_with_workspace(
     verified_srgb = linear_to_srgb_uint8(verified_linear)[0]
     verified_ucs = srgb_to_cam16_ucs(verified_srgb.reshape(1, 3))[0]
     verified_delta = float(np.linalg.norm(verified_ucs - target_ucs))
-    if verified_delta >= float(baseline_delta_e) - 1e-12:
+    if verified_delta >= float(baseline_delta_e) - UCS_IMPROVEMENT_TOLERANCE:
         baseline_srgb = linear_to_srgb_uint8(
             _predict_linear_for_recipes(
                 recipes=baseline_recipe.reshape(1, -1),

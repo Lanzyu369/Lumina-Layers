@@ -409,7 +409,10 @@ def exact_cam16_ucs_best_indices(
         raise ValueError("target_ucs must have shape (T, 3)")
     if candidates.ndim != 2 or candidates.shape[1] != 3:
         raise ValueError("candidate_ucs must have shape (K, 3)")
-    if not np.isfinite(targets).all() or not np.isfinite(candidates).all():
+    if not np.isfinite(targets).all() or any(
+        not np.isfinite(candidates[start:start + _SEARCH_CHUNK_SIZE]).all()
+        for start in range(0, len(candidates), _SEARCH_CHUNK_SIZE)
+    ):
         raise ValueError("target_ucs and candidate_ucs must be finite")
 
     target_count = targets.shape[0]
@@ -494,6 +497,18 @@ class Cam16ColorIndex:
         self.candidates = np.array(values, dtype=dtype, order="C", copy=True)
         self.candidates.setflags(write=False)
         self._tree = cKDTree(self.candidates) if large else None
+
+    def query_neighbors(self, targets: np.ndarray, k: int) -> np.ndarray:
+        """Return a local candidate pool for coherence or spaced suggestions."""
+        if self._tree is not None:
+            _, indices = self._tree.query(targets, k=k)
+            return indices.reshape(len(targets), k)
+        from scipy.spatial.distance import cdist
+
+        return np.array([
+            np.argsort(cdist(target[None], self.candidates)[0], kind="stable")[:k]
+            for target in targets
+        ])
 
     def query(
         self, target_ucs: np.ndarray, *, prefer_numba: bool = True

@@ -94,7 +94,10 @@ from core.converter import (
     generate_segmented_glb,
 )
 from core.naming import generate_segmented_glb_filename
-from core.material_cache import DEFAULT_GRID_RESOLUTION, load_material_solver_cache_with_fallback
+from core.color_matching_hue_aware import DEFAULT_CHROMA_GATE
+from core.material_cache import (
+    DEFAULT_GRID_RESOLUTION, load_material_solver_cache_with_fallback, lookup_with_compat,
+)
 from core.material_lut_synthesis import (
     infer_material_archive_base_channel_idx,
     load_multiple_materials,
@@ -1286,28 +1289,14 @@ def _sync_material_archive_matrix_for_diff(
             "material_count": len(materials),
         },
     )
-    def _lookup_without_hue(cache_obj, targets, mats):
-        import inspect
-
-        kwargs: dict[str, object] = {"hue_weight": 0.0}
-        try:
-            sig = inspect.signature(cache_obj.lookup)
-            if not any(
-                p.kind == inspect.Parameter.VAR_KEYWORD
-                for p in sig.parameters.values()
-            ):
-                kwargs = {k: v for k, v in kwargs.items() if k in sig.parameters}
-        except (TypeError, ValueError):
-            pass
-        return cache_obj.lookup(targets, mats, **kwargs)
 
     try:
         if material_color_catalog is not None:
             solver_cache = material_color_catalog
             _actual_grid = None
             _solve_path = "candidate_runtime"
-            resolved_rgb, recipes, _delta_e = _lookup_without_hue(
-                solver_cache, target_rgbs, materials
+            resolved_rgb, recipes, _delta_e = lookup_with_compat(
+                solver_cache, target_rgbs, materials, hue_weight=0.0
             )
         else:
             solver_cache, _actual_grid = load_material_solver_cache_with_fallback(
@@ -1319,10 +1308,8 @@ def _sync_material_archive_matrix_for_diff(
             )
             _solve_path = "cache" if solver_cache is not None else "mitm"
             if solver_cache is not None:
-                resolved_rgb, recipes, _delta_e = _lookup_without_hue(
-                    solver_cache,
-                    target_rgbs,
-                    materials,
+                resolved_rgb, recipes, _delta_e = lookup_with_compat(
+                    solver_cache, target_rgbs, materials, hue_weight=0.0,
                 )
             else:
                 resolved_rgb, recipes, _delta_e = solve_image_colors_optimal(
@@ -3852,6 +3839,8 @@ def region_requantize(
                 materials=materials,
                 material_solver_cache=material_color_catalog,
                 local_quantize_colors=request.local_quantize_colors,
+                hue_weight=float(session_data.get("hue_weight", 0.0)),
+                chroma_gate=float(session_data.get("chroma_gate", DEFAULT_CHROMA_GATE)),
             )
         except (ValueError, TypeError) as exc:
             _raise_region_requantize_error(
