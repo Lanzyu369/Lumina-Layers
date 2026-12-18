@@ -1,5 +1,8 @@
 """Behavior at the OpenCV/large K boundary and on antialiased fills."""
 
+from concurrent.futures import ThreadPoolExecutor
+from threading import Barrier
+
 import numpy as np
 import pytest
 
@@ -59,7 +62,7 @@ def test_masked_lut_fits_repeat_with_duplicate_rows(k: int) -> None:
     assert palette <= set(map(tuple, lut))
 
 
-@pytest.mark.parametrize("k", [256, 257, 1024])
+@pytest.mark.parametrize("k", [48, 256, 257, 1024])
 def test_rare_saturated_strokes_survive_frequency_sampling(k: int) -> None:
     image = np.random.default_rng(8).integers(100, 151, size=(320, 320, 3), dtype=np.uint8)
     image[12:15, 78] = [255, 0, 0]
@@ -67,6 +70,47 @@ def test_rare_saturated_strokes_survive_frequency_sampling(k: int) -> None:
     out = quantizer.quantize_colors(image, k)
     np.testing.assert_array_equal(out[12:15, 78], image[12:15, 78])
     np.testing.assert_array_equal(out[150, 201], image[150, 201])
+
+
+def test_lut_single_center_uses_full_visible_frequencies() -> None:
+    image = np.zeros((1, 110000, 3), dtype=np.uint8)
+    image[0, :10000] = np.random.default_rng(17).integers(180, 256, (10000, 3), dtype=np.uint8)
+    image[0, 100000:] = 255
+    mask = np.arange(image.shape[1])[None, :] < 100000
+    lut = np.arange(256, dtype=np.uint8)[:, None].repeat(3, axis=1)
+    ucs = srgb_to_cam16_ucs(lut)
+    expected = lut[np.linalg.norm(ucs - srgb_to_cam16_ucs(image[mask]).mean(axis=0), axis=1).argmin()]
+    out = quantizer.quantize_colors(
+        image, 1, mask=mask, use_lut_constrained=True, lut_ucs=ucs, lut_rgb=lut
+    )
+    assert np.all(out[mask] == expected)
+    np.testing.assert_array_equal(out[~mask], image[~mask])
+
+
+def test_concurrent_quantization_keeps_cache_bounded() -> None:
+    barrier = Barrier(8, timeout=10)
+
+    class SimultaneousSnapshot(np.ndarray):
+        def copy(self, order: str = "C") -> np.ndarray:
+            # Hold all cache misses at the large input copy, which releases
+            # the GIL on actual image-sized arrays.
+            barrier.wait()
+            return np.array(self, copy=True, order=order)
+
+    lut = np.array([[0] * 3, [255] * 3], dtype=np.uint8)
+    ucs = srgb_to_cam16_ucs(lut)
+
+    def run(index: int) -> np.ndarray:
+        image = np.full((2, 2, 3), index * 36, np.uint8).view(SimultaneousSnapshot)
+        return quantizer.quantize_colors(
+            image, 2, use_lut_constrained=True, lut_ucs=ucs, lut_rgb=lut
+        )
+
+    quantizer._kmeans_cache.clear()
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        outputs = list(pool.map(run, range(8)))
+    assert len(quantizer._kmeans_cache) <= 4
+    assert np.all(outputs[0] == 0) and np.all(outputs[-1] == 255)
 
 
 def test_svg_small_flat_fills_and_perceptual_edge_snap() -> None:

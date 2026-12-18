@@ -1,5 +1,7 @@
 """CAM16-UCS quantization with real-pixel or LUT-constrained representatives."""
 
+from threading import Lock
+
 import cv2
 import numpy as np
 from scipy.spatial import KDTree
@@ -9,10 +11,13 @@ from core.color_science import cam16_ucs_to_srgb, srgb_to_cam16_ucs
 # At most four exact input snapshots; no digest or caller identity is needed.
 _kmeans_cache: list[tuple[tuple, tuple[np.ndarray, ...], np.ndarray]] = []
 _KMEANS_CACHE_MAX = 4
+_cache_lock = Lock()
 
 
 def _cached_quantization(parameters: tuple, arrays: tuple[np.ndarray, ...]) -> np.ndarray | None:
-    for stored_parameters, snapshots, result in _kmeans_cache:
+    with _cache_lock:
+        entries = tuple(_kmeans_cache)
+    for stored_parameters, snapshots, result in entries:
         if stored_parameters == parameters and all(
             current.dtype == saved.dtype and np.array_equal(current, saved)
             for current, saved in zip(arrays, snapshots, strict=True)
@@ -22,9 +27,13 @@ def _cached_quantization(parameters: tuple, arrays: tuple[np.ndarray, ...]) -> n
 
 
 def _store_quantization(parameters: tuple, arrays: tuple[np.ndarray, ...], result: np.ndarray) -> None:
-    if len(_kmeans_cache) >= _KMEANS_CACHE_MAX:
-        del _kmeans_cache[0]
-    _kmeans_cache.append((parameters, tuple(array.copy() for array in arrays), result.copy()))
+    # NumPy can release the GIL during copies. Only publish complete entries
+    # and keep the eviction and insertion in one critical section.
+    entry = (parameters, tuple(array.copy() for array in arrays), result.copy())
+    with _cache_lock:
+        if len(_kmeans_cache) >= _KMEANS_CACHE_MAX:
+            del _kmeans_cache[0]
+        _kmeans_cache.append(entry)
 
 
 KMEANS_PIXEL_THRESHOLD = 500_000
@@ -113,6 +122,18 @@ def _fit_centers(points: np.ndarray, counts: np.ndarray, k: int, seed: int) -> n
     sampled = len(indices) < counts.sum()
     eps = 0.15 if sampled else 0.05
     if k <= 256:
+        if sampled:
+            # A single draw of a saturated stroke can still be swallowed by
+            # the background during Lloyd updates. Boost only the upper 1%
+            # chroma tail, at most 1/64 of training and 1/8 of an average
+            # cluster per hue. Full-resolution representatives stay unbiased.
+            extrema = _hue_extrema(points)
+            sample_ab = points[indices, 1:]
+            cutoff = np.percentile(np.linalg.norm(sample_ab, axis=1), 99)
+            peaks = extrema[np.linalg.norm(points[extrema, 1:], axis=1) > cutoff]
+            if peaks.size:
+                repeats = len(indices) // max(64 * len(peaks), 8 * k)
+                indices = np.concatenate((indices, np.tile(peaks, repeats)))
         criteria = (cv2.TERM_CRITERIA_EPS | cv2.TERM_CRITERIA_MAX_ITER, 50, eps)
         cv2.setRNGSeed(seed)
         _, _, centers = cv2.kmeans(
@@ -202,6 +223,13 @@ def _lut_constrained_quantize(
     tree = KDTree(lut_ucs)
     colors, inverse, counts = _histogram(rgb)
     points = srgb_to_cam16_ucs(colors)
+    if k == 1:
+        # With one cluster the full weighted mean is exact and cheaper than
+        # sampling or assigning individual pixels to the complete LUT.
+        _, row = tree.query(np.average(points, axis=0, weights=counts))
+        result = np.broadcast_to(lut_rgb[row], rgb.shape).copy()
+        _store_quantization(key, arrays, result)
+        return result
     _, nearest = tree.query(points)
     frequencies = np.bincount(nearest, weights=counts, minlength=len(lut_ucs))
     if np.count_nonzero(frequencies) > k:
