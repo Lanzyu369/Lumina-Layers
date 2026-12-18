@@ -15,7 +15,8 @@ vi.mock("../components/ui/CustomRecipeDialog", () => ({
   default: () => null,
 }));
 
-import type { PaletteEntry } from "../api/types";
+import { editorCommitResultStateFromResponse } from "../stores/converter/editorState";
+import type { EditorCommitResult, PaletteEntry } from "../api/types";
 import PalettePanel from "../components/sections/PalettePanel";
 import { DEFAULT_STATE, useConverterStore } from "../stores/converter";
 
@@ -75,6 +76,39 @@ function resetStore(): void {
 
 describe("dynamic material palette presentation", () => {
   beforeEach(resetStore);
+
+  it("renders the curve and palette after reconciling a legacy receipt", () => {
+    useConverterStore.setState({ sessionId: "legacy" });
+    const receipt = {
+      material_dynamic_recipes: [{
+        target_srgb: [17, 34, 51],
+        matched_srgb: [68, 85, 102],
+        actual_layer_count: 5,
+        padding_layer_count: 4,
+        actual_recipe_top_to_bottom: [1, 2, 1, 2, 1],
+        print_recipe_top_to_bottom: [1, 2, 1, 2, 1, 0, 0, 0, 0],
+        selected_delta_e00: 1.23,
+        best_range_delta_e00: 0.9,
+        fixed_max_delta_e00: 0.98,
+        delta_e00_sacrifice: 0.33,
+        layer_cap_options: [],
+      }],
+      material_layer_benefit_curve: [{
+        max_effective_layer_count: 5,
+        weighted_mean_delta_e00: 0.23,
+        marginal_delta_e00_reduction: 0,
+      }],
+    } as unknown as EditorCommitResult;
+    useConverterStore.setState(editorCommitResultStateFromResponse(
+      useConverterStore.getState(), "legacy", "replace", receipt,
+    ));
+
+    render(<PalettePanel />);
+    expect(screen.getByRole("button", { name: /颜色 abcdef/ }))
+      .toHaveAccessibleName(/当前 CAM16-UCS 1\.23/);
+    expect(screen.getByRole("region", { name: "全图层数收益" }))
+      .toHaveTextContent(/CAM16-UCS.*0\.23/);
+  });
 
   it("joins deliberately permuted recipes by target RGB and shows every exact metric", () => {
     useConverterStore.setState({

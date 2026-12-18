@@ -154,9 +154,12 @@ export function migrateRecipe(raw: unknown): LuminaRecipe {
       ) as unknown as typeof nextConverter.source;
     }
     if (nextConverter.material_dynamic !== undefined) {
-      nextConverter.material_dynamic = normalizeLegacyDynamicMaterialAliases(
+      const snapshot = normalizeLegacyDynamicMaterialAliases(
         nextConverter.material_dynamic,
-      ) as typeof nextConverter.material_dynamic;
+        "share-card",
+      );
+      if (snapshot) nextConverter.material_dynamic = snapshot;
+      else delete nextConverter.material_dynamic;
     }
     if (nextConverter.puzzle === undefined) {
       nextConverter.puzzle = { ...DEFAULT_CONVERTER_RECIPE_PUZZLE };

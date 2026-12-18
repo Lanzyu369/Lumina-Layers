@@ -1,4 +1,7 @@
 import { describe, it, expect } from "vitest";
+import { createElement } from "react";
+import { render } from "@testing-library/react";
+import MaterialLayerBenefitCurve from "../components/sections/MaterialLayerBenefitCurve";
 
 import {
   detectRecipeFileType,
@@ -941,7 +944,7 @@ describe("recipe/migration", () => {
     expect(() => migrateRecipe("string")).toThrow("not an object");
   });
 
-  it("migrates legacy V5 dynamic material fields preserving explicit zero and rejecting conflicts", () => {
+  it("keeps V5 tolerance zero but drops unverified distances before display and re-export", () => {
     const legacy = createTestRecipe({ schema_version: 5 });
     enableDynamicMaterial(legacy);
     const source = legacy.recipe.converter!.source as unknown as Record<string, unknown>;
@@ -984,20 +987,24 @@ describe("recipe/migration", () => {
     expect(
       "material_delta_e00_tolerance" in migrated.recipe.converter!.source!,
     ).toBe(false);
-    expect(
-      migrated.recipe.converter!.material_dynamic!.recipes[0].selected_cam16_ucs_distance,
-    ).toBe(0.7);
-    expect(
-      migrated.recipe.converter!.material_dynamic!.recipes[0].layer_cap_options[0].cam16_ucs_distance,
-    ).toBe(0.7);
-    expect(
-      migrated.recipe.converter!.material_dynamic!.benefit_curve[0].weighted_mean_cam16_ucs_distance,
-    ).toBe(0.7);
-
-    // Restoring directly from a migrated legacy card retains dynamic metadata.
+    expect(migrated.recipe.converter).not.toHaveProperty("material_dynamic");
     const restored = restoreConverterRecipe(migrated, LOCAL_LUTS);
-    expect(restored.state.materialDynamicRecipes).toHaveLength(1);
-    expect(restored.state.materialDynamicRecipes![0].selected_cam16_ucs_distance).toBe(0.7);
+    expect(restored.state.materialDynamicLayerCountEnabled).toBe(true);
+    expect(restored.state.materialDynamicRecipes).toEqual([]);
+    expect(restored.state.materialLayerBenefitCurve).toEqual([]);
+    const curve = render(createElement(MaterialLayerBenefitCurve, {
+      points: restored.state.materialLayerBenefitCurve!,
+      scope: restored.state.materialLayerBenefitScope!,
+      pixelCount: restored.state.materialLayerBenefitPixelCount!,
+    }));
+    expect(curve.container).toBeEmptyDOMElement();
+    const exported = exportConverterRecipe(
+      { ...DEFAULT_STATE, ...restored.state } as ConverterState,
+      { ...DEFAULT_SETTINGS, materialCam16UcsTolerance: 0 },
+      "fp123",
+    );
+    expect(exported.source?.material_cam16_ucs_tolerance).toBe(0);
+    expect(exported).not.toHaveProperty("material_dynamic");
 
     // Conflicting legacy and canonical tolerance keys throw on migration.
     const conflictTol = createTestRecipe({ schema_version: 5 });

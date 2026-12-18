@@ -41,60 +41,45 @@ function aliasValuesEqual(left: unknown, right: unknown): boolean {
 }
 
 /**
- * Normalize legacy Delta-E00 keys to CAM16-UCS names recursively.
- * Rejects disagreeing duplicate keys instead of silently picking one metric.
+ * Live receipts support both wire spellings. A historical card with only
+ * legacy measurements cannot establish which metric the solver used.
  */
-export function normalizeLegacyDynamicMaterialAliases(
-  value: unknown,
-  path = "material_dynamic",
-): unknown {
-  if (Array.isArray(value)) {
-    return value.map((item, index) =>
-      normalizeLegacyDynamicMaterialAliases(item, `${path}[${index}]`),
-    );
-  }
-  if (!isRecord(value)) {
-    return value;
-  }
-
-  const normalized: Record<string, unknown> = {};
-  const origins: Record<string, string> = {};
-  for (const [key, rawValue] of Object.entries(value)) {
-    const canonicalKey =
-      Object.prototype.hasOwnProperty.call(
-        DYNAMIC_MATERIAL_CAM16_UCS_ALIASES,
-        key,
-      )
-        ? DYNAMIC_MATERIAL_CAM16_UCS_ALIASES[key]
-        : key;
-    const item = normalizeLegacyDynamicMaterialAliases(
-      rawValue,
-      `${path}.${key}`,
-    );
-    if (Object.prototype.hasOwnProperty.call(normalized, canonicalKey)) {
-      const previousKey = origins[canonicalKey];
-      const previous = normalized[canonicalKey];
-      if (key !== previousKey && !aliasValuesEqual(previous, item)) {
-        const [legacyKey, newKey] = Object.prototype.hasOwnProperty.call(
-          DYNAMIC_MATERIAL_CAM16_UCS_ALIASES,
-          previousKey,
-        )
-          ? [previousKey, key]
-          : [key, previousKey];
-        throw new Error(
-          `Invalid recipe: conflicting ${legacyKey} and ${newKey} at ${path}.${canonicalKey}`,
-        );
-      }
-      if (key === canonicalKey) {
-        normalized[canonicalKey] = item;
-        origins[canonicalKey] = key;
-      }
-      continue;
+export function normalizeLegacyDynamicMaterialAliases<T>(
+  value: T,
+  source: "receipt" | "share-card",
+): T | undefined {
+  let unverified = false;
+  function visit(item: unknown, path: string): unknown {
+    if (Array.isArray(item)) {
+      return item.map((entry, index) => visit(entry, `${path}[${index}]`));
     }
-    normalized[canonicalKey] = item;
-    origins[canonicalKey] = key;
+    if (!isRecord(item)) return item;
+
+    const normalized: Record<string, unknown> = {};
+    for (const [key, raw] of Object.entries(item)) {
+      const canonical = Object.hasOwn(DYNAMIC_MATERIAL_CAM16_UCS_ALIASES, key)
+        ? DYNAMIC_MATERIAL_CAM16_UCS_ALIASES[key]
+        : undefined;
+      if (!canonical) {
+        normalized[key] = visit(raw, `${path}.${key}`);
+      } else if (Object.hasOwn(item, canonical)) {
+        if (!aliasValuesEqual(raw, item[canonical])) {
+          throw new Error(
+            `Invalid ${source}: conflicting ${key} and ${canonical} at ${path}.${canonical}`,
+          );
+        }
+      } else if (source === "share-card") {
+        // Discard the entire linked recipe/curve snapshot after checking
+        // every field for conflicts. A fresh preview will repopulate both.
+        unverified = true;
+      } else {
+        normalized[canonical] = raw;
+      }
+    }
+    return normalized;
   }
-  return normalized;
+  const normalized = visit(value, "material_dynamic");
+  return unverified ? undefined : (normalized as T);
 }
 
 /**
@@ -335,17 +320,8 @@ export function restoreImportedDynamicMaterialMetadata(
   if (!applicable || !isRecord(value)) {
     return emptyDynamicMaterialMetadata();
   }
-  let normalized: unknown;
-  try {
-    normalized = normalizeLegacyDynamicMaterialAliases(value);
-  } catch {
-    return emptyDynamicMaterialMetadata();
-  }
-  if (!isRecord(normalized)) {
-    return emptyDynamicMaterialMetadata();
-  }
-  const recipes = normalized.recipes;
-  const benefitCurve = normalized.benefit_curve;
+  const recipes = value.recipes;
+  const benefitCurve = value.benefit_curve;
   if (
     !Array.isArray(recipes) ||
     !recipes.every(isDynamicMaterialRecipe) ||
@@ -376,11 +352,11 @@ export function restoreImportedDynamicMaterialMetadata(
   ) {
     return emptyDynamicMaterialMetadata();
   }
-  const rawScope = normalized.scope;
+  const rawScope = value.scope;
   if (rawScope !== undefined && !isMaterialLayerBenefitScope(rawScope)) {
     return emptyDynamicMaterialMetadata();
   }
-  const rawPixelCount = normalized.pixel_count;
+  const rawPixelCount = value.pixel_count;
   if (rawPixelCount !== undefined && !isNonNegativeInteger(rawPixelCount)) {
     return emptyDynamicMaterialMetadata();
   }

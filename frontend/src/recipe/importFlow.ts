@@ -266,16 +266,15 @@ export function applyImport(
   const store = useConverterStore.getState();
   const conv = restoreResult.recipe.recipe.converter;
 
-  const normalizedSource =
-    conv?.source && typeof conv.source === "object"
-      ? normalizeLegacyMaterialToleranceField(
-          conv.source as unknown as Record<string, unknown>,
-        )
-      : undefined;
-  const importedTolerance = isMaterialArchiveSourceVersion(
-    conv?.source?.source_version,
-  )
-    ? normalizedSource?.material_cam16_ucs_tolerance
+  // parseRecipeFile already migrates cards. Direct applyImport callers may
+  // still supply a legacy source without going through the file parser.
+  const source = conv?.source;
+  const importedSource =
+    source && typeof source === "object" && "material_delta_e00_tolerance" in source
+      ? normalizeLegacyMaterialToleranceField({ ...source })
+      : source;
+  const importedTolerance = isMaterialArchiveSourceVersion(source?.source_version)
+    ? importedSource?.material_cam16_ucs_tolerance
     : undefined;
   if (typeof importedTolerance === "number") {
     useSettingsStore
