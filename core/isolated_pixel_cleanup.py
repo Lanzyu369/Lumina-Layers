@@ -32,24 +32,24 @@ def _encode_stacks(material_matrix, base):
     return np.sum(material_matrix.astype(np.int64) * weights, axis=2)
 
 
-def _detect_isolated(encoded):
-    """检测孤立像素（与所有 8 邻域均不同），返回布尔掩码。"""
+def _detect_isolated(encoded: np.ndarray, visible: np.ndarray) -> np.ndarray:
+    """Require a visible neighbor and no same-stack visible neighbor."""
     H, W = encoded.shape
-    if H <= 1 and W <= 1:
-        return np.zeros((H, W), dtype=bool)
-    nc = np.zeros((H, W), dtype=np.int32)
-    dc = np.zeros((H, W), dtype=np.int32)
+    has_neighbor = np.zeros_like(visible)
+    has_match = np.zeros_like(visible)
     for dy, dx in [(-1,-1),(-1,0),(-1,1),(0,-1),(0,1),(1,-1),(1,0),(1,1)]:
         cy0, cy1 = max(0, -dy), H - max(0, dy)
         cx0, cx1 = max(0, -dx), W - max(0, dx)
-        c = encoded[cy0:cy1, cx0:cx1]
-        n = encoded[cy0+dy:cy1+dy, cx0+dx:cx1+dx]
-        nc[cy0:cy1, cx0:cx1] += 1
-        dc[cy0:cy1, cx0:cx1] += (c != n).astype(np.int32)
-    return (dc == nc) & (nc > 0)
+        center = np.s_[cy0:cy1, cx0:cx1]
+        neighbor = np.s_[cy0+dy:cy1+dy, cx0+dx:cx1+dx]
+        has_neighbor[center] |= visible[neighbor]
+        has_match[center] |= visible[neighbor] & (encoded[center] == encoded[neighbor])
+    return visible & has_neighbor & ~has_match
 
 
-def _find_neighbor_mode_with_source(encoded, isolated_mask):
+def _find_neighbor_mode_with_source(
+    encoded: np.ndarray, isolated_mask: np.ndarray, visible: np.ndarray
+) -> dict[tuple[int, int], tuple[int, tuple[int, int]]]:
     """对每个孤立像素返回（众数编码，贡献该编码的邻居坐标）。
     For each isolated pixel, return (mode_encoding, (ni, nj)) where (ni, nj)
     is the location of one neighbour carrying that mode encoding. The caller
@@ -64,7 +64,7 @@ def _find_neighbor_mode_with_source(encoded, isolated_mask):
         neighbour_entries: list[tuple[int, int, int]] = []
         for dy, dx in dirs:
             ni, nj = i_i + dy, j_i + dx
-            if 0 <= ni < H and 0 <= nj < W:
+            if 0 <= ni < H and 0 <= nj < W and visible[ni, nj]:
                 neighbour_entries.append((ni, nj, int(encoded[ni, nj])))
         if not neighbour_entries:
             continue
@@ -82,6 +82,8 @@ def cleanup_isolated_pixels(
     matched_rgb,
     lut_rgb=None,  # Deprecated no-op; kept for backward compatibility.
     ref_stacks=None,  # Deprecated no-op; kept for backward compatibility.
+    *,
+    mask: np.ndarray | None = None,
 ):
     """孤立像素清理：与所有 8 邻域均不同的像素，直接复制邻居众数所在的
     材料堆叠与 RGB，因此则不会凭空造调色板外的新值。
@@ -94,6 +96,7 @@ def cleanup_isolated_pixels(
     Args:
         material_matrix: ``(H, W, N)`` integer material stack tensor.
         matched_rgb: ``(H, W, 3)`` uint8 RGB image matched upstream.
+        mask: Visible pixels eligible for cleanup and neighbor voting.
         lut_rgb: **Deprecated no-op**. Historical LUT canonicalisation
             source; the function now copies directly from neighbour pixels,
             which is valid because neighbour stacks/RGB are already the
@@ -109,6 +112,7 @@ def cleanup_isolated_pixels(
     cleaned_rgb, cleaned_mat, _cleaned_target = _cleanup_isolated_pixels(
         material_matrix,
         matched_rgb,
+        mask=mask,
     )
     return cleaned_rgb, cleaned_mat
 
@@ -117,6 +121,8 @@ def cleanup_isolated_pixels_with_target_map(
     material_matrix: np.ndarray,
     matched_rgb: np.ndarray,
     target_rgb_map: np.ndarray,
+    *,
+    mask: np.ndarray | None = None,
 ) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     """Clean isolated output pixels and preserve their final target ownership.
 
@@ -130,6 +136,7 @@ def cleanup_isolated_pixels_with_target_map(
             ``(H, W, 3)`` 模拟输出颜色。
         target_rgb_map: ``(H, W, 3)`` target-color ownership map.
             ``(H, W, 3)`` 目标色归属图。
+        mask: Visible pixels eligible for cleanup and neighbor voting.
 
     Returns:
         Cleaned output colors, material stacks, and target-color map.
@@ -144,6 +151,7 @@ def cleanup_isolated_pixels_with_target_map(
         material_matrix,
         matched_rgb,
         target_map,
+        mask=mask,
     )
     if cleaned_target is None:  # pragma: no cover - guarded by target_map input
         raise RuntimeError("cleaned target map is unavailable")
@@ -154,6 +162,8 @@ def _cleanup_isolated_pixels(
     material_matrix: np.ndarray,
     matched_rgb: np.ndarray,
     target_rgb_map: np.ndarray | None = None,
+    *,
+    mask: np.ndarray | None = None,
 ) -> tuple[np.ndarray, np.ndarray, np.ndarray | None]:
     """Shared cleanup implementation with optional target ownership copying."""
     import time
@@ -161,18 +171,21 @@ def _cleanup_isolated_pixels(
     cleaned_mat = material_matrix.copy()
     cleaned_rgb = matched_rgb.copy()
     cleaned_target = target_rgb_map.copy() if target_rgb_map is not None else None
-    H, W = material_matrix.shape[:2]
-    total_pixels = H * W
+    shape = material_matrix.shape[:2]
+    visible = np.ones(shape, dtype=bool) if mask is None else np.asarray(mask, dtype=bool)
+    if visible.shape != shape:
+        raise ValueError("mask must match the material matrix dimensions")
+    total_pixels = int(np.count_nonzero(visible))
 
     base = int(material_matrix.max()) + 1 if material_matrix.size > 0 else 1
     encoded = _encode_stacks(material_matrix, base)
 
     t0 = time.time()
-    iso = _detect_isolated(encoded)
+    iso = _detect_isolated(encoded, visible)
     iso_count = int(np.sum(iso))
     replaced = 0
     if iso_count > 0:
-        mode_sources = _find_neighbor_mode_with_source(encoded, iso)
+        mode_sources = _find_neighbor_mode_with_source(encoded, iso, visible)
         for (i, j), (mode_enc, (ni, nj)) in mode_sources.items():
             cleaned_mat[i, j] = material_matrix[ni, nj]
             cleaned_rgb[i, j] = matched_rgb[ni, nj]

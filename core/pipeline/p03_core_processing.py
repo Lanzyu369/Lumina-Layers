@@ -797,6 +797,7 @@ def _run_material_archive_branch(ctx: dict) -> dict:
                     material_matrix,
                     matched_rgb,
                     quantized_image,
+                    mask=mask_solid,
                 )
             )
             if isinstance(dynamic_layer_info, dict):
@@ -814,6 +815,7 @@ def _run_material_archive_branch(ctx: dict) -> dict:
             matched_rgb, material_matrix = cleanup_isolated_pixels(
                 material_matrix,
                 matched_rgb,
+                mask=mask_solid,
             )
 
     # Transparent pixels are air in both current and pristine recipes.

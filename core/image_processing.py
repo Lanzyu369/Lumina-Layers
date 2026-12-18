@@ -281,12 +281,15 @@ class LuminaImageProcessor:
             image_path, target_width_mm, modeling_mode, blur_kernel, smooth_sigma
         )
         rgb_arr, mask_transparent = self._extract_rgba_arrays(img)
-        rgb_arr = self._maybe_apply_auto_dynamic_range(rgb_arr, mask=~mask_transparent)
+        visible = ~mask_transparent
+        rgb_arr = self._maybe_apply_auto_dynamic_range(rgb_arr, mask=visible)
         matched_rgb, material_matrix, debug_data = self._run_mode_pipeline(
             modeling_mode, rgb_arr, target_h, target_w, quantize_colors, blur_kernel, smooth_sigma,
-            mask=~mask_transparent,
+            mask=visible,
         )
-        matched_rgb, material_matrix = self._apply_cleanup(modeling_mode, matched_rgb, material_matrix)
+        matched_rgb, material_matrix = self._apply_cleanup(
+            modeling_mode, matched_rgb, material_matrix, mask=visible
+        )
         # Result contract keys: 'matched_rgb', 'material_matrix', 'mask_solid',
         # 'dimensions', 'pixel_scale', 'mode_info', 'quantized_image'.
         result = self._finalize_process_result(
@@ -459,7 +462,7 @@ class LuminaImageProcessor:
             result["debug_data"] = debug_data
         return result
 
-    def _apply_cleanup(self, modeling_mode, matched_rgb, material_matrix):
+    def _apply_cleanup(self, modeling_mode, matched_rgb, material_matrix, *, mask: np.ndarray | None = None):
         """Apply isolated pixel cleanup if enabled.
         如果启用，则应用孤立像素清理。
 
@@ -477,7 +480,7 @@ class LuminaImageProcessor:
             try:
                 from core.isolated_pixel_cleanup import cleanup_isolated_pixels
 
-                return cleanup_isolated_pixels(material_matrix, matched_rgb)
+                return cleanup_isolated_pixels(material_matrix, matched_rgb, mask=mask)
             except ImportError:
                 log.debug(
                     "Isolated pixel cleanup module unavailable",
