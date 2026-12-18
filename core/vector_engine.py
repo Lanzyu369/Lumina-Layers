@@ -5116,6 +5116,18 @@ class VectorProcessor:
                         },
                     )
 
+            if (
+                replacement_manager is not None
+                and callable(solve_for_fills)
+                and not getattr(self.img_processor, "dynamic_layer_count_enabled", False)
+            ):
+                # Fixed-material edits are explicit display targets. Solve them
+                # verbatim before any row indices are read: extending the sorted
+                # table later would invalidate already matched shapes.
+                material_solve_t0 = time.perf_counter()
+                solve_for_fills(replacement_manager.get_all_replacements().values())
+                stage_timings["material_solve_s"] += time.perf_counter() - material_solve_t0
+
             if callable(solve_for_clipped_shapes) and clipped_shapes:
                 material_solve_t0 = time.perf_counter()
                 solve_for_clipped_shapes(

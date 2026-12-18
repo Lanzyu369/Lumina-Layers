@@ -332,7 +332,7 @@ class MaterialVectorMatcher:
         return deepcopy(metadata) if metadata is not None else None
 
     def exact_lut_index_for_rgb(self, rgb) -> int | None:
-        """Return the stable table row for an exact source fill.
+        """Return the current exact row for a pre-solved fill or replacement.
 
         返回 SVG 原始填充色对应的稳定表行。该精确索引避免两个不同
         RGB 在 8 位 Lab 量化后重合时互相借用配方；未知颜色仍由调用方
@@ -544,7 +544,9 @@ class MaterialVectorMatcher:
                 },
             )
 
-        self._rebuild_tables()
+            # Refresh the exact index and tree together only when a fixed
+            # query added rows. Replaying the same edits is a cache hit.
+            self._rebuild_tables()
 
     def solve_for_clipped_shapes(self, clipped_shapes, *, scale_factor: float) -> None:
         """Solve SVG fills with exact geometry-coverage weights.

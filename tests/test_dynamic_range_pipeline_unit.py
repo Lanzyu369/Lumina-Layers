@@ -185,6 +185,54 @@ def test_fixed_lumina_box_vector_solves_compressed_queries(
     assert all(s["match_color"] == s["matched_rgb"] for s in analysis.matched_shapes)
 
 
+def test_fixed_vector_replacement_is_an_exact_uncompressed_query(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from core.material_lut_provider import load_solver_runtime
+
+    ctx = _svg_ctx(tmp_path)
+    svg = Path(ctx["image_path"])
+    svg.write_text(svg.read_text(encoding="utf-8").replace("#333333", "#aaaaaa"), encoding="utf-8")
+    materials = _materials()
+    runtime, grid = load_solver_runtime(materials, 5, 0.08, cache_root=tmp_path)
+    monkeypatch.setattr("core.material_lut_provider.load_solver_runtime", lambda **kw: (runtime, grid))
+    monkeypatch.setattr("config.MODELS_DIR", str(tmp_path))
+    edits = [{"quantized_hex": "#ffffff", "replacement_hex": "#aaaaaa"}]
+    ctx.update(
+        material_source="material_archive", _material_params=materials, color_layers=5,
+        layer_height_mm=0.08, slot_names=["Dark", "Light"], color_conf={"name": "Material"},
+        preview_colors={0: [20, 20, 20, 255], 1: [230, 230, 230, 255]},
+        replacement_regions=edits,
+    )
+    expected_rgb, expected_stack, _ = runtime.lookup(np.array([[170] * 3], np.uint8), materials)
+    expected = tuple(expected_rgb[0]), expected_stack[0, ::-1].tolist()
+    records = []
+    original = VectorProcessor.analyze_svg
+
+    def capture(self: VectorProcessor, *args, **kwargs) -> VectorAnalysis:
+        analysis = original(self, *args, **kwargs)
+        if self.auto_dynamic_range:
+            white = next(s for s in analysis.matched_shapes if s["color"] == (255,) * 3)
+            records.append((white["matched_rgb"], white["recipe"]))
+            assert white["original_recipe"] != white["recipe"]
+            assert self.img_processor.exact_lut_index_for_rgb((170,) * 3) == white["lut_idx"]
+        return analysis
+
+    monkeypatch.setattr(VectorProcessor, "analyze_svg", capture)
+    processor = vector_branch._build_vector_processor(ctx, fallback_color_mode="Material Archive")
+    processor.auto_dynamic_range = False
+    processor.analyze_svg(str(svg), 30)
+    processor.auto_dynamic_range = True
+    processor.analyze_svg(str(svg), 30, color_replacements=edits)
+    preview = vector_branch._run_vector_preview_branch(ctx.copy())
+    assert not preview.get("error"), preview.get("error")
+    export = vector_branch._run_vector_branch(ctx.copy())
+    assert not export.get("error"), export.get("error")
+    assert zipfile.is_zipfile(export["result_tuple"][0])
+    assert records == [expected] * 3
+    assert edits == [{"quantized_hex": "#ffffff", "replacement_hex": "#aaaaaa"}]
+
+
 def test_lumina_box_vector_projects_edits_after_one_compression(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
