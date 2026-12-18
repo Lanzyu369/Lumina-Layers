@@ -125,3 +125,22 @@ def test_svg_small_flat_fills_and_perceptual_edge_snap() -> None:
     np.testing.assert_array_equal(out[0, 100], [255, 255, 255])
     np.testing.assert_array_equal(out[10:190, 4], image[10:190, 4])
     np.testing.assert_array_equal(out[12:14, 7:9], image[12:14, 7:9])
+
+
+@pytest.mark.parametrize("mirror", [False, True])
+def test_svg_diagonal_stroke_survives_but_parallel_aa_blend_snaps(mirror: bool) -> None:
+    y, x = np.indices((200, 200))
+    image = np.zeros((200, 200, 3), dtype=np.uint8)
+    image[x > y] = 255
+    image[x == y] = 120  # One-pixel AA transition between black and white.
+    stroke = (x == y + 65) & (y < 100)
+    image[stroke] = [255, 0, 0]
+    if mirror:
+        image = image[:, ::-1]
+        stroke = stroke[:, ::-1]
+    out = _snap_svg_to_fill_palette(
+        rgb_arr=image, mask_transparent=np.zeros(image.shape[:2], bool), quantize_budget=8,
+    )
+    np.testing.assert_array_equal(out[stroke], image[stroke])
+    assert np.unique(out.reshape(-1, 3), axis=0).shape[0] == 3
+    assert not np.any(np.all(out == 120, axis=2))

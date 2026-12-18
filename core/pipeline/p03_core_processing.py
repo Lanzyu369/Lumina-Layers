@@ -28,6 +28,30 @@ from core.material_layer_fallback_policy import should_run_cross_n_fallback
 _log = get_logger(__name__)
 
 
+def _diagonal_stroke_ids(
+    grid: np.ndarray, palette: np.ndarray, candidates: np.ndarray
+) -> np.ndarray:
+    """Find four-pixel diagonal runs that are not blends of their flanks."""
+    start = grid[:-3, :-3]
+    runs = candidates[start] & (start == grid[1:-2, 1:-2])
+    runs &= (start == grid[2:-1, 2:-1]) & (start == grid[3:, 3:])
+    y, x = np.nonzero(runs)
+    ids = start[y, x]
+    # Sample across the second pixel, which always has both horizontal
+    # neighbors. A rasterized straight edge can repeat the same blend for
+    # its entire length. Check the sRGB mixing line before perceptual snap.
+    left, right = grid[y + 1, x], grid[y + 1, x + 2]
+    check = (left >= 0) & (right >= 0) & (left != right)
+    base = palette[left[check]].astype(np.float32)
+    span = palette[right[check]] - base
+    offset = palette[ids[check]] - base
+    fraction = np.sum(span * offset, axis=1) / np.sum(span * span, axis=1)
+    residual = offset - np.clip(fraction[:, None], 0, 1) * span
+    keep = ~check
+    keep[check] = np.any(np.abs(residual) > 1, axis=1)
+    return ids[keep]
+
+
 def _snap_svg_to_fill_palette(
     *,
     rgb_arr: np.ndarray,
@@ -98,6 +122,10 @@ def _snap_svg_to_fill_palette(
             runs = (start == grid[:, 1:-2]) & (start == grid[:, 2:-1]) & (start == grid[:, 3:])
             supported[start[runs]] = True
         tail = order[fill_count:]
+        candidates = np.zeros_like(supported)  # -1 is transparent, never a candidate.
+        candidates[tail] = True
+        for grid in (ids, ids[:, ::-1]):
+            supported[_diagonal_stroke_ids(grid, unique_rgb, candidates)] = True
         selected = np.concatenate((selected, tail[supported[tail]]))[:quantize_budget]
         fill_count = len(selected)
     fill_palette = unique_rgb[selected]
