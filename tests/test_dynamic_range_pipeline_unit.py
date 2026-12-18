@@ -1,0 +1,219 @@
+"""Shared CAM16-UCS lightness bounds across raster and vector workflows."""
+
+from pathlib import Path
+import zipfile
+
+import numpy as np
+import pytest
+from PIL import Image
+
+from config import ModelingMode, PrinterConfig
+from core.color_science import relative_xyz_to_cam16_ucs, srgb_to_cam16_ucs
+from core.image_processing import LuminaImageProcessor
+from core.km_xyz import KM_XYZ_COLOR_BRIDGE_ID, KM_XYZ_MEASUREMENT_PROTOCOL_ID, KM_XYZ_MODEL_ID
+from core.material_color_solver import MaterialParams, predict_material_recipes_colorimetry
+from core.pipeline import material_dynamic_layers, vector_branch
+from core.pipeline.p03_core_processing import _run_material_archive_branch
+from core.vector_engine import VectorAnalysis, VectorProcessor
+
+
+def _materials() -> list[MaterialParams]:
+    return [
+        MaterialParams(
+            name=name, directory_name=name, E=np.zeros(3), k=np.zeros(3),
+            C0_white=np.ones(3), estimated_rgb=np.full(3, 128, np.uint8),
+            optical_model_id=KM_XYZ_MODEL_ID, km_K=np.full(3, k), km_S=np.ones(3),
+            coefficient_unit="mm^-1", measurement_protocol_id=KM_XYZ_MEASUREMENT_PROTOCOL_ID,
+            color_bridge_id=KM_XYZ_COLOR_BRIDGE_ID, archive_revision_id="revision-1",
+        )
+        for name, k in (("Dark", 3.0), ("Light", 0.4))
+    ]
+
+
+def _lut(tmp_path: Path) -> str:
+    path = tmp_path / "gray.npy"
+    np.save(path, np.linspace(55, 180, 32, dtype=np.uint8)[:, None].repeat(3, axis=1))
+    return str(path)
+
+
+def _raster(tmp_path: Path) -> str:
+    path = tmp_path / "pixels.png"
+    Image.fromarray(np.array([[[0, 0, 0, 255], [255, 255, 255, 255]]], np.uint8)).save(path)
+    return str(path)
+
+
+def test_lut_raster_uses_ucs_bounds(tmp_path: Path) -> None:
+    processor = LuminaImageProcessor(_lut(tmp_path), "BW", auto_dynamic_range=True)
+    result = processor.process_image(_raster(tmp_path), 2 * PrinterConfig.NOZZLE_WIDTH, ModelingMode.PIXEL, 8)
+    np.testing.assert_array_equal(result["quantized_image"][0], [[55] * 3, [180] * 3])
+
+
+def _echo_solver(*, unique_colors: np.ndarray, max_layer_count: int, **kwargs) -> tuple:
+    recipes = np.zeros((len(unique_colors), max_layer_count), dtype=np.int32)
+    info = {"enabled": True, "max_layer_count": max_layer_count, "colors": []}
+    return unique_colors.copy(), recipes, np.zeros(len(unique_colors)), info, {}
+
+
+class _EchoCache:
+    lab_centers = np.array([[0, 0, 0], [255, 0, 0]])
+
+    def lookup(self, pixels: np.ndarray, materials: list) -> tuple:
+        return _echo_solver(unique_colors=pixels, max_layer_count=5)[:3]
+
+
+def _bounds(materials: list[MaterialParams], depth: int) -> np.ndarray:
+    prediction = predict_material_recipes_colorimetry(
+        np.array([[0] * depth, [1] * depth]), materials, 0.08, "white"
+    )
+    return relative_xyz_to_cam16_ucs(prediction.matching_xyz)[:, 0]
+
+
+@pytest.mark.parametrize("mode", ["cold", "warm", "dynamic"])
+def test_lumina_box_raster_uses_pure_stacks(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, mode: str
+) -> None:
+    cache = _EchoCache()
+    monkeypatch.setattr(
+        "core.material_lut_provider.load_solver_cache",
+        lambda **kw: (cache if mode == "warm" else None, 64),
+    )
+    monkeypatch.setattr("core.material_lut_provider.load_solver_runtime", lambda **kw: (cache, 64))
+    monkeypatch.setattr(material_dynamic_layers, "_solve_dynamic_material_targets", _echo_solver)
+    materials = _materials()
+    result = _run_material_archive_branch({
+        "image_path": _raster(tmp_path), "target_width_mm": 0.2,
+        "modeling_mode": ModelingMode.PIXEL, "quantize_colors": 8,
+        "_material_params": materials, "color_layers": 5, "layer_height_mm": 0.08,
+        "material_dynamic_layer_count_enabled": mode == "dynamic", "material_max_layer_count": 7,
+        "material_source": "material_archive", "auto_dynamic_range": True, "enable_cleanup": False,
+    })
+    assert not result.get("error")
+    actual = srgb_to_cam16_ucs(result["quantized_image"])[0, :, 0]
+    np.testing.assert_allclose(actual, _bounds(materials, 7 if mode == "dynamic" else 5), atol=0.35)
+
+
+def _svg_ctx(tmp_path: Path) -> dict:
+    svg = tmp_path / "fills.svg"
+    svg.write_text(
+        '<svg xmlns="http://www.w3.org/2000/svg" width="30" height="10">'
+        '<rect width="10" height="10" fill="#000000"/>'
+        '<rect x="10" width="10" height="10" fill="#333333"/>'
+        '<rect x="20" width="10" height="10" fill="#ffffff"/></svg>', encoding="utf-8",
+    )
+    return {
+        "image_path": str(svg), "target_width_mm": 30.0, "actual_lut_path": _lut(tmp_path),
+        "modeling_mode": ModelingMode.VECTOR, "color_mode": "BW",
+        "spacer_thick": 1.2, "structure_mode": "Single-sided", "auto_dynamic_range": True,
+    }
+
+
+def test_lut_vector_preview_export_and_tiles_share_queries(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from api.workers.converter_workers import worker_generate_large_format_svg_native
+
+    ctx = _svg_ctx(tmp_path)
+    parse_cache = {}
+    monkeypatch.setattr("core.vector_engine._VECTOR_PARSE_CLIP_CACHE", parse_cache)
+    analyses = []
+    original = VectorProcessor.analyze_svg
+
+    class Analyzed(Exception):
+        pass
+
+    def capture(self: VectorProcessor, **kwargs) -> VectorAnalysis:
+        analysis = original(self, **kwargs)
+        analyses.append(analysis)
+        return analysis
+
+    monkeypatch.setattr(VectorProcessor, "analyze_svg", capture)
+    preview = vector_branch._run_vector_preview_branch(ctx.copy())
+    assert not preview.get("error"), preview.get("error")
+    monkeypatch.setattr("config.MODELS_DIR", str(tmp_path))
+    export = vector_branch._run_vector_branch(ctx.copy())
+    assert not export.get("error"), export.get("error")
+    assert zipfile.is_zipfile(export["result_tuple"][0])
+
+    def stop_before_tiling(*args, **kwargs) -> None:
+        raise Analyzed
+
+    monkeypatch.setattr("core.vector_large_format.slice_vector_analysis_into_tiles", stop_before_tiling)
+    with pytest.raises(Analyzed):
+        worker_generate_large_format_svg_native(
+            ctx["image_path"], ctx["actual_lut_path"],
+            dict(ctx, total_width_mm=30, total_height_mm=10, tile_width_mm=15, tile_height_mm=10),
+        )
+    records = [
+        sorted((s["color"], s["match_color"], s["matched_rgb"], s["recipe"])
+               for s in analysis.matched_shapes)
+        for analysis in analyses
+    ]
+    assert records[0] == records[1] == records[2]
+    assert records[0][0][1] == (55,) * 3
+    assert records[0][-1][1] == (180,) * 3
+    assert len(parse_cache) == 1
+    for entry in parse_cache.values():
+        assert all("match_color" not in s for s in entry["clipped_shapes"])
+    processor = vector_branch._build_vector_processor(
+        dict(ctx, auto_dynamic_range=False), fallback_color_mode="BW"
+    )
+    pristine = original(processor, ctx["image_path"], 30)
+    assert all(s["match_color"] == s["color"] for s in pristine.matched_shapes)
+    processor.auto_dynamic_range = True
+    edits = [{"quantized_hex": "#333333", "replacement_hex": "#ffffff"}]
+    replay = original(processor, ctx["image_path"], 30, color_replacements=edits)
+    mid = next(s for s in replay.matched_shapes if s["color"] == (51,) * 3)
+    assert mid["matched_rgb"] == (180,) * 3
+    assert edits == [{"quantized_hex": "#333333", "replacement_hex": "#ffffff"}]
+
+
+def test_fixed_lumina_box_vector_solves_compressed_queries(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr("core.material_lut_provider.load_solver_runtime", lambda **kw: (_EchoCache(), 64))
+    ctx = _svg_ctx(tmp_path)
+    materials = _materials()
+    ctx.update(
+        material_source="material_archive", _material_params=materials, color_layers=5,
+        layer_height_mm=0.08, slot_names=["Dark", "Light"], color_conf={"name": "Material"},
+    )
+    processor = vector_branch._build_vector_processor(ctx, fallback_color_mode="Material Archive")
+    assert not processor.img_processor.lut_rgb.size
+    analysis = processor.analyze_svg(ctx["image_path"], 30)
+    matched = np.array(sorted(s["matched_rgb"] for s in analysis.matched_shapes), np.uint8)
+    np.testing.assert_allclose(srgb_to_cam16_ucs(matched)[[0, -1], 0], _bounds(materials, 5), atol=0.35)
+    assert all(s["match_color"] == s["matched_rgb"] for s in analysis.matched_shapes)
+
+
+def test_lumina_box_vector_projects_edits_after_one_compression(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    calls = []
+
+    def solve(**kwargs) -> tuple:
+        calls.append(kwargs["unique_colors"].copy())
+        return _echo_solver(**kwargs)
+
+    monkeypatch.setattr(material_dynamic_layers, "solve_dynamic_material_targets", solve)
+    ctx = _svg_ctx(tmp_path)
+    materials = _materials()
+    ctx.update(
+        material_source="material_archive", _material_params=materials,
+        material_dynamic_layer_count_enabled=True, material_max_layer_count=7,
+        layer_height_mm=0.08, slot_names=["Dark", "Light"], color_conf={"name": "Material"},
+    )
+    processor = vector_branch._build_vector_processor(ctx, fallback_color_mode="Material Archive")
+    assert not processor.img_processor.lut_rgb.size
+    for _ in range(2):
+        analysis = processor.analyze_svg(
+            ctx["image_path"], 30,
+            color_replacements=[{"quantized_hex": "#000000", "replacement_hex": "#010203"}],
+        )
+        assert all("match_color" not in s for s in analysis.clipped_shapes)
+        by_source = {s["color"]: s["match_color"] for s in analysis.matched_shapes}
+        assert by_source[(0, 0, 0)] == (1, 2, 3)
+    assert len(calls) == 4
+    np.testing.assert_allclose(srgb_to_cam16_ucs(calls[0])[[0, -1], 0], _bounds(materials, 7), atol=0.35)
+    np.testing.assert_array_equal(calls[0][1:], calls[1][1:])
+    np.testing.assert_array_equal(calls[0], calls[2])
+    np.testing.assert_array_equal(calls[1], calls[3])

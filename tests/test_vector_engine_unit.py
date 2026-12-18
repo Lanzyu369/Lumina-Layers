@@ -63,6 +63,7 @@ def _make_parse_only_processor(sampling_precision=0.05):
     vp.parse_warnings = []
     vp.enable_fridge_magnet = False
     vp.fridge_magnets = []
+    vp.coating_material = None
     return vp
 
 

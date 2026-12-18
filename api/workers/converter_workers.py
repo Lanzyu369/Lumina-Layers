@@ -1808,7 +1808,6 @@ def worker_generate_large_format_svg_native(
     vector_processor.coating_height_mm = float(
         worker_ctx.get("coating_height_mm", 0.08)
     )
-    vector_processor.auto_dynamic_range = bool(params.get("auto_dynamic_range", False))
     analysis = vector_processor.analyze_svg(
         svg_path=image_path,
         target_width_mm=total_width_mm,
