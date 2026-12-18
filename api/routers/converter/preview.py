@@ -22,6 +22,7 @@ from PIL import Image
 from pydantic import ValidationError
 
 from api.dependencies import get_file_registry, get_session_store, get_worker_pool
+from api.dynamic_material_compatibility import resolve_material_cam16_ucs_tolerance
 from api.dynamic_material_response import dynamic_material_result_from_cache
 from api.file_bridge import ensure_png_tempfile, ndarray_to_png_bytes
 from api.file_registry import FileRegistry
@@ -972,9 +973,13 @@ async def convert_preview(
     ),
     material_min_layer_count: int = Form(5, description="最小有效叠层数 (5-10)"),
     material_max_layer_count: int = Form(10, description="最大有效叠层数 (5-10)"),
-    material_delta_e00_tolerance: float = Form(
-        0.5,
-        description="短配方允许的 CIEDE2000 色差损失 (0-5)",
+    material_cam16_ucs_tolerance: float | None = Form(
+        None,
+        description="短配方允许的 CAM16-UCS 色差损失 (0-5)",
+    ),
+    material_delta_e00_tolerance: float | None = Form(
+        None,
+        description="旧版 CAM16-UCS 容差字段；仅用于向后兼容",
     ),
     material_layer_height_mm: float | None = Form(None, description="耗材模式层高 (mm)"),
     material_grid_resolution: int | None = Form(
@@ -1027,17 +1032,21 @@ async def convert_preview(
         resolved_material_profile_kind, material_layer_height_mm,
         native_svg=modeling_mode == "vector" and str(image.filename or "").lower().endswith(".svg"),
     )
+    material_cam16_ucs_tolerance = resolve_material_cam16_ucs_tolerance(
+        material_cam16_ucs_tolerance,
+        material_delta_e00_tolerance,
+    )
     (
         material_dynamic_layer_count_enabled,
         material_min_layer_count,
         material_max_layer_count,
-        material_delta_e00_tolerance,
+        material_cam16_ucs_tolerance,
     ) = _validate_dynamic_material_settings(
         material_source=material_source,
         enabled=material_dynamic_layer_count_enabled,
         min_layer_count=material_min_layer_count,
         max_layer_count=material_max_layer_count,
-        delta_e00_tolerance=material_delta_e00_tolerance,
+        cam16_ucs_tolerance=material_cam16_ucs_tolerance,
         hue_weight=hue_weight,
         native_svg_vector=(
             modeling_mode == "vector"
@@ -1295,7 +1304,7 @@ async def convert_preview(
             material_dynamic_layer_count_enabled,
             material_min_layer_count,
             material_max_layer_count,
-            material_delta_e00_tolerance,
+            material_cam16_ucs_tolerance,
             svg_hole_compensation_enabled,
             svg_hole_max_area_mm2,
             svg_hole_max_width_mm,
@@ -1763,8 +1772,8 @@ async def convert_preview(
             store.put(session_id, "material_max_layer_count", material_max_layer_count)
             store.put(
                 session_id,
-                "material_delta_e00_tolerance",
-                material_delta_e00_tolerance,
+                "material_cam16_ucs_tolerance",
+                material_cam16_ucs_tolerance,
             )
             if material_source == "material_archive":
                 store.put(session_id, "selected_materials", _selected_mats or [])

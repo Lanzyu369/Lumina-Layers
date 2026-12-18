@@ -955,7 +955,7 @@ class TestBatchWorkerPoolSubmit:
                     "material_dynamic_layer_count_enabled": "true",
                     "material_min_layer_count": "6",
                     "material_max_layer_count": "9",
-                    "material_delta_e00_tolerance": "0.4",
+                    "material_cam16_ucs_tolerance": "0.4",
                     "separate_backing": "true",
                 },
             )
@@ -980,7 +980,7 @@ class TestBatchWorkerPoolSubmit:
         assert worker_args["material_dynamic_layer_count_enabled"] is True
         assert worker_args["material_min_layer_count"] == 6
         assert worker_args["material_max_layer_count"] == 9
-        assert worker_args["material_delta_e00_tolerance"] == 0.4
+        assert worker_args["material_cam16_ucs_tolerance"] == 0.4
 
     def test_batch_submits_native_bundle_source_to_worker(self) -> None:
         """Batch endpoint resolves reverse-LUT native bundle params."""

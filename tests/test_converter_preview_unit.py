@@ -1008,7 +1008,7 @@ class TestSessionContainsPreviewCache:
                     "material_dynamic_layer_count_enabled": "true",
                     "material_min_layer_count": "6",
                     "material_max_layer_count": "9",
-                    "material_delta_e00_tolerance": "0.4",
+                    "material_cam16_ucs_tolerance": "0.4",
                     "material_backing_material_index": "1",
                 },
             )
@@ -1022,13 +1022,13 @@ class TestSessionContainsPreviewCache:
         assert submitted["material_dynamic_layer_count_enabled"] is True
         assert submitted["material_min_layer_count"] == 6
         assert submitted["material_max_layer_count"] == 9
-        assert submitted["material_delta_e00_tolerance"] == 0.4
+        assert submitted["material_cam16_ucs_tolerance"] == 0.4
         session_data = _test_store.get(response.json()["session_id"])
         assert session_data is not None
         assert session_data["material_dynamic_layer_count_enabled"] is True
         assert session_data["material_min_layer_count"] == 6
         assert session_data["material_max_layer_count"] == 9
-        assert session_data["material_delta_e00_tolerance"] == 0.4
+        assert session_data["material_cam16_ucs_tolerance"] == 0.4
         cache_ref = session_data["preview_cache"]
         assert cache_ref["fields"]["material_matrix"]["dtype"] == "int8"
         assert cache_ref["fields"]["original_material_matrix"]["dtype"] == "int8"
@@ -1057,10 +1057,10 @@ class TestSessionContainsPreviewCache:
                 "padding_layer_count": 0,
                 "actual_recipe_top_to_bottom": [0, 1, 0, 1, 0, 1],
                 "print_recipe_top_to_bottom": [0, 1, 0, 1, 0, 1],
-                "selected_delta_e00": 0.3,
-                "best_range_delta_e00": 0.2,
-                "fixed_max_delta_e00": 0.4,
-                "delta_e00_sacrifice": 0.1,
+                "selected_cam16_ucs_distance": 0.3,
+                "best_range_cam16_ucs_distance": 0.2,
+                "fixed_max_cam16_ucs_distance": 0.4,
+                "cam16_ucs_distance_sacrifice": 0.1,
                 "layer_cap_options": [
                     {
                         "max_effective_layer_count": 6,
@@ -1068,7 +1068,7 @@ class TestSessionContainsPreviewCache:
                         "matched_srgb": [238, 218, 198],
                         "actual_recipe_top_to_bottom": [0, 1, 0, 1, 0, 1],
                         "print_recipe_top_to_bottom": [0, 1, 0, 1, 0, 1],
-                        "delta_e00": 0.3,
+                        "cam16_ucs_distance": 0.3,
                     }
                 ],
             }
@@ -1076,8 +1076,8 @@ class TestSessionContainsPreviewCache:
         benefit_curve = [
             {
                 "max_effective_layer_count": 6,
-                "weighted_mean_delta_e00": 0.3,
-                "marginal_delta_e00_reduction": 0.2,
+                "weighted_mean_cam16_ucs_distance": 0.3,
+                "marginal_cam16_ucs_distance_reduction": 0.2,
             }
         ]
         worker_result = _create_worker_result_files(

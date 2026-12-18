@@ -17,8 +17,8 @@ from core.color_science import (
     srgb_to_cam16_ucs,
 )
 from core.color_similarity import (
-    colors_within_delta_e,
-    delta_e00_to_reference,
+    colors_within_cam16_ucs,
+    cam16_ucs_distance_to_reference,
     rank_similar_recipes,
 )
 from core.km_xyz import (
@@ -275,7 +275,7 @@ def test_legacy_disk_caches_load_zero_rebuild_and_preserve_lab_on_disk(tmp_path)
     res = search_dynamic_catalog_exact(
         np.array([[200, 40, 40]], dtype=np.uint8), second.catalog, 5, 6
     )
-    assert float(res.fixed_max_delta_e00[0]) == pytest.approx(0.0, abs=1e-12)
+    assert float(res.fixed_max_cam16_ucs_distance[0]) == pytest.approx(0.0, abs=1e-12)
 
 
 def test_physical_metamers_are_not_merged_in_dynamic_catalog() -> None:
@@ -304,13 +304,13 @@ def test_physical_metamers_are_not_merged_in_dynamic_catalog() -> None:
     assert catalog.score_srgb.shape[0] == 2
     res = search_dynamic_catalog_exact(target_rgb, catalog, 5, 5)
     assert int(res.cumulative_best_candidate_indices[0, 0]) == 1
-    assert float(res.cumulative_best_delta_e00[0, 0]) == pytest.approx(0.0, abs=1e-11)
+    assert float(res.cumulative_best_cam16_ucs_distance[0, 0]) == pytest.approx(0.0, abs=1e-11)
 
 
 def test_color_similarity_selection_and_float_predictive_similar_recipes() -> None:
     ref = (180, 80, 90)
     cands = np.array([[180, 80, 90], [186, 82, 92], [20, 200, 40]], dtype=np.uint8)
-    dists = delta_e00_to_reference(ref, cands)
+    dists = cam16_ucs_distance_to_reference(ref, cands)
     expected = cam16_ucs_distance(
         srgb_to_cam16_ucs(np.array([ref], dtype=np.uint8)),
         srgb_to_cam16_ucs(cands),
@@ -318,7 +318,7 @@ def test_color_similarity_selection_and_float_predictive_similar_recipes() -> No
     np.testing.assert_allclose(dists, expected, atol=1e-12)
 
     mid_tol = float(expected[1]) + 0.05
-    mask = colors_within_delta_e(ref, cands, mid_tol)
+    mask = colors_within_cam16_ucs(ref, cands, mid_tol)
     assert mask.tolist() == [True, True, False]
 
     # Magic-wand selection obeys CAM16-UCS tolerance
@@ -386,7 +386,7 @@ def test_color_similarity_selection_and_float_predictive_similar_recipes() -> No
             pred_ucs[1:2],
         )[0]
     )
-    assert ranked[0].delta_e00 == pytest.approx(expected_float_de, abs=1e-9)
+    assert ranked[0].cam16_ucs_distance == pytest.approx(expected_float_de, abs=1e-9)
 
 
 def test_single_stage_suggest_colors_offloads_lookup_to_worker_thread(

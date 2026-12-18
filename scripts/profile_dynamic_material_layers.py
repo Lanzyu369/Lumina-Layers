@@ -511,11 +511,11 @@ def _result_summary(
                 "print_recipe_bottom_to_top": list(
                     match.selected.print_recipe_bottom_to_top
                 ),
-                "delta_e00": match.selected.delta_e00,
+                "cam16_ucs_distance": match.selected.cam16_ucs_distance,
             },
-            "best_range_delta_e00": match.best_range.delta_e00,
-            "fixed_max_delta_e00": match.fixed_max_delta_e00,
-            "delta_e00_sacrifice": match.delta_e00_sacrifice,
+            "best_range_cam16_ucs_distance": match.best_range.cam16_ucs_distance,
+            "fixed_max_cam16_ucs_distance": match.fixed_max_cam16_ucs_distance,
+            "cam16_ucs_distance_sacrifice": match.cam16_ucs_distance_sacrifice,
         }
         for match in result.matches
     ]
@@ -524,7 +524,7 @@ def _result_summary(
         key = str(match.selected.actual_layer_count)
         counts[key] = counts.get(key, 0) + 1
     mean_delta = (
-        statistics.fmean(match.selected.delta_e00 for match in result.matches)
+        statistics.fmean(match.selected.cam16_ucs_distance for match in result.matches)
         if result.matches
         else 0.0
     )
@@ -536,7 +536,7 @@ def _result_summary(
         "candidate_count_after_dedup": result.candidate_count_after_dedup,
         "layer_counts": list(result.layer_counts),
         "selected_actual_layer_histogram": counts,
-        "selected_mean_delta_e00": mean_delta,
+        "selected_mean_cam16_ucs_distance": mean_delta,
     }
 
 
@@ -567,11 +567,11 @@ def _compare_search_backends(
         "indices_sha256": _array_digest(
             numpy_result.cumulative_best_candidate_indices
         ),
-        "delta_e00_sha256": _array_digest(
-            numpy_result.cumulative_best_delta_e00
+        "cam16_ucs_distance_sha256": _array_digest(
+            numpy_result.cumulative_best_cam16_ucs_distance
         ),
-        "fixed_max_delta_e00_sha256": _array_digest(
-            numpy_result.fixed_max_delta_e00
+        "fixed_max_cam16_ucs_distance_sha256": _array_digest(
+            numpy_result.fixed_max_cam16_ucs_distance
         ),
     }
     if not dynamic_solver._NUMBA_AVAILABLE:
@@ -603,11 +603,11 @@ def _compare_search_backends(
         "indices_sha256": _array_digest(
             preferred_result.cumulative_best_candidate_indices
         ),
-        "delta_e00_sha256": _array_digest(
-            preferred_result.cumulative_best_delta_e00
+        "cam16_ucs_distance_sha256": _array_digest(
+            preferred_result.cumulative_best_cam16_ucs_distance
         ),
-        "fixed_max_delta_e00_sha256": _array_digest(
-            preferred_result.fixed_max_delta_e00
+        "fixed_max_cam16_ucs_distance_sha256": _array_digest(
+            preferred_result.fixed_max_cam16_ucs_distance
         ),
     }
     indices_equal = np.array_equal(
@@ -615,21 +615,21 @@ def _compare_search_backends(
         preferred_result.cumulative_best_candidate_indices,
     )
     delta_exact = np.array_equal(
-        numpy_result.cumulative_best_delta_e00,
-        preferred_result.cumulative_best_delta_e00,
+        numpy_result.cumulative_best_cam16_ucs_distance,
+        preferred_result.cumulative_best_cam16_ucs_distance,
     )
     fixed_exact = np.array_equal(
-        numpy_result.fixed_max_delta_e00,
-        preferred_result.fixed_max_delta_e00,
+        numpy_result.fixed_max_cam16_ucs_distance,
+        preferred_result.fixed_max_cam16_ucs_distance,
     )
     numeric_equal = indices_equal and np.allclose(
-        numpy_result.cumulative_best_delta_e00,
-        preferred_result.cumulative_best_delta_e00,
+        numpy_result.cumulative_best_cam16_ucs_distance,
+        preferred_result.cumulative_best_cam16_ucs_distance,
         rtol=0.0,
         atol=1e-12,
     ) and np.allclose(
-        numpy_result.fixed_max_delta_e00,
-        preferred_result.fixed_max_delta_e00,
+        numpy_result.fixed_max_cam16_ucs_distance,
+        preferred_result.fixed_max_cam16_ucs_distance,
         rtol=0.0,
         atol=1e-12,
     )
@@ -864,7 +864,7 @@ def _build_report(args: argparse.Namespace) -> dict[str, Any]:
     config = dynamic_solver.DynamicMaterialSolveConfig(
         min_layer_count=args.min_layers,
         max_layer_count=args.max_layers,
-        delta_e00_tolerance=args.delta_e00_tolerance,
+        cam16_ucs_tolerance=args.cam16_ucs_tolerance,
     )
     max_target_count = max(args.target_counts)
     rng = np.random.default_rng(args.seed)
@@ -1032,7 +1032,7 @@ def _build_report(args: argparse.Namespace) -> dict[str, Any]:
             "warm_runs": args.warm_runs,
             "min_layers": args.min_layers,
             "max_layers": args.max_layers,
-            "delta_e00_tolerance": args.delta_e00_tolerance,
+            "cam16_ucs_tolerance": args.cam16_ucs_tolerance,
             "layer_height_mm": args.layer_height_mm,
             "substrate": args.substrate,
         },

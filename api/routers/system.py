@@ -1015,6 +1015,9 @@ def save_settings(settings: UserSettings) -> SaveSettingsResponse:
             # settings from repairing it.
             stored_payload = {}
         stored_payload.update(settings_payload)
+        # Single-write migration: obsolete Delta-E00 settings must not survive
+        # beside the canonical CAM16-UCS value and conflict on a later read.
+        stored_payload.pop("material_delta_e00_tolerance", None)
         serialized = json.dumps(stored_payload, indent=2, ensure_ascii=False)
         SETTINGS_FILE.parent.mkdir(parents=True, exist_ok=True)
         SETTINGS_FILE.write_text(serialized, encoding="utf-8")

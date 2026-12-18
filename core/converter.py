@@ -360,7 +360,7 @@ def convert_image_to_3d(
     material_dynamic_layer_count_enabled: bool = False,
     material_min_layer_count: int = 5,
     material_max_layer_count: int = 10,
-    material_delta_e00_tolerance: float = 0.5,
+    material_cam16_ucs_tolerance: float = 0.5,
     material_profile_kind: str = "stage_a",
     svg_hole_compensation_enabled: bool = False,
     svg_hole_max_area_mm2: float = 0.5,
@@ -418,8 +418,8 @@ def convert_image_to_3d(
             有效层数)
         material_max_layer_count: Maximum dynamic effective and physical
             layers. (动态最大有效层数及物理模型层数)
-        material_delta_e00_tolerance: Allowed CIEDE2000 loss when preferring a
-            shorter recipe. (优先短配方时允许的 CIEDE2000 损失)
+        material_cam16_ucs_tolerance: Allowed CAM16-UCS loss when preferring a
+            shorter recipe. (优先短配方时允许的 CAM16-UCS 损失)
         material_profile_kind: Optical archive contract for material-archive
             conversion: ``stage_a`` or ``lumina_box``. (耗材档案转换使用的
             光学契约：``stage_a`` 或 ``lumina_box``)
@@ -554,7 +554,7 @@ def convert_image_to_3d(
         "material_dynamic_layer_count_enabled": material_dynamic_layer_count_enabled,
         "material_min_layer_count": material_min_layer_count,
         "material_max_layer_count": material_max_layer_count,
-        "material_delta_e00_tolerance": material_delta_e00_tolerance,
+        "material_cam16_ucs_tolerance": material_cam16_ucs_tolerance,
         "material_profile_kind": material_profile_kind,
         "svg_hole_compensation_enabled": svg_hole_compensation_enabled,
         "svg_hole_max_area_mm2": svg_hole_max_area_mm2,
@@ -606,7 +606,7 @@ def generate_preview_cached(
     material_dynamic_layer_count_enabled: bool = False,
     material_min_layer_count: int = 5,
     material_max_layer_count: int = 10,
-    material_delta_e00_tolerance: float = 0.5,
+    material_cam16_ucs_tolerance: float = 0.5,
     material_profile_kind: str = "stage_a",
     spacer_thick: float = 1.2,
     svg_hole_compensation_enabled: bool = False,
@@ -635,8 +635,8 @@ def generate_preview_cached(
             有效层数)
         material_max_layer_count: Maximum dynamic effective and physical
             layers. (动态最大有效层数及物理模型层数)
-        material_delta_e00_tolerance: Allowed CIEDE2000 loss for shorter
-            recipes. (短配方允许的 CIEDE2000 损失)
+        material_cam16_ucs_tolerance: Allowed CAM16-UCS loss for shorter
+            recipes. (短配方允许的 CAM16-UCS 损失)
         material_profile_kind: Optical archive contract for material-archive
             preview: ``stage_a`` or ``lumina_box``. (耗材档案预览使用的
             光学契约：``stage_a`` 或 ``lumina_box``)
@@ -681,7 +681,7 @@ def generate_preview_cached(
         "material_dynamic_layer_count_enabled": material_dynamic_layer_count_enabled,
         "material_min_layer_count": material_min_layer_count,
         "material_max_layer_count": material_max_layer_count,
-        "material_delta_e00_tolerance": material_delta_e00_tolerance,
+        "material_cam16_ucs_tolerance": material_cam16_ucs_tolerance,
         "material_profile_kind": material_profile_kind,
         "spacer_thick": spacer_thick,
         "svg_hole_compensation_enabled": svg_hole_compensation_enabled,
@@ -826,7 +826,7 @@ def generate_final_model(
     material_dynamic_layer_count_enabled: bool = False,
     material_min_layer_count: int = 5,
     material_max_layer_count: int = 10,
-    material_delta_e00_tolerance: float = 0.5,
+    material_cam16_ucs_tolerance: float = 0.5,
     material_profile_kind: str = "stage_a",
     svg_hole_compensation_enabled: bool = False,
     svg_hole_max_area_mm2: float = 0.5,
@@ -879,8 +879,8 @@ def generate_final_model(
             有效层数)
         material_max_layer_count: Maximum dynamic effective and physical
             layers. (动态最大有效层数及物理模型层数)
-        material_delta_e00_tolerance: Allowed CIEDE2000 loss for shorter
-             recipes. (短配方允许的 CIEDE2000 损失)
+        material_cam16_ucs_tolerance: Allowed CAM16-UCS loss for shorter
+             recipes. (短配方允许的 CAM16-UCS 损失)
         material_profile_kind: Optical archive contract for material-archive
             generation: ``stage_a`` or ``lumina_box``. (耗材档案生成使用的
             光学契约：``stage_a`` 或 ``lumina_box``)
@@ -1056,7 +1056,7 @@ def generate_final_model(
         material_dynamic_layer_count_enabled=material_dynamic_layer_count_enabled,
         material_min_layer_count=material_min_layer_count,
         material_max_layer_count=material_max_layer_count,
-        material_delta_e00_tolerance=material_delta_e00_tolerance,
+        material_cam16_ucs_tolerance=material_cam16_ucs_tolerance,
         material_profile_kind=material_profile_kind,
         cover_source_path=cover_source_path,
         export_transform_metadata=export_transform_metadata,

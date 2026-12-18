@@ -15,6 +15,13 @@ from fastapi.params import Form as FormParameter
 from PIL import Image
 
 from api.errors import to_http_exception
+from api.dynamic_material_compatibility import (
+    LEGACY_MATERIAL_DELTA_E00_TOLERANCE_FIELD,
+    MATERIAL_CAM16_UCS_TOLERANCE_FIELD,
+    DynamicMaterialAliasConflict,
+    canonical_dynamic_material_cache_info,
+    normalize_material_tolerance_request,
+)
 from api.dynamic_material_settings import normalize_dynamic_material_settings
 from api.file_bridge import ndarray_to_png_bytes, pil_to_png_bytes
 from api.gradient_group_payload import compute_gradient_group_payload
@@ -22,6 +29,7 @@ from api.preview_cache_artifacts import (
     get_preview_cache_metadata,
     hydrate_preview_cache,
     is_preview_cache_artifact_ref,
+    merge_preview_cache_metadata,
 )
 from api.selection_state import RECIPE_OVERRIDE_APPLIED_MASKS_KEY
 from api.session_store import SessionStore
@@ -153,7 +161,7 @@ _DYNAMIC_MATERIAL_SETTING_FIELDS = (
     "material_dynamic_layer_count_enabled",
     "material_min_layer_count",
     "material_max_layer_count",
-    "material_delta_e00_tolerance",
+    "material_cam16_ucs_tolerance",
 )
 
 # Shared error tuples for except clauses across converter router modules.
@@ -464,7 +472,7 @@ def _validate_dynamic_material_settings(
     enabled: object,
     min_layer_count: object,
     max_layer_count: object,
-    delta_e00_tolerance: object,
+    cam16_ucs_tolerance: object,
     hue_weight: object,
     native_svg_vector: bool = False,
 ) -> tuple[bool, int, int, float]:
@@ -478,7 +486,7 @@ def _validate_dynamic_material_settings(
             有效层数。
         min_layer_count: Minimum effective layer count. 最小有效层数。
         max_layer_count: Maximum effective layer count. 最大有效层数。
-        delta_e00_tolerance: Allowed CIEDE2000 sacrifice. 允许的 CIEDE2000
+        cam16_ucs_tolerance: Allowed CAM16-UCS sacrifice. 允许的 CAM16-UCS
             损失。
         hue_weight: Effective hue-protection weight. 实际色相保护权重。
         native_svg_vector: Whether native SVG vector processing would be used.
@@ -501,7 +509,7 @@ def _validate_dynamic_material_settings(
             enabled=_unwrap_form_default(enabled),
             min_layer_count=_unwrap_form_default(min_layer_count),
             max_layer_count=_unwrap_form_default(max_layer_count),
-            delta_e00_tolerance=_unwrap_form_default(delta_e00_tolerance),
+            cam16_ucs_tolerance=_unwrap_form_default(cam16_ucs_tolerance),
             hue_weight=hue_weight,
             native_svg_vector=native_svg_vector,
         )
@@ -541,14 +549,16 @@ def _resolve_session_dynamic_material_settings(
         HTTPException: 409 for explicit preview mismatch or 422 for invalid
             compatibility. 显式配置与预览不一致时抛出 409，兼容性无效时抛出 422。
     """
+    if LEGACY_MATERIAL_DELTA_E00_TOLERANCE_FIELD in session_data:
+        session_data = normalize_material_tolerance_request(session_data)
     session_values = {
         "material_dynamic_layer_count_enabled": bool(
             session_data.get("material_dynamic_layer_count_enabled", False)
         ),
         "material_min_layer_count": session_data.get("material_min_layer_count", 5),
         "material_max_layer_count": session_data.get("material_max_layer_count", 10),
-        "material_delta_e00_tolerance": session_data.get(
-            "material_delta_e00_tolerance",
+        "material_cam16_ucs_tolerance": session_data.get(
+            "material_cam16_ucs_tolerance",
             0.5,
         ),
     }
@@ -580,7 +590,7 @@ def _resolve_session_dynamic_material_settings(
             continue
         request_value = getattr(request, field_name)
         session_value = session_values[field_name]
-        if field_name == "material_delta_e00_tolerance":
+        if field_name == "material_cam16_ucs_tolerance":
             try:
                 matches = abs(float(request_value) - float(session_value)) <= 1e-12
             except (TypeError, ValueError):
@@ -623,7 +633,7 @@ def _resolve_session_dynamic_material_settings(
         enabled=session_values["material_dynamic_layer_count_enabled"],
         min_layer_count=session_values["material_min_layer_count"],
         max_layer_count=session_values["material_max_layer_count"],
-        delta_e00_tolerance=session_values["material_delta_e00_tolerance"],
+        cam16_ucs_tolerance=session_values["material_cam16_ucs_tolerance"],
         hue_weight=getattr(request, "hue_weight", 0.0),
         native_svg_vector=native_svg_vector,
     )
@@ -828,6 +838,51 @@ def _require_session(store: SessionStore, session_id: str) -> dict:
     data = store.get(session_id)
     if data is None:
         raise HTTPException(status_code=404, detail=f"Session {session_id} not found")
+
+    had_legacy_tolerance = LEGACY_MATERIAL_DELTA_E00_TOLERANCE_FIELD in data
+    migrated = normalize_material_tolerance_request(data) if had_legacy_tolerance else data
+    cache = migrated.get("preview_cache")
+    updated_cache = cache
+    if isinstance(cache, dict):
+        metadata = get_preview_cache_metadata(cache)
+        info = metadata.get("material_dynamic_layer_info")
+        if isinstance(info, dict):
+            try:
+                canonical_info = canonical_dynamic_material_cache_info(info)
+            except DynamicMaterialAliasConflict as exc:
+                raise HTTPException(
+                    status_code=409,
+                    detail={
+                        "code": "dynamic_material_parameter_conflict",
+                        "message": str(exc),
+                        "fields": [exc.legacy_key, exc.canonical_key],
+                    },
+                ) from exc
+            if canonical_info != info:
+                if is_preview_cache_artifact_ref(cache):
+                    updated_cache = merge_preview_cache_metadata(
+                        cache,
+                        {"material_dynamic_layer_info": canonical_info},
+                    )
+                else:
+                    updated_cache = dict(cache)
+                    updated_cache["material_dynamic_layer_info"] = canonical_info
+
+    if had_legacy_tolerance:
+        store.put(
+            session_id,
+            MATERIAL_CAM16_UCS_TOLERANCE_FIELD,
+            migrated[MATERIAL_CAM16_UCS_TOLERANCE_FIELD],
+        )
+        delete_field = getattr(store, "delete", None)
+        if callable(delete_field):
+            delete_field(session_id, LEGACY_MATERIAL_DELTA_E00_TOLERANCE_FIELD)
+        else:
+            data.pop(LEGACY_MATERIAL_DELTA_E00_TOLERANCE_FIELD, None)
+        data = migrated
+    if updated_cache is not cache:
+        store.put(session_id, "preview_cache", updated_cache)
+        data["preview_cache"] = updated_cache
     return data
 
 

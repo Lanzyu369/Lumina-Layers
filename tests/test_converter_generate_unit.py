@@ -1324,7 +1324,7 @@ class TestGenerateParameterCompleteness:
         _test_store.put(sid, "material_dynamic_layer_count_enabled", True)
         _test_store.put(sid, "material_min_layer_count", 5)
         _test_store.put(sid, "material_max_layer_count", 8)
-        _test_store.put(sid, "material_delta_e00_tolerance", 0.5)
+        _test_store.put(sid, "material_cam16_ucs_tolerance", 0.5)
         _test_store.put(
             sid,
             "preview_cache",
@@ -1371,7 +1371,7 @@ class TestGenerateParameterCompleteness:
         _test_store.put(sid, "material_dynamic_layer_count_enabled", True)
         _test_store.put(sid, "material_min_layer_count", 5)
         _test_store.put(sid, "material_max_layer_count", 8)
-        _test_store.put(sid, "material_delta_e00_tolerance", 0.5)
+        _test_store.put(sid, "material_cam16_ucs_tolerance", 0.5)
         _test_store.put(
             sid,
             "preview_cache",
@@ -4125,7 +4125,7 @@ class TestStandardCachedAnalysisRouting:
             "material_dynamic_layer_count_enabled": dynamic_enabled,
             "material_min_layer_count": 5,
             "material_max_layer_count": max_layer_count,
-            "material_delta_e00_tolerance": 0.5,
+            "material_cam16_ucs_tolerance": 0.5,
         }
         for key, value in dynamic_settings.items():
             _test_store.put(sid, key, value)
@@ -4203,7 +4203,7 @@ class TestStandardCachedAnalysisRouting:
             "material_dynamic_layer_count_enabled": True,
             "material_min_layer_count": 5,
             "material_max_layer_count": max_layer_count,
-            "material_delta_e00_tolerance": 0.5,
+            "material_cam16_ucs_tolerance": 0.5,
         }
         for key, value in dynamic_settings.items():
             _test_store.put(sid, key, value)
@@ -4751,7 +4751,7 @@ class TestLargeFormatCachedAnalysisRouting:
         _test_store.put(sid, "material_dynamic_layer_count_enabled", True)
         _test_store.put(sid, "material_min_layer_count", 5)
         _test_store.put(sid, "material_max_layer_count", 7)
-        _test_store.put(sid, "material_delta_e00_tolerance", 0.5)
+        _test_store.put(sid, "material_cam16_ucs_tolerance", 0.5)
 
         try:
             with patch(
@@ -4770,7 +4770,7 @@ class TestLargeFormatCachedAnalysisRouting:
                             "material_dynamic_layer_count_enabled": True,
                             "material_min_layer_count": 5,
                             "material_max_layer_count": 7,
-                            "material_delta_e00_tolerance": 0.5,
+                            "material_cam16_ucs_tolerance": 0.5,
                         },
                     ),
                 )
@@ -4819,7 +4819,7 @@ class TestLargeFormatCachedAnalysisRouting:
         _test_store.put(sid, "material_dynamic_layer_count_enabled", True)
         _test_store.put(sid, "material_min_layer_count", 5)
         _test_store.put(sid, "material_max_layer_count", 7)
-        _test_store.put(sid, "material_delta_e00_tolerance", 0.5)
+        _test_store.put(sid, "material_cam16_ucs_tolerance", 0.5)
 
         try:
             with patch(
@@ -4837,7 +4837,7 @@ class TestLargeFormatCachedAnalysisRouting:
                             "material_dynamic_layer_count_enabled": True,
                             "material_min_layer_count": 5,
                             "material_max_layer_count": 7,
-                            "material_delta_e00_tolerance": 0.5,
+                            "material_cam16_ucs_tolerance": 0.5,
                         },
                     ),
                 )
@@ -5023,7 +5023,7 @@ class TestLargeFormatCachedAnalysisRouting:
         _test_store.put(sid, "material_dynamic_layer_count_enabled", True)
         _test_store.put(sid, "material_min_layer_count", 5)
         _test_store.put(sid, "material_max_layer_count", 6)
-        _test_store.put(sid, "material_delta_e00_tolerance", 0.5)
+        _test_store.put(sid, "material_cam16_ucs_tolerance", 0.5)
         _test_store.put(sid, "recipe_overrides", [])
         _test_store.put(sid, "selected_region_masks", {})
 
@@ -5044,7 +5044,7 @@ class TestLargeFormatCachedAnalysisRouting:
                             "material_dynamic_layer_count_enabled": True,
                             "material_min_layer_count": 5,
                             "material_max_layer_count": 6,
-                            "material_delta_e00_tolerance": 0.5,
+                            "material_cam16_ucs_tolerance": 0.5,
                         },
                     ),
                 )
@@ -5092,7 +5092,7 @@ class TestLargeFormatCachedAnalysisRouting:
         _test_store.put(sid, "material_dynamic_layer_count_enabled", True)
         _test_store.put(sid, "material_min_layer_count", 5)
         _test_store.put(sid, "material_max_layer_count", 6)
-        _test_store.put(sid, "material_delta_e00_tolerance", 0.5)
+        _test_store.put(sid, "material_cam16_ucs_tolerance", 0.5)
 
         try:
             with patch(
@@ -5111,7 +5111,7 @@ class TestLargeFormatCachedAnalysisRouting:
                             "material_dynamic_layer_count_enabled": True,
                             "material_min_layer_count": 5,
                             "material_max_layer_count": 6,
-                            "material_delta_e00_tolerance": 0.5,
+                            "material_cam16_ucs_tolerance": 0.5,
                         },
                     ),
                 )
@@ -5685,7 +5685,7 @@ class TestLargeFormatDimensionsAndRouting:
         _test_store.put(sid, "material_dynamic_layer_count_enabled", True)
         _test_store.put(sid, "material_min_layer_count", 6)
         _test_store.put(sid, "material_max_layer_count", 8)
-        _test_store.put(sid, "material_delta_e00_tolerance", 0.4)
+        _test_store.put(sid, "material_cam16_ucs_tolerance", 0.4)
         _test_store.put(sid, "recipe_overrides", [])
 
         payload = {
@@ -5804,7 +5804,7 @@ class TestLargeFormatDimensionsAndRouting:
         _test_store.put(sid, "material_dynamic_layer_count_enabled", True)
         _test_store.put(sid, "material_min_layer_count", 5)
         _test_store.put(sid, "material_max_layer_count", 8)
-        _test_store.put(sid, "material_delta_e00_tolerance", 0.5)
+        _test_store.put(sid, "material_cam16_ucs_tolerance", 0.5)
 
         payload = {
             "session_id": sid,
@@ -5863,7 +5863,7 @@ class TestLargeFormatDimensionsAndRouting:
         _test_store.put(sid, "material_dynamic_layer_count_enabled", True)
         _test_store.put(sid, "material_min_layer_count", 5)
         _test_store.put(sid, "material_max_layer_count", 8)
-        _test_store.put(sid, "material_delta_e00_tolerance", 0.5)
+        _test_store.put(sid, "material_cam16_ucs_tolerance", 0.5)
         payload = {
             "session_id": sid,
             "params": {
@@ -5904,7 +5904,7 @@ class TestLargeFormatDimensionsAndRouting:
         _test_store.put(sid, "material_dynamic_layer_count_enabled", True)
         _test_store.put(sid, "material_min_layer_count", 6)
         _test_store.put(sid, "material_max_layer_count", 8)
-        _test_store.put(sid, "material_delta_e00_tolerance", 0.4)
+        _test_store.put(sid, "material_cam16_ucs_tolerance", 0.4)
         _test_store.put(sid, "recipe_overrides", [])
         _mock_pool.submit = AsyncMock(
             side_effect=DynamicMaterialCandidateError(
@@ -6134,7 +6134,7 @@ class TestLargeFormatDimensionsAndRouting:
         _test_store.put(sid, "material_dynamic_layer_count_enabled", True)
         _test_store.put(sid, "material_min_layer_count", 5)
         _test_store.put(sid, "material_max_layer_count", 7)
-        _test_store.put(sid, "material_delta_e00_tolerance", 0.5)
+        _test_store.put(sid, "material_cam16_ucs_tolerance", 0.5)
 
         try:
             with (
@@ -6172,7 +6172,7 @@ class TestLargeFormatDimensionsAndRouting:
         _test_store.put(sid, "material_dynamic_layer_count_enabled", True)
         _test_store.put(sid, "material_min_layer_count", 5)
         _test_store.put(sid, "material_max_layer_count", 7)
-        _test_store.put(sid, "material_delta_e00_tolerance", 0.5)
+        _test_store.put(sid, "material_cam16_ucs_tolerance", 0.5)
 
         try:
             with (
@@ -9017,7 +9017,7 @@ def test_generate_route_inherits_dynamic_settings_and_maps_typed_error(
     _test_store.put(sid, "material_dynamic_layer_count_enabled", True)
     _test_store.put(sid, "material_min_layer_count", 6)
     _test_store.put(sid, "material_max_layer_count", 8)
-    _test_store.put(sid, "material_delta_e00_tolerance", 0.4)
+    _test_store.put(sid, "material_cam16_ucs_tolerance", 0.4)
     _test_store.put(sid, "replacement_regions", [])
     _test_store.put(sid, "free_color_set", set())
     _test_store.put(
@@ -9058,7 +9058,7 @@ def test_generate_route_inherits_dynamic_settings_and_maps_typed_error(
     assert captured["material_dynamic_layer_count_enabled"] is True
     assert captured["material_min_layer_count"] == 6
     assert captured["material_max_layer_count"] == 8
-    assert captured["material_delta_e00_tolerance"] == 0.4
+    assert captured["material_cam16_ucs_tolerance"] == 0.4
 
 
 def test_generate_route_accepts_dynamic_native_svg_cached_analysis(tmp_path) -> None:
@@ -9084,7 +9084,7 @@ def test_generate_route_accepts_dynamic_native_svg_cached_analysis(tmp_path) -> 
     _test_store.put(sid, "material_dynamic_layer_count_enabled", True)
     _test_store.put(sid, "material_min_layer_count", 5)
     _test_store.put(sid, "material_max_layer_count", 7)
-    _test_store.put(sid, "material_delta_e00_tolerance", 0.5)
+    _test_store.put(sid, "material_cam16_ucs_tolerance", 0.5)
     _test_store.put(sid, "replacement_regions", [])
     _test_store.put(sid, "free_color_set", set())
     _test_store.put(
@@ -9140,7 +9140,7 @@ def test_generate_route_accepts_dynamic_native_svg_cached_analysis(tmp_path) -> 
                 "material_dynamic_layer_count_enabled": True,
                 "material_min_layer_count": 5,
                 "material_max_layer_count": 7,
-                "material_delta_e00_tolerance": 0.5,
+                "material_cam16_ucs_tolerance": 0.5,
                 "use_cached_matched_rgb": True,
             },
         },

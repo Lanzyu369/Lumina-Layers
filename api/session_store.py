@@ -110,6 +110,19 @@ class SessionStore:
             self._renew_lease_locked(session_id)
             self._store[session_id][key] = value
 
+    def delete(self, session_id: str, key: str) -> None:
+        """Delete one top-level field without disturbing the active session."""
+        with self._lock:
+            self._prune_retired_locked()
+            if (
+                session_id in self._retired_sessions
+                or session_id in self._closing_sessions
+                or session_id not in self._store
+            ):
+                return
+            self._renew_lease_locked(session_id)
+            self._store[session_id].pop(key, None)
+
     def get_snapshot(self, session_id: str) -> Optional[Dict[str, Any]]:
         """Return session state with detached nested containers under the lock.
 

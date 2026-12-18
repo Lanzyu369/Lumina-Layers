@@ -249,6 +249,62 @@ def _format_attachments_table(attachments: Any) -> str:
     return "\n".join(lines) + "\n"
 
 
+def _dynamic_tolerance_labels(context: dict[str, Any]) -> tuple[str, str]:
+    """Format dynamic tolerance without mislabeling historical Delta-E00 tickets.
+
+    格式化动态叠层容差，避免把历史工单里的 ΔE00 数值误标为 CAM16-UCS。
+    """
+    has_cam = (
+        "material_cam16_ucs_tolerance" in context
+        and context.get("material_cam16_ucs_tolerance") is not None
+    )
+    has_legacy = (
+        "material_delta_e00_tolerance" in context
+        and context.get("material_delta_e00_tolerance") is not None
+    )
+    if has_cam and has_legacy:
+        cam_val = context["material_cam16_ucs_tolerance"]
+        legacy_val = context["material_delta_e00_tolerance"]
+        if cam_val != legacy_val:
+            return (
+                f"CAM16-UCS 容差 {cam_val}（历史 ΔE00 容差 {legacy_val}）",
+                f"CAM16-UCS tolerance {cam_val} (legacy ΔE00 tolerance {legacy_val})",
+            )
+        return (f"CAM16-UCS 容差 {cam_val}", f"CAM16-UCS tolerance {cam_val}")
+    if has_cam:
+        cam_val = context["material_cam16_ucs_tolerance"]
+        return (f"CAM16-UCS 容差 {cam_val}", f"CAM16-UCS tolerance {cam_val}")
+    if has_legacy:
+        legacy_val = context["material_delta_e00_tolerance"]
+        return (
+            f"历史 ΔE00 容差 {legacy_val}",
+            f"legacy ΔE00 tolerance {legacy_val}",
+        )
+    return ("CAM16-UCS 容差 None", "CAM16-UCS tolerance None")
+
+
+def _format_summary_dynamic_tolerance(context: dict[str, Any]) -> str:
+    has_cam = (
+        "material_cam16_ucs_tolerance" in context
+        and context.get("material_cam16_ucs_tolerance") is not None
+    )
+    has_legacy = (
+        "material_delta_e00_tolerance" in context
+        and context.get("material_delta_e00_tolerance") is not None
+    )
+    if has_cam and has_legacy:
+        cam_val = context["material_cam16_ucs_tolerance"]
+        legacy_val = context["material_delta_e00_tolerance"]
+        if cam_val != legacy_val:
+            return f"CAM16-UCS 容差：{cam_val}；历史 ΔE00 容差：{legacy_val}"
+        return f"CAM16-UCS 容差：{cam_val}"
+    if has_cam:
+        return f"CAM16-UCS 容差：{context['material_cam16_ucs_tolerance']}"
+    if has_legacy:
+        return f"历史 ΔE00 容差：{context['material_delta_e00_tolerance']}"
+    return "CAM16-UCS 容差：None"
+
+
 def _reproduction_suggestion(
     ticket_id: str, context: dict[str, Any]
 ) -> list[str]:
@@ -283,13 +339,13 @@ def _reproduction_suggestion(
     ):
         minimum = context.get("material_min_layer_count")
         maximum = context.get("material_max_layer_count")
-        tolerance = context.get("material_delta_e00_tolerance")
+        tol_zh, tol_en = _dynamic_tolerance_labels(context)
         lines.append(
             "用户启用了耗材档案动态层数"
-            f"（{minimum}-{maximum} 层，ΔE00 容差 {tolerance}）；"
+            f"（{minimum}-{maximum} 层，{tol_zh}）；"
             "复现时保持相同基板耗材和范围。"
             " / Dynamic material layers were enabled "
-            f"({minimum}-{maximum}, ΔE00 tolerance {tolerance}); preserve the "
+            f"({minimum}-{maximum}, {tol_en}); preserve the "
             "backing material and range when reproducing."
         )
     elif (
@@ -639,7 +695,7 @@ def generate_index_markdown(
         "material_dynamic_layer_count_enabled",
         "material_min_layer_count",
         "material_max_layer_count",
-        "material_delta_e00_tolerance",
+        "material_cam16_ucs_tolerance",
         "material_layer_height_mm",
         "material_backing_material_dir_name",
         "preserve_upload_filename_for_3mf",
@@ -647,12 +703,28 @@ def generate_index_markdown(
         "enable_smooth_vector_preview",
         "vector_preview_renderer",
     ):
+        if (
+            key == "material_cam16_ucs_tolerance"
+            and key not in context
+            and "material_delta_e00_tolerance" in context
+        ):
+            snapshot_lines.append(
+                f"- material_delta_e00_tolerance: {_safe_str(context.get('material_delta_e00_tolerance'))}"
+            )
+            continue
         value = (
             "not_applicable"
             if key == "lut_name" and is_material_archive
             else context.get(key)
         )
         snapshot_lines.append(f"- {key}: {_safe_str(value)}")
+        if (
+            key == "material_cam16_ucs_tolerance"
+            and "material_delta_e00_tolerance" in context
+        ):
+            snapshot_lines.append(
+                f"- material_delta_e00_tolerance: {_safe_str(context.get('material_delta_e00_tolerance'))}"
+            )
     if (
         is_material_archive
         and context.get("material_dynamic_layer_count_enabled") is True
@@ -835,11 +907,11 @@ def generate_summary_text(ticket_id: str, payload: dict[str, Any]) -> str:
         if context.get("material_dynamic_layer_count_enabled") is True:
             minimum = context.get("material_min_layer_count")
             maximum = context.get("material_max_layer_count")
-            tolerance = context.get("material_delta_e00_tolerance")
+            tol_summary = _format_summary_dynamic_tolerance(context)
             material_block = (
                 f"选中耗材：{selected_materials}；动态层数：开启；"
                 f"最小层数：{minimum}；最大层数：{maximum}；"
-                f"ΔE00 容差：{tolerance}；层高：{layer_height}mm；底板：{backing}。"
+                f"{tol_summary}；层高：{layer_height}mm；底板：{backing}。"
             )
             dynamic_summary = _material_dynamic_summary(
                 context.get("material_dynamic")

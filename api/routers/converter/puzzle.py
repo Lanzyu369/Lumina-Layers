@@ -1316,7 +1316,7 @@ async def generate_puzzle(
             "material_dynamic_layer_count_enabled": dynamic_material_settings[0],
             "material_min_layer_count": dynamic_material_settings[1],
             "material_max_layer_count": dynamic_material_settings[2],
-            "material_delta_e00_tolerance": dynamic_material_settings[3],
+            "material_cam16_ucs_tolerance": dynamic_material_settings[3],
         }
         if dynamic_puzzle_analysis is not None:
             if (

@@ -183,7 +183,7 @@ class TestParameterAnnotations:
             "material_grid_resolution", "material_backing_material_index",
             "material_dynamic_layer_count_enabled",
             "material_min_layer_count", "material_max_layer_count",
-            "material_delta_e00_tolerance", "auto_dynamic_range",
+            "material_cam16_ucs_tolerance", "auto_dynamic_range",
             "high_precision_3d_preview", "replacement_regions",
             "material_profile_kind", "spacer_thick",
             "svg_hole_compensation_enabled", "svg_hole_max_area_mm2",

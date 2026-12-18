@@ -113,7 +113,7 @@ def _valid_material_dynamic() -> dict[str, Any]:
             "matched_srgb": [20, 30, 40],
             "actual_recipe_top_to_bottom": list(actual_recipe),
             "print_recipe_top_to_bottom": list(print_recipe),
-            "delta_e00": 0.3,
+            "cam16_ucs_distance": 0.3,
         }
         for cap in (5, 6, 7)
     ]
@@ -126,28 +126,28 @@ def _valid_material_dynamic() -> dict[str, Any]:
                 "padding_layer_count": 2,
                 "actual_recipe_top_to_bottom": list(actual_recipe),
                 "print_recipe_top_to_bottom": list(print_recipe),
-                "selected_delta_e00": 0.3,
-                "best_range_delta_e00": 0.2,
-                "fixed_max_delta_e00": 0.4,
-                "delta_e00_sacrifice": 0.1,
+                "selected_cam16_ucs_distance": 0.3,
+                "best_range_cam16_ucs_distance": 0.2,
+                "fixed_max_cam16_ucs_distance": 0.4,
+                "cam16_ucs_distance_sacrifice": 0.1,
                 "layer_cap_options": layer_cap_options,
             }
         ],
         "benefit_curve": [
             {
                 "max_effective_layer_count": 5,
-                "weighted_mean_delta_e00": 0.3,
-                "marginal_delta_e00_reduction": 0.0,
+                "weighted_mean_cam16_ucs_distance": 0.3,
+                "marginal_cam16_ucs_distance_reduction": 0.0,
             },
             {
                 "max_effective_layer_count": 6,
-                "weighted_mean_delta_e00": 0.25,
-                "marginal_delta_e00_reduction": 0.05,
+                "weighted_mean_cam16_ucs_distance": 0.25,
+                "marginal_cam16_ucs_distance_reduction": 0.05,
             },
             {
                 "max_effective_layer_count": 7,
-                "weighted_mean_delta_e00": 0.2,
-                "marginal_delta_e00_reduction": 0.05,
+                "weighted_mean_cam16_ucs_distance": 0.2,
+                "marginal_cam16_ucs_distance_reduction": 0.05,
             },
         ],
         "scope": "automatic_pixels",
@@ -203,7 +203,7 @@ def test_bug_report_context_preserves_dynamic_material_scalars() -> None:
             "material_dynamic_layer_count_enabled": True,
             "material_min_layer_count": 5,
             "material_max_layer_count": 9,
-            "material_delta_e00_tolerance": 0.4,
+            "material_cam16_ucs_tolerance": 0.4,
         }
     )
 
@@ -212,7 +212,7 @@ def test_bug_report_context_preserves_dynamic_material_scalars() -> None:
     assert dumped["material_dynamic_layer_count_enabled"] is True
     assert dumped["material_min_layer_count"] == 5
     assert dumped["material_max_layer_count"] == 9
-    assert dumped["material_delta_e00_tolerance"] == pytest.approx(0.4)
+    assert dumped["material_cam16_ucs_tolerance"] == pytest.approx(0.4)
 
 
 def test_submit_bug_report_round_trips_dynamic_material_evidence(
@@ -288,7 +288,7 @@ def test_submit_bug_report_rejects_nonfinite_dynamic_material_values(
 ) -> None:
     """Dynamic evidence rejects NaN instead of persisting non-JSON values."""
     dynamic = _valid_material_dynamic()
-    dynamic["recipes"][0]["selected_delta_e00"] = float("nan")
+    dynamic["recipes"][0]["selected_cam16_ucs_distance"] = float("nan")
     payload = _payload()
     payload["context"].update(
         {
@@ -1370,7 +1370,7 @@ def test_submit_bug_report_accepts_lumina_box_material_archive_context(
         "material_dynamic_layer_count_enabled": True,
         "material_min_layer_count": 5,
         "material_max_layer_count": 9,
-        "material_delta_e00_tolerance": 0.35,
+        "material_cam16_ucs_tolerance": 0.35,
         "material_layer_height_mm": 0.04,
         "material_backing_material_dir_name": "Lumina/white",
         "advanced_params": {"generation": {"auto_dynamic_range": True}},
@@ -1401,7 +1401,7 @@ def test_submit_bug_report_accepts_lumina_box_material_archive_context(
     assert context["material_layer_height_mm"] == 0.04
     assert context["material_backing_material_dir_name"] == "Lumina/white"
     assert context["material_dynamic_layer_count_enabled"] is True
-    assert context["material_delta_e00_tolerance"] == pytest.approx(0.35)
+    assert context["material_cam16_ucs_tolerance"] == pytest.approx(0.35)
     assert context["advanced_params"]["generation"]["auto_dynamic_range"] is True
     assert context["action_history"][0]["snapshot"]["source_version"] == "lumina_box"
     assert ticket_json["attachments"]["lut"]["status"] == "not_applicable"
@@ -1477,6 +1477,190 @@ def test_submit_bug_report_rejects_out_of_bounds_workshop_diagnostics(
 
     assert response.status_code == 422
     assert list(feedback_root.rglob("ticket.json")) == []
+
+
+def test_submit_bug_report_legacy_tolerance_zero_vs_conflict_and_post_close_hash(
+    client: TestClient,
+    feedback_root: Path,
+    tmp_path: Path,
+) -> None:
+    """Legacy v3 tolerance preserves zero, rejects conflicts (409), and survives session close."""
+    import hashlib
+    from api.dependencies import get_session_store
+    from scripts.load_bug_repro import load_bug_repro
+
+    store = get_session_store()
+    session_id = store.create()
+
+    zero_payload = _payload()
+    zero_payload["context"].update(
+        {
+            "source_version": "material",
+            "material_dynamic_layer_count_enabled": True,
+            "material_min_layer_count": 5,
+            "material_max_layer_count": 7,
+            "material_delta_e00_tolerance": 0.0,
+            "active_session_ids": {"converter": session_id, "single_stage": None},
+        }
+    )
+    ok_resp = client.post("/api/feedback/bug-report", json=zero_payload)
+    assert ok_resp.status_code == 200
+    ticket_id = ok_resp.json()["ticket_id"]
+
+    # Closing the source session must not affect the archived ticket evidence.
+    store.close(session_id)
+    ticket_path = next(feedback_root.rglob(f"{ticket_id}/ticket.json"))
+    expected_sha = hashlib.sha256(ticket_path.read_bytes()).hexdigest()
+    ticket_json = json.loads(ticket_path.read_text(encoding="utf-8"))
+    assert ticket_json["context"]["material_cam16_ucs_tolerance"] == 0.0
+    assert "material_delta_e00_tolerance" not in ticket_json["context"]
+
+    repro = load_bug_repro(
+        ticket_id,
+        feedback_root=feedback_root,
+        repro_root=tmp_path / "repro",
+    )
+    copied_ticket = repro.repro_dir / "ticket.json"
+    assert hashlib.sha256(copied_ticket.read_bytes()).hexdigest() == expected_sha
+
+    conflict_payload = _payload()
+    conflict_payload["context"].update(
+        {
+            "source_version": "material",
+            "material_delta_e00_tolerance": 0.2,
+            "material_cam16_ucs_tolerance": 0.8,
+        }
+    )
+    assert client.post("/api/feedback/bug-report", json=conflict_payload).status_code == 409
+
+    dynamic_conflict = _valid_material_dynamic()
+    dynamic_conflict["recipes"][0]["selected_delta_e00"] = 0.9
+    dyn_payload = _payload()
+    dyn_payload["context"].update(
+        {
+            "source_version": "material",
+            "material_dynamic_layer_count_enabled": True,
+            "material_dynamic": dynamic_conflict,
+        }
+    )
+    assert client.post("/api/feedback/bug-report", json=dyn_payload).status_code == 409
+
+
+def test_bug_report_dynamic_payload_enforces_1mib_before_and_after_alias_expansion() -> None:
+    """Legacy short keys cannot bypass the 1 MiB cap during normalization."""
+    from fastapi import HTTPException
+    from pydantic import ValidationError
+    from api.routers.feedback import BugReportMaterialDynamic
+
+    base = _valid_material_dynamic()
+    recipe = base["recipes"][0]
+    recipe["layer_cap_options"] = [
+        {
+            **opt,
+            "delta_e00": opt.pop("cam16_ucs_distance"),
+        }
+        for opt in recipe["layer_cap_options"]
+    ]
+    raw_bytes = len(json.dumps(base, ensure_ascii=False, separators=(",", ":")).encode("utf-8"))
+    # Pad an extra field so raw size is just under 1 MiB (rejected before coercion if > 1 MiB).
+    over_raw = dict(base)
+    over_raw["extra_pad"] = "x" * (1_048_576 - raw_bytes + 32)
+    with pytest.raises(ValidationError, match="1 MiB"):
+        BugReportMaterialDynamic.model_validate(over_raw)
+
+    # A conflicting raw payload over 1 MiB fails the raw cap before alias checks.
+    over_conflict = dict(over_raw)
+    over_conflict["recipes"] = [
+        {**recipe, "selected_delta_e00": 9.9},
+    ]
+    with pytest.raises(ValidationError, match="1 MiB"):
+        BugReportMaterialDynamic.model_validate(over_conflict)
+
+    # Build a valid legacy payload whose raw size <= 1 MiB but normalized size > 1 MiB.
+    # Each legacy recipe replaces ~8 short keys with longer CAM16-UCS names (+~110 bytes/recipe).
+    big_recipe = {
+        "target_srgb": [17, 34, 51],
+        "matched_srgb": [20, 30, 40],
+        "actual_layer_count": 5,
+        "padding_layer_count": 2,
+        "actual_recipe_top_to_bottom": [0, 1, 0, 1, 0],
+        "print_recipe_top_to_bottom": [0, 1, 0, 1, 0, 1, 1],
+        "selected_delta_e00": 0.3,
+        "best_range_delta_e00": 0.2,
+        "fixed_max_delta_e00": 0.4,
+        "delta_e00_sacrifice": 0.1,
+        "layer_cap_options": [
+            {
+                "max_effective_layer_count": cap,
+                "actual_layer_count": 5,
+                "matched_srgb": [20, 30, 40],
+                "actual_recipe_top_to_bottom": [0, 1, 0, 1, 0],
+                "print_recipe_top_to_bottom": [0, 1, 0, 1, 0, 1, 1],
+                "delta_e00": 0.3,
+            }
+            for cap in (5, 6, 7)
+        ],
+    }
+    # Pad with 6 valid layer-cap options so the expanded canonical JSON is
+    # strictly larger than the raw legacy JSON, then place the byte cap
+    # between raw_len and expanded_len to verify the post-normalization guard.
+    six_caps = [
+        {
+            "max_effective_layer_count": cap,
+            "actual_layer_count": 5,
+            "matched_srgb": [20, 30, 40],
+            "actual_recipe_top_to_bottom": [0, 1, 0, 1, 0],
+            "print_recipe_top_to_bottom": [0, 1, 0, 1, 0, 1, 1, 1, 1, 1],
+            "delta_e00": 0.3,
+        }
+        for cap in (5, 6, 7, 8, 9, 10)
+    ]
+    import api.routers.feedback as feedback_module
+
+    valid_legacy = {
+        "recipes": [
+            {
+                **big_recipe,
+                "print_recipe_top_to_bottom": [0, 1, 0, 1, 0, 1, 1, 1, 1, 1],
+                "padding_layer_count": 5,
+                "layer_cap_options": six_caps,
+            }
+        ],
+        "benefit_curve": [
+            {
+                "max_effective_layer_count": cap,
+                "weighted_mean_delta_e00": 0.3,
+                "marginal_delta_e00_reduction": 0.0,
+            }
+            for cap in (5, 6, 7, 8, 9, 10)
+        ],
+    }
+    raw_len = len(
+        json.dumps(valid_legacy, ensure_ascii=False, separators=(",", ":")).encode(
+            "utf-8"
+        )
+    )
+    canonical_model = BugReportMaterialDynamic.model_validate(valid_legacy)
+    expanded_len = len(
+        json.dumps(
+            canonical_model.model_dump(mode="json"),
+            ensure_ascii=False,
+            separators=(",", ":"),
+        ).encode("utf-8")
+    )
+    assert expanded_len > raw_len
+    orig_limit = feedback_module._MATERIAL_DYNAMIC_MAX_TOTAL_BYTES
+    try:
+        feedback_module._MATERIAL_DYNAMIC_MAX_TOTAL_BYTES = raw_len
+        with pytest.raises(ValidationError, match="1 MiB"):
+            BugReportMaterialDynamic.model_validate(valid_legacy)
+    finally:
+        feedback_module._MATERIAL_DYNAMIC_MAX_TOTAL_BYTES = orig_limit
+    # Also confirm HTTP 409 path on direct validator call for nested conflict <= 1 MiB.
+    conflict_small = {"recipes": [{**big_recipe, "selected_cam16_ucs_distance": 1.2}]}
+    with pytest.raises(HTTPException) as exc_info:
+        BugReportMaterialDynamic.model_validate(conflict_small)
+    assert exc_info.value.status_code == 409
 
 
 def test_submit_bug_report_accepts_older_client_without_workshop_context(

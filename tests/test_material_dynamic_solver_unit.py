@@ -20,9 +20,6 @@ from core.material_cache import MaterialSolverCache
 from core.material_candidate_cache import MaterialCandidateRuntime
 from core.material_dynamic_solver import (
     DynamicCandidateCatalog,
-    _delta_e00_numba_scalar,
-    _delta_e00_numpy,
-    _delta_e00_scalar,
     _search_exact_numpy,
     build_dynamic_candidate_catalog,
     search_dynamic_catalog_exact,
@@ -32,44 +29,6 @@ from core.material_color_solver import (
     forward_batch_model,
     linear_to_srgb_uint8,
     rgb_to_lab,
-)
-
-
-SHARMA_CIEDE2000_PAIRS = (
-    ((50.0000, 2.6772, -79.7751), (50.0000, 0.0000, -82.7485), 2.0425),
-    ((50.0000, 3.1571, -77.2803), (50.0000, 0.0000, -82.7485), 2.8615),
-    ((50.0000, 2.8361, -74.0200), (50.0000, 0.0000, -82.7485), 3.4412),
-    ((50.0000, -1.3802, -84.2814), (50.0000, 0.0000, -82.7485), 1.0000),
-    ((50.0000, -1.1848, -84.8006), (50.0000, 0.0000, -82.7485), 1.0000),
-    ((50.0000, -0.9009, -85.5211), (50.0000, 0.0000, -82.7485), 1.0000),
-    ((50.0000, 0.0000, 0.0000), (50.0000, -1.0000, 2.0000), 2.3669),
-    ((50.0000, -1.0000, 2.0000), (50.0000, 0.0000, 0.0000), 2.3669),
-    ((50.0000, 2.4900, -0.0010), (50.0000, -2.4900, 0.0009), 7.1792),
-    ((50.0000, 2.4900, -0.0010), (50.0000, -2.4900, 0.0010), 7.1792),
-    ((50.0000, 2.4900, -0.0010), (50.0000, -2.4900, 0.0011), 7.2195),
-    ((50.0000, 2.4900, -0.0010), (50.0000, -2.4900, 0.0012), 7.2195),
-    ((50.0000, -0.0010, 2.4900), (50.0000, 0.0009, -2.4900), 4.8045),
-    ((50.0000, -0.0010, 2.4900), (50.0000, 0.0010, -2.4900), 4.8045),
-    ((50.0000, -0.0010, 2.4900), (50.0000, 0.0011, -2.4900), 4.7461),
-    ((50.0000, 2.5000, 0.0000), (50.0000, 0.0000, -2.5000), 4.3065),
-    ((50.0000, 2.5000, 0.0000), (73.0000, 25.0000, -18.0000), 27.1492),
-    ((50.0000, 2.5000, 0.0000), (61.0000, -5.0000, 29.0000), 22.8977),
-    ((50.0000, 2.5000, 0.0000), (56.0000, -27.0000, -3.0000), 31.9030),
-    ((50.0000, 2.5000, 0.0000), (58.0000, 24.0000, 15.0000), 19.4535),
-    ((50.0000, 2.5000, 0.0000), (50.0000, 3.1736, 0.5854), 1.0000),
-    ((50.0000, 2.5000, 0.0000), (50.0000, 3.2972, 0.0000), 1.0000),
-    ((50.0000, 2.5000, 0.0000), (50.0000, 1.8634, 0.5757), 1.0000),
-    ((50.0000, 2.5000, 0.0000), (50.0000, 3.2592, 0.3350), 1.0000),
-    ((60.2574, -34.0099, 36.2677), (60.4626, -34.1751, 39.4387), 1.2644),
-    ((63.0109, -31.0961, -5.8663), (62.8187, -29.7946, -4.0864), 1.2630),
-    ((61.2901, 3.7196, -5.3901), (61.4292, 2.2480, -4.9620), 1.8731),
-    ((35.0831, -44.1164, 3.7933), (35.0232, -40.0716, 1.5901), 1.8645),
-    ((22.7233, 20.0904, -46.6940), (23.0331, 14.9730, -42.5619), 2.0373),
-    ((36.4612, 47.8580, 18.3852), (36.2715, 50.5065, 21.2231), 1.4146),
-    ((90.8027, -2.0831, 1.4410), (91.1528, -1.6435, 0.0447), 1.4441),
-    ((90.9257, -0.5406, -0.9208), (88.6381, -0.8985, -0.7239), 1.5381),
-    ((6.7747, -0.2908, -2.4247), (5.8714, -0.0985, -2.2286), 0.6377),
-    ((2.0776, 0.0795, -1.1350), (0.9033, -0.0636, -0.5514), 0.9082),
 )
 
 
@@ -104,9 +63,6 @@ def test_dynamic_solver_module_and_public_api_exist() -> None:
         "ExactDynamicSearchResult",
         "build_dynamic_candidate_catalog",
         "search_dynamic_catalog_exact",
-        "_delta_e00_scalar",
-        "_delta_e00_numpy",
-        "_delta_e00_numba_scalar",
         "DynamicMaterialSolverError",
         "DynamicMaterialCandidateError",
         "DynamicMaterialSolveConfig",
@@ -120,26 +76,6 @@ def test_dynamic_solver_module_and_public_api_exist() -> None:
         "_search_exact_numba_kernel",
     ):
         assert hasattr(module, name), name
-
-
-@pytest.mark.parametrize(("lab1", "lab2", "expected"), SHARMA_CIEDE2000_PAIRS)
-def test_delta_e00_implementations_match_sharma_reference_pairs(
-    lab1: tuple[float, float, float],
-    lab2: tuple[float, float, float],
-    expected: float,
-) -> None:
-    first = np.asarray(lab1, dtype=np.float64)
-    second = np.asarray(lab2, dtype=np.float64)
-
-    scalar = _delta_e00_scalar(first, second)
-    numpy_value = np.asarray(
-        _delta_e00_numpy(first.reshape(1, 3), second.reshape(1, 3))
-    ).reshape(-1)[0]
-    numba_value = _delta_e00_numba_scalar(first, second)
-
-    assert scalar == pytest.approx(expected, abs=5e-5)
-    assert float(numpy_value) == pytest.approx(expected, abs=5e-5)
-    assert numba_value == pytest.approx(expected, abs=5e-5)
 
 
 def test_catalog_deduplicates_exact_rgb_by_shortest_stable_recipe() -> None:
@@ -340,25 +276,25 @@ def test_exact_numpy_and_numba_match_exhaustive_random_frontiers() -> None:
         expected_indices,
     )
     np.testing.assert_allclose(
-        numpy_result.cumulative_best_delta_e00,
+        numpy_result.cumulative_best_cam16_ucs_distance,
         expected_values,
         rtol=0.0,
         atol=1e-12,
     )
     np.testing.assert_allclose(
-        numba_result.cumulative_best_delta_e00,
+        numba_result.cumulative_best_cam16_ucs_distance,
         expected_values,
         rtol=0.0,
         atol=1e-12,
     )
     np.testing.assert_allclose(
-        numpy_result.fixed_max_delta_e00,
+        numpy_result.fixed_max_cam16_ucs_distance,
         expected_fixed,
         rtol=0.0,
         atol=1e-12,
     )
     np.testing.assert_allclose(
-        numba_result.fixed_max_delta_e00,
+        numba_result.fixed_max_cam16_ucs_distance,
         expected_fixed,
         rtol=0.0,
         atol=1e-12,
@@ -435,7 +371,7 @@ def test_exact_search_uses_stable_candidate_index_ties(prefer_numba: bool) -> No
         result.cumulative_best_candidate_indices,
         [[1, 0]],
     )
-    np.testing.assert_array_equal(result.cumulative_best_delta_e00, [[0.0, 0.0]])
+    np.testing.assert_array_equal(result.cumulative_best_cam16_ucs_distance, [[0.0, 0.0]])
 
 
 def test_opposite_hues_agree_in_compiled_and_numpy_search() -> None:
@@ -456,12 +392,12 @@ def test_opposite_hues_agree_in_compiled_and_numpy_search() -> None:
         np.testing.assert_array_equal(
             result.cumulative_best_candidate_indices, [[expected_winner]]
         )
-        assert result.cumulative_best_delta_e00[0, 0] == pytest.approx(
+        assert result.cumulative_best_cam16_ucs_distance[0, 0] == pytest.approx(
             float(expected_dists[expected_winner]), abs=1e-12
         )
     np.testing.assert_allclose(
-        compiled.cumulative_best_delta_e00,
-        reference.cumulative_best_delta_e00,
+        compiled.cumulative_best_cam16_ucs_distance,
+        reference.cumulative_best_cam16_ucs_distance,
         atol=1e-12,
         rtol=0,
     )
@@ -485,7 +421,7 @@ def test_exact_search_uses_cam16_ucs_not_cie76_ordering() -> None:
     result = search_dynamic_catalog_exact(target, catalog, 5, 5, prefer_numba=False)
 
     assert result.cumulative_best_candidate_indices[0, 0] == 1
-    assert result.cumulative_best_delta_e00[0, 0] == pytest.approx(ucs_dist[1])
+    assert result.cumulative_best_cam16_ucs_distance[0, 0] == pytest.approx(ucs_dist[1])
 
 
 def test_exact_search_does_not_drop_cam16_ucs_winner_after_cie76_top_4096() -> None:
@@ -524,7 +460,7 @@ def test_exact_search_does_not_drop_cam16_ucs_winner_after_cie76_top_4096() -> N
     result = search_dynamic_catalog_exact(target, catalog, 5, 5, prefer_numba=False)
 
     assert result.cumulative_best_candidate_indices[0, 0] == 4_096
-    assert result.fixed_max_delta_e00[0] == pytest.approx(ucs_dist[4_096])
+    assert result.fixed_max_cam16_ucs_distance[0] == pytest.approx(ucs_dist[4_096])
 
 
 def test_search_has_exact_frontier_interface_without_tolerance() -> None:
@@ -562,8 +498,8 @@ def test_exact_search_preserves_target_order_across_worker_counts(
 
     assert result.engine == "numba"
     np.testing.assert_array_equal(result.cumulative_best_candidate_indices, expected[0])
-    np.testing.assert_allclose(result.cumulative_best_delta_e00, expected[1], rtol=0, atol=1e-12)
-    np.testing.assert_allclose(result.fixed_max_delta_e00, expected[2], rtol=0, atol=1e-12)
+    np.testing.assert_allclose(result.cumulative_best_cam16_ucs_distance, expected[1], rtol=0, atol=1e-12)
+    np.testing.assert_allclose(result.fixed_max_cam16_ucs_distance, expected[2], rtol=0, atol=1e-12)
 
 
 @pytest.mark.parametrize(("context", "expected_workers"), [("pool", 2), ("missing", 1), ("nested", 1)])
@@ -628,8 +564,8 @@ with ThreadPoolExecutor(max_workers=2) as pool:
 for result in results:
     assert result.engine == 'numba'
     np.testing.assert_array_equal(result.cumulative_best_candidate_indices, expected.cumulative_best_candidate_indices)
-    np.testing.assert_array_equal(result.cumulative_best_delta_e00, expected.cumulative_best_delta_e00)
-    np.testing.assert_array_equal(result.fixed_max_delta_e00, expected.fixed_max_delta_e00)
+    np.testing.assert_array_equal(result.cumulative_best_cam16_ucs_distance, expected.cumulative_best_cam16_ucs_distance)
+    np.testing.assert_array_equal(result.fixed_max_cam16_ucs_distance, expected.fixed_max_cam16_ucs_distance)
 print('concurrent searches complete')
 """
     result = subprocess.run(
@@ -674,12 +610,12 @@ def test_numba_call_failure_falls_back_to_exact_numpy(
         expected.cumulative_best_candidate_indices,
     )
     np.testing.assert_allclose(
-        fallback.cumulative_best_delta_e00,
-        expected.cumulative_best_delta_e00,
+        fallback.cumulative_best_cam16_ucs_distance,
+        expected.cumulative_best_cam16_ucs_distance,
     )
     np.testing.assert_allclose(
-        fallback.fixed_max_delta_e00,
-        expected.fixed_max_delta_e00,
+        fallback.fixed_max_cam16_ucs_distance,
+        expected.fixed_max_cam16_ucs_distance,
     )
 
 
@@ -763,10 +699,10 @@ def _task1b_runtime(recipes: np.ndarray, layer_count: int) -> MaterialCandidateR
 @pytest.mark.parametrize(
     "kwargs",
     (
-        {"min_layer_count": 4, "max_layer_count": 10, "delta_e00_tolerance": 0.5},
-        {"min_layer_count": 8, "max_layer_count": 7, "delta_e00_tolerance": 0.5},
-        {"min_layer_count": 5, "max_layer_count": 10, "delta_e00_tolerance": 5.1},
-        {"min_layer_count": 5, "max_layer_count": 10, "delta_e00_tolerance": np.nan},
+        {"min_layer_count": 4, "max_layer_count": 10, "cam16_ucs_tolerance": 0.5},
+        {"min_layer_count": 8, "max_layer_count": 7, "cam16_ucs_tolerance": 0.5},
+        {"min_layer_count": 5, "max_layer_count": 10, "cam16_ucs_tolerance": 5.1},
+        {"min_layer_count": 5, "max_layer_count": 10, "cam16_ucs_tolerance": np.nan},
     ),
 )
 def test_dynamic_solve_config_rejects_invalid_bounds_and_tolerance(
@@ -823,8 +759,8 @@ def test_dynamic_solve_selects_shortest_cap_on_tolerance_boundary(
     def fake_search(*_args: object, **_kwargs: object) -> dynamic_solver.ExactDynamicSearchResult:
         return dynamic_solver.ExactDynamicSearchResult(
             cumulative_best_candidate_indices=np.asarray([[0, 0]]),
-            cumulative_best_delta_e00=np.asarray([[1.5, 1.0]]),
-            fixed_max_delta_e00=np.asarray([1.0]),
+            cumulative_best_cam16_ucs_distance=np.asarray([[1.5, 1.0]]),
+            fixed_max_cam16_ucs_distance=np.asarray([1.0]),
             engine="numpy",
         )
 
@@ -842,7 +778,7 @@ def test_dynamic_solve_selects_shortest_cap_on_tolerance_boundary(
     match = result.matches[0]
     assert match.selected.max_effective_layer_count == 5
     assert match.best_range.max_effective_layer_count == 6
-    assert match.delta_e00_sacrifice == pytest.approx(0.5)
+    assert match.cam16_ucs_distance_sacrifice == pytest.approx(0.5)
     assert tuple(option.max_effective_layer_count for option in match.layer_cap_options) == (5, 6)
 
 
@@ -872,8 +808,8 @@ def test_material_layer_benefit_curve_is_pixel_weighted() -> None:
 
     curve = dynamic_solver.build_material_layer_benefit_curve(matches, [1, 3])
 
-    assert [point.weighted_mean_delta_e00 for point in curve] == pytest.approx([1.75, 0.875])
-    assert [point.marginal_delta_e00_reduction for point in curve] == pytest.approx([0.0, 0.875])
+    assert [point.weighted_mean_cam16_ucs_distance for point in curve] == pytest.approx([1.75, 0.875])
+    assert [point.marginal_cam16_ucs_distance_reduction for point in curve] == pytest.approx([0.0, 0.875])
 
 
 def _task1b_legacy_cache(
@@ -1109,8 +1045,8 @@ def test_dynamic_solve_tolerance_zero_selects_strict_range_best(
     def fake_search(*_args: object, **_kwargs: object) -> dynamic_solver.ExactDynamicSearchResult:
         return dynamic_solver.ExactDynamicSearchResult(
             cumulative_best_candidate_indices=np.asarray([[0, 1]]),
-            cumulative_best_delta_e00=np.asarray([[1.0000001, 1.0]]),
-            fixed_max_delta_e00=np.asarray([1.0]),
+            cumulative_best_cam16_ucs_distance=np.asarray([[1.0000001, 1.0]]),
+            fixed_max_cam16_ucs_distance=np.asarray([1.0]),
             engine="numpy",
         )
 
@@ -1126,7 +1062,7 @@ def test_dynamic_solve_tolerance_zero_selects_strict_range_best(
     )
 
     assert result.matches[0].selected.max_effective_layer_count == 6
-    assert result.matches[0].delta_e00_sacrifice == 0.0
+    assert result.matches[0].cam16_ucs_distance_sacrifice == 0.0
 
 
 def test_dynamic_solve_rejects_nonfinite_fixed_max_baseline(
@@ -1138,8 +1074,8 @@ def test_dynamic_solve_rejects_nonfinite_fixed_max_baseline(
     def fake_search(*_args: object, **_kwargs: object) -> dynamic_solver.ExactDynamicSearchResult:
         return dynamic_solver.ExactDynamicSearchResult(
             cumulative_best_candidate_indices=np.asarray([[0]]),
-            cumulative_best_delta_e00=np.asarray([[1.0]]),
-            fixed_max_delta_e00=np.asarray([np.inf]),
+            cumulative_best_cam16_ucs_distance=np.asarray([[1.0]]),
+            fixed_max_cam16_ucs_distance=np.asarray([np.inf]),
             engine="numpy",
         )
 

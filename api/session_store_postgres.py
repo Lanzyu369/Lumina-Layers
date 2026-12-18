@@ -167,6 +167,33 @@ class PostgresSessionBackend(SessionStore):
                 .values(data=encode_session_value(data), last_seen_at=now, expires_at=self._expiry_from(now))
             )
 
+    def delete(self, session_id: str, key: str) -> None:
+        """Delete one top-level field from the persisted JSONB session value."""
+        session_uuid = self._session_uuid(session_id)
+        with self._engine.begin() as conn:
+            now = self._now()
+            self._prune_retired(conn, now)
+            row = conn.execute(
+                select(_SESSIONS.c.data, _SESSIONS.c.state)
+                .where(_SESSIONS.c.id == session_uuid)
+                .with_for_update()
+            ).first()
+            if row is None or row._mapping["state"] != "active":
+                return
+            data = decode_session_value(row._mapping["data"] or {})
+            if key not in data:
+                return
+            data.pop(key, None)
+            conn.execute(
+                update(_SESSIONS)
+                .where(_SESSIONS.c.id == session_uuid)
+                .values(
+                    data=encode_session_value(data),
+                    last_seen_at=now,
+                    expires_at=self._expiry_from(now),
+                )
+            )
+
     def get_snapshot(self, session_id: str) -> Optional[Dict[str, Any]]:
         """Return the independently decoded session state from one database read.
 

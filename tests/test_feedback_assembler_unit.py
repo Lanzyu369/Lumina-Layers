@@ -792,7 +792,7 @@ def test_finalize_ticket_async_packages_lumina_box_archives_without_lut(
             "material_dynamic_layer_count_enabled": True,
             "material_min_layer_count": 5,
             "material_max_layer_count": 9,
-            "material_delta_e00_tolerance": 0.35,
+            "material_cam16_ucs_tolerance": 0.35,
             "material_layer_height_mm": 0.04,
             "material_backing_material_dir_name": "Lumina/white",
             "advanced_params": {

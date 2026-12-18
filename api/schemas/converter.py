@@ -15,6 +15,7 @@ from typing import Dict, List, Literal, Optional, Set, Tuple
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
+from api.dynamic_material_compatibility import normalize_material_tolerance_request
 from api.dynamic_material_settings import normalize_dynamic_material_settings
 from api.schemas.dynamic_material import DynamicMaterialResultResponse
 from api.schemas.lut import LutSourceSelection
@@ -54,7 +55,7 @@ def _validate_dynamic_material_model(model: BaseModel) -> BaseModel:
         enabled=getattr(model, "material_dynamic_layer_count_enabled"),
         min_layer_count=getattr(model, "material_min_layer_count"),
         max_layer_count=getattr(model, "material_max_layer_count"),
-        delta_e00_tolerance=getattr(model, "material_delta_e00_tolerance"),
+        cam16_ucs_tolerance=getattr(model, "material_cam16_ucs_tolerance"),
         hue_weight=getattr(model, "hue_weight"),
     )
     # Preserve ``model_fields_set`` so generate can distinguish an omitted field
@@ -62,7 +63,7 @@ def _validate_dynamic_material_model(model: BaseModel) -> BaseModel:
     object.__setattr__(model, "material_dynamic_layer_count_enabled", enabled)
     object.__setattr__(model, "material_min_layer_count", minimum)
     object.__setattr__(model, "material_max_layer_count", maximum)
-    object.__setattr__(model, "material_delta_e00_tolerance", tolerance)
+    object.__setattr__(model, "material_cam16_ucs_tolerance", tolerance)
     return model
 
 # ========== Enums ==========
@@ -386,11 +387,11 @@ class ConvertPreviewRequest(LutSourceSelection, SvgHoleCompensationOptions):
     )
     material_min_layer_count: int = Field(5, ge=5, le=10, description="最小有效叠层数")
     material_max_layer_count: int = Field(10, ge=5, le=10, description="最大有效叠层数")
-    material_delta_e00_tolerance: float = Field(
+    material_cam16_ucs_tolerance: float = Field(
         0.5,
         ge=0.0,
         le=5.0,
-        description="短配方允许的 CIEDE2000 色差损失",
+        description="短配方允许的 CAM16-UCS 色差损失",
     )
     use_lut_constrained: bool = Field(False, description="启用高精度LUT约束颜色匹配（实验性）")
     auto_dynamic_range: bool = Field(False, description="启用自动动态范围压缩（实验性）")
@@ -400,6 +401,11 @@ class ConvertPreviewRequest(LutSourceSelection, SvgHoleCompensationOptions):
     surface_footprint_json: str | None = Field(None, description="JSON surface footprint payload")
     surface_placement_json: str | None = Field(None, description="JSON surface placement payload")
     surface_model_transform_json: str | None = Field(None, description="JSON surface model transform payload")
+
+    @model_validator(mode="before")
+    @classmethod
+    def normalize_legacy_material_tolerance(cls, value):
+        return normalize_material_tolerance_request(value)
 
     @field_validator("color_mode", mode="before")
     @classmethod
@@ -604,11 +610,11 @@ class ConvertGenerateRequest(LutSourceSelection, SvgHoleCompensationOptions):
     )
     material_min_layer_count: int = Field(5, ge=5, le=10, description="最小有效叠层数")
     material_max_layer_count: int = Field(10, ge=5, le=10, description="最大有效叠层数")
-    material_delta_e00_tolerance: float = Field(
+    material_cam16_ucs_tolerance: float = Field(
         0.5,
         ge=0.0,
         le=5.0,
-        description="短配方允许的 CIEDE2000 色差损失",
+        description="短配方允许的 CAM16-UCS 色差损失",
     )
     use_lut_constrained: bool = Field(False, description="启用高精度LUT约束颜色匹配（实验性）")
     auto_dynamic_range: bool = Field(False, description="启用自动动态范围压缩（实验性）")
@@ -698,6 +704,11 @@ class ConvertGenerateRequest(LutSourceSelection, SvgHoleCompensationOptions):
         ge=0,
         description="前端提交的已确认共享选区版本",
     )
+
+    @model_validator(mode="before")
+    @classmethod
+    def normalize_legacy_material_tolerance(cls, value):
+        return normalize_material_tolerance_request(value)
 
     @field_validator("color_mode", mode="before")
     @classmethod
@@ -1328,7 +1339,7 @@ class SelectionMutationRequest(BaseModel):
         None,
         ge=0,
         le=100,
-        description="颜色范围选择的 CIEDE2000 容差 / CIEDE2000 tolerance for colour-range selection",
+        description="颜色范围选择的 CAM16-UCS 容差 / CAM16-UCS tolerance for colour-range selection",
     )
     brush_radius: float | None = Field(None, gt=0, le=4096)
     brush_points: list[SelectionPoint] = Field(default_factory=list, max_length=10000)

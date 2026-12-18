@@ -23,6 +23,10 @@ from starlette.formparsers import MultiPartException
 
 from api.feedback_archive_family import is_material_archive_source
 from api.dependencies import get_file_registry, get_session_store
+from api.dynamic_material_compatibility import (
+    normalize_dynamic_material_request,
+    normalize_material_tolerance_request,
+)
 from api.feedback_assembler import (
     collect_direct_original_upload,
     collect_sync_attachments,
@@ -150,10 +154,11 @@ class BugReportMaterialDynamic(BaseModel):
 
     @model_validator(mode="before")
     @classmethod
-    def _reject_oversized_raw_payload(cls, value: Any) -> Any:
-        """Reject a >1 MiB dynamic payload before nested-model work.
+    def _reject_oversized_and_normalize_dynamic_payload(cls, value: Any) -> Any:
+        """Enforce the raw 1 MiB limit, then normalize legacy keys (409 on conflict).
 
-        先拒绝超过 1 MiB 的动态结果，避免对超大嵌套数据做解析或截断。
+        先拒绝超过 1 MiB 的原始动态结果，再归一化旧键名（冲突时返回 409），
+        避免对超大嵌套数据做解析、截断或冲突检查。
         """
 
         try:
@@ -165,11 +170,11 @@ class BugReportMaterialDynamic(BaseModel):
             ).encode("utf-8")
         except (TypeError, ValueError):
             # Let the typed nested models produce the precise shape or
-            # non-finite-number validation error below.
-            return value
+            # non-finite-number validation error below after alias checks.
+            return normalize_dynamic_material_request(value)
         if len(encoded) > _MATERIAL_DYNAMIC_MAX_TOTAL_BYTES:
             raise ValueError("material_dynamic exceeds the 1 MiB JSON limit")
-        return value
+        return normalize_dynamic_material_request(value)
 
     @model_validator(mode="after")
     def _validate_dynamic_evidence(self) -> "BugReportMaterialDynamic":
@@ -246,7 +251,7 @@ class BugReportContext(BaseModel):
     material_dynamic_layer_count_enabled: bool | None = None
     material_min_layer_count: int | None = Field(default=None, ge=5, le=10)
     material_max_layer_count: int | None = Field(default=None, ge=5, le=10)
-    material_delta_e00_tolerance: float | None = Field(
+    material_cam16_ucs_tolerance: float | None = Field(
         default=None,
         ge=0.0,
         le=5.0,
@@ -270,6 +275,11 @@ class BugReportContext(BaseModel):
     workshop: BugReportWorkshopContext | None = None
 
     advanced_params: dict[str, Any] | None = None
+
+    @model_validator(mode="before")
+    @classmethod
+    def _normalize_legacy_material_tolerance(cls, value: Any) -> Any:
+        return normalize_material_tolerance_request(value)
 
     @model_validator(mode="after")
     def _clear_inapplicable_material_dynamic(self) -> "BugReportContext":
@@ -352,7 +362,7 @@ _DYNAMIC_MATERIAL_CONTEXT_FIELDS = {
     "material_dynamic_layer_count_enabled",
     "material_min_layer_count",
     "material_max_layer_count",
-    "material_delta_e00_tolerance",
+    "material_cam16_ucs_tolerance",
     "material_dynamic",
 }
 

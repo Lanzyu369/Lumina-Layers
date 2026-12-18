@@ -23,7 +23,7 @@ def test_shared_dynamic_material_validator_normalizes_and_rejects_conflicts() ->
         enabled=True,
         min_layer_count=5,
         max_layer_count=10,
-        delta_e00_tolerance=0.5,
+        cam16_ucs_tolerance=0.5,
         hue_weight=0.0,
     ) == (True, 5, 10, 0.5)
 
@@ -33,7 +33,7 @@ def test_shared_dynamic_material_validator_normalizes_and_rejects_conflicts() ->
             enabled=True,
             min_layer_count=5,
             max_layer_count=10,
-            delta_e00_tolerance=0.5,
+            cam16_ucs_tolerance=0.5,
             hue_weight=0.0,
         )
     assert exc_info.value.status_code == 422
@@ -43,7 +43,7 @@ def test_shared_dynamic_material_validator_normalizes_and_rejects_conflicts() ->
         enabled=False,
         min_layer_count=5,
         max_layer_count=10,
-        delta_e00_tolerance=0.5,
+        cam16_ucs_tolerance=0.5,
         hue_weight=1.0,
     ) == (False, 5, 10, 0.5)
 
@@ -54,9 +54,9 @@ def test_shared_dynamic_material_validator_normalizes_and_rejects_conflicts() ->
         ("min_layer_count", 4),
         ("min_layer_count", True),
         ("max_layer_count", 11),
-        ("delta_e00_tolerance", -0.1),
-        ("delta_e00_tolerance", 5.1),
-        ("delta_e00_tolerance", math.nan),
+        ("cam16_ucs_tolerance", -0.1),
+        ("cam16_ucs_tolerance", 5.1),
+        ("cam16_ucs_tolerance", math.nan),
     ],
 )
 def test_shared_dynamic_material_validator_rejects_invalid_ranges(
@@ -70,7 +70,7 @@ def test_shared_dynamic_material_validator_rejects_invalid_ranges(
         "enabled": True,
         "min_layer_count": 5,
         "max_layer_count": 10,
-        "delta_e00_tolerance": 0.5,
+        "cam16_ucs_tolerance": 0.5,
         "hue_weight": 0.0,
     }
     kwargs[field] = value
@@ -87,7 +87,7 @@ def test_shared_dynamic_material_validator_rejects_order_and_hue_but_allows_nati
         "enabled": True,
         "min_layer_count": 5,
         "max_layer_count": 10,
-        "delta_e00_tolerance": 0.5,
+        "cam16_ucs_tolerance": 0.5,
         "hue_weight": 0.0,
     }
     for changes in (
@@ -142,10 +142,10 @@ def _valid_dynamic_recipe_payload() -> dict:
         "padding_layer_count": 2,
         "actual_recipe_top_to_bottom": [0, 1, 2, 3, 0],
         "print_recipe_top_to_bottom": [0, 1, 2, 3, 0, 4, 4],
-        "selected_delta_e00": 0.2,
-        "best_range_delta_e00": 0.1,
-        "fixed_max_delta_e00": 0.3,
-        "delta_e00_sacrifice": 0.1,
+        "selected_cam16_ucs_distance": 0.2,
+        "best_range_cam16_ucs_distance": 0.1,
+        "fixed_max_cam16_ucs_distance": 0.3,
+        "cam16_ucs_distance_sacrifice": 0.1,
         "layer_cap_options": [
             {
                 "max_effective_layer_count": cap,
@@ -153,7 +153,7 @@ def _valid_dynamic_recipe_payload() -> dict:
                 "matched_srgb": [11, 22, 33],
                 "actual_recipe_top_to_bottom": [0, 1, 2, 3, 0],
                 "print_recipe_top_to_bottom": [0, 1, 2, 3, 0, 4, 4],
-                "delta_e00": 0.2,
+                "cam16_ucs_distance": 0.2,
             }
             for cap in (5, 6, 7)
         ],
@@ -172,8 +172,8 @@ def test_dynamic_response_models_validate_nested_public_contract() -> None:
                 "material_layer_benefit_curve": [
                     {
                         "max_effective_layer_count": cap,
-                        "weighted_mean_delta_e00": 0.2,
-                        "marginal_delta_e00_reduction": 0.0,
+                        "weighted_mean_cam16_ucs_distance": 0.2,
+                        "marginal_cam16_ucs_distance_reduction": 0.0,
                     }
                     for cap in (5, 6, 7)
                 ],
@@ -225,7 +225,7 @@ def test_request_schema_defaults_and_dynamic_hue_validation() -> None:
         assert fields["material_dynamic_layer_count_enabled"].default is False
         assert fields["material_min_layer_count"].default == 5
         assert fields["material_max_layer_count"].default == 10
-        assert fields["material_delta_e00_tolerance"].default == pytest.approx(0.5)
+        assert fields["material_cam16_ucs_tolerance"].default == pytest.approx(0.5)
 
         with pytest.raises(ValidationError):
             model_type.model_validate(
@@ -247,7 +247,7 @@ def test_generate_request_inherits_dynamic_settings_from_preview_session() -> No
         "material_dynamic_layer_count_enabled": True,
         "material_min_layer_count": 6,
         "material_max_layer_count": 9,
-        "material_delta_e00_tolerance": 0.4,
+        "material_cam16_ucs_tolerance": 0.4,
     }
 
     resolved = _resolve_session_dynamic_material_settings(
@@ -275,7 +275,7 @@ def test_generate_request_rejects_explicit_dynamic_preview_mismatch() -> None:
         "material_dynamic_layer_count_enabled": True,
         "material_min_layer_count": 5,
         "material_max_layer_count": 10,
-        "material_delta_e00_tolerance": 0.5,
+        "material_cam16_ucs_tolerance": 0.5,
     }
 
     with pytest.raises(HTTPException) as exc_info:
@@ -312,7 +312,7 @@ def test_generate_request_rejects_dynamic_backing_mismatch_with_field_name() -> 
         "material_dynamic_layer_count_enabled": True,
         "material_min_layer_count": 5,
         "material_max_layer_count": 7,
-        "material_delta_e00_tolerance": 0.5,
+        "material_cam16_ucs_tolerance": 0.5,
     }
 
     with pytest.raises(HTTPException) as exc_info:
@@ -492,14 +492,14 @@ def test_preview_worker_forwards_dynamic_settings_to_core(
         material_dynamic_layer_count_enabled=True,
         material_min_layer_count=6,
         material_max_layer_count=9,
-        material_delta_e00_tolerance=0.4,
+        material_cam16_ucs_tolerance=0.4,
     )
     try:
         assert captured["material_backing_material_index"] == 1
         assert captured["material_dynamic_layer_count_enabled"] is True
         assert captured["material_min_layer_count"] == 6
         assert captured["material_max_layer_count"] == 9
-        assert captured["material_delta_e00_tolerance"] == pytest.approx(0.4)
+        assert captured["material_cam16_ucs_tolerance"] == pytest.approx(0.4)
         assert captured["material_profile_kind"] == "stage_a"
     finally:
         for key in (
@@ -553,7 +553,7 @@ def test_batch_worker_forwards_dynamic_settings_to_core(
         material_dynamic_layer_count_enabled=True,
         material_min_layer_count=6,
         material_max_layer_count=9,
-        material_delta_e00_tolerance=0.4,
+        material_cam16_ucs_tolerance=0.4,
     )
 
     assert result["threemf_path"] is None
@@ -561,5 +561,173 @@ def test_batch_worker_forwards_dynamic_settings_to_core(
     assert captured["material_dynamic_layer_count_enabled"] is True
     assert captured["material_min_layer_count"] == 6
     assert captured["material_max_layer_count"] == 9
-    assert captured["material_delta_e00_tolerance"] == pytest.approx(0.4)
+    assert captured["material_cam16_ucs_tolerance"] == pytest.approx(0.4)
     assert captured["material_profile_kind"] == "stage_a"
+
+
+def test_tolerance_dual_read_preserves_explicit_zero_omission_and_rejects_conflict() -> None:
+    """JSON and Form tolerance paths distinguish omission, zero, and 409 conflict."""
+    from api.dynamic_material_compatibility import resolve_material_cam16_ucs_tolerance
+    from api.routers.converter.common import _resolve_session_dynamic_material_settings
+    from api.schemas.converter import ConvertGenerateRequest, ConvertPreviewRequest
+
+    for model_type in (ConvertPreviewRequest, ConvertGenerateRequest):
+        omitted = model_type.model_validate({"lut_name": "test-lut"})
+        assert "material_cam16_ucs_tolerance" not in omitted.model_fields_set
+
+        legacy_zero = model_type.model_validate(
+            {"lut_name": "test-lut", "material_delta_e00_tolerance": 0.0}
+        )
+        assert legacy_zero.material_cam16_ucs_tolerance == 0.0
+        assert "material_cam16_ucs_tolerance" in legacy_zero.model_fields_set
+
+        equal_dup = model_type.model_validate(
+            {
+                "lut_name": "test-lut",
+                "material_delta_e00_tolerance": 0,
+                "material_cam16_ucs_tolerance": 0.0,
+            }
+        )
+        assert equal_dup.material_cam16_ucs_tolerance == 0.0
+
+        with pytest.raises(HTTPException) as exc_info:
+            model_type.model_validate(
+                {
+                    "lut_name": "test-lut",
+                    "material_delta_e00_tolerance": 0.4,
+                    "material_cam16_ucs_tolerance": 0.8,
+                }
+            )
+        assert exc_info.value.status_code == 409
+
+    # Legacy session dict passed directly to generate resolver inherits zero cleanly.
+    omitted_gen = ConvertGenerateRequest.model_validate({"lut_name": "test-lut"})
+    assert _resolve_session_dynamic_material_settings(
+        session_data={
+            "material_dynamic_layer_count_enabled": True,
+            "material_min_layer_count": 5,
+            "material_max_layer_count": 7,
+            "material_delta_e00_tolerance": 0.0,
+        },
+        request=omitted_gen,
+        material_source="material_archive",
+    ) == (True, 5, 7, 0.0)
+
+    # Form helper preserves omission -> default 0.5 vs explicit 0.0 and 409 conflict.
+    assert resolve_material_cam16_ucs_tolerance(None, None) == pytest.approx(0.5)
+    assert resolve_material_cam16_ucs_tolerance(0.0, None) == 0.0
+    assert resolve_material_cam16_ucs_tolerance(None, 0.0) == 0.0
+    assert resolve_material_cam16_ucs_tolerance(0.0, 0) == 0.0
+    with pytest.raises(HTTPException) as form_exc:
+        resolve_material_cam16_ucs_tolerance(0.0, 0.5)
+    assert form_exc.value.status_code == 409
+
+
+def test_dynamic_material_aliases_normalize_and_reject_nested_conflict() -> None:
+    """Strict response schemas accept legacy keys and reject disagreeing duplicates."""
+    from api.dynamic_material_compatibility import normalize_dynamic_material_request
+    from api.schemas.dynamic_material import DynamicMaterialResultResponse
+
+    legacy_recipe = {
+        "target_srgb": [10, 20, 30],
+        "matched_srgb": [11, 22, 33],
+        "actual_layer_count": 5,
+        "padding_layer_count": 2,
+        "actual_recipe_top_to_bottom": [0, 1, 2, 3, 0],
+        "print_recipe_top_to_bottom": [0, 1, 2, 3, 0, 4, 4],
+        "selected_delta_e00": 0.2,
+        "best_range_delta_e00": 0.1,
+        "fixed_max_delta_e00": 0.3,
+        "delta_e00_sacrifice": 0.1,
+        "layer_cap_options": [
+            {
+                "max_effective_layer_count": cap,
+                "actual_layer_count": 5,
+                "matched_srgb": [11, 22, 33],
+                "actual_recipe_top_to_bottom": [0, 1, 2, 3, 0],
+                "print_recipe_top_to_bottom": [0, 1, 2, 3, 0, 4, 4],
+                "delta_e00": 0.2,
+            }
+            for cap in (5, 6, 7)
+        ],
+    }
+    parsed = DynamicMaterialResultResponse.model_validate(
+        {
+            "material_dynamic_recipes": [legacy_recipe],
+            "material_layer_benefit_curve": [
+                {
+                    "max_effective_layer_count": cap,
+                    "weighted_mean_delta_e00": 0.2,
+                    "marginal_delta_e00_reduction": 0.0,
+                }
+                for cap in (5, 6, 7)
+            ],
+        }
+    )
+    assert parsed.material_dynamic_recipes[0].selected_cam16_ucs_distance == 0.2
+    assert parsed.material_dynamic_recipes[0].layer_cap_options[0].cam16_ucs_distance == 0.2
+    assert "delta_e00" not in parsed.model_dump_json()
+
+    conflicting = dict(legacy_recipe)
+    conflicting["selected_cam16_ucs_distance"] = 0.9
+    with pytest.raises(HTTPException) as exc_info:
+        normalize_dynamic_material_request({"recipes": [conflicting]})
+    assert exc_info.value.status_code == 409
+
+
+def test_require_session_cold_read_migrates_legacy_tolerance_and_cache() -> None:
+    """Cold reads rewrite legacy tolerance and dynamic cache info and reject conflicts."""
+    from api.preview_cache_artifacts import ARTIFACT_SCHEMA
+    from api.routers.converter.common import _require_session
+    from api.session_store import SessionStore
+
+    store = SessionStore()
+    session_id = store.create()
+    store.put(session_id, "material_delta_e00_tolerance", 0.0)
+    store.put(
+        session_id,
+        "preview_cache",
+        {
+            "schema": ARTIFACT_SCHEMA,
+            "manifest_revision": 1,
+            "fields": {},
+            "metadata": {
+                "material_dynamic_layer_info": {
+                    "delta_e00_tolerance": 0.0,
+                    "colors": [],
+                }
+            },
+        },
+    )
+    store.put(
+        session_id,
+        "nested_historical_log",
+        {"material_delta_e00_tolerance": 0.3, "material_cam16_ucs_tolerance": 0.9},
+    )
+
+    data = _require_session(store, session_id)
+    assert data["material_cam16_ucs_tolerance"] == 0.0
+    assert "material_delta_e00_tolerance" not in data
+    assert (
+        data["preview_cache"]["metadata"]["material_dynamic_layer_info"][
+            "cam16_ucs_tolerance"
+        ]
+        == 0.0
+    )
+    assert (
+        "delta_e00_tolerance"
+        not in data["preview_cache"]["metadata"]["material_dynamic_layer_info"]
+    )
+    # Shallow top-level normalization leaves unrelated nested dicts untouched.
+    assert data["nested_historical_log"]["material_delta_e00_tolerance"] == 0.3
+    stored = store.get(session_id)
+    assert stored is not None
+    assert stored["material_cam16_ucs_tolerance"] == 0.0
+    assert "material_delta_e00_tolerance" not in stored
+
+    conflict_session = store.create()
+    store.put(conflict_session, "material_delta_e00_tolerance", 0.2)
+    store.put(conflict_session, "material_cam16_ucs_tolerance", 0.8)
+    with pytest.raises(HTTPException) as exc_info:
+        _require_session(store, conflict_session)
+    assert exc_info.value.status_code == 409
