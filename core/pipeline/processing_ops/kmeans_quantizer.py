@@ -127,7 +127,11 @@ def _fit_centers(points: np.ndarray, counts: np.ndarray, k: int, seed: int) -> n
     indices = _training_indices(points, counts, k, seed)
     eps = 0.15 if base_size < total else 0.05
     if k <= 256:
-        if base_size >= max(64, 8 * k):
+        # Limit extra weight by visible color diversity so repeating a flat
+        # fill cannot amplify a single outlier. Keep the original frequencies
+        # for training and full-resolution representatives.
+        boost_budget = min(base_size, len(points))
+        if boost_budget >= max(64, 8 * k):
             # A single draw of a saturated stroke can still be swallowed by
             # the background during Lloyd updates. Boost only the upper 1%
             # chroma tail, at most 1/64 of training and 1/8 of an average
@@ -139,7 +143,7 @@ def _fit_centers(points: np.ndarray, counts: np.ndarray, k: int, seed: int) -> n
             cutoff = np.percentile(np.linalg.norm(sample_ab, axis=1), 99)
             peaks = extrema[np.linalg.norm(points[extrema, 1:], axis=1) > cutoff]
             if peaks.size:
-                repeats = base_size // max(64 * len(peaks), 8 * k)
+                repeats = boost_budget // max(64 * len(peaks), 8 * k)
                 indices = np.concatenate((indices, np.tile(peaks, repeats)))
         criteria = (cv2.TERM_CRITERIA_EPS | cv2.TERM_CRITERIA_MAX_ITER, 50, eps)
         cv2.setRNGSeed(seed)

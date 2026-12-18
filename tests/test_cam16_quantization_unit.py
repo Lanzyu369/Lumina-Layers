@@ -1,10 +1,12 @@
 """Behavior at the OpenCV/large K boundary and on antialiased fills."""
 
 from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
 from threading import Barrier
 
 import numpy as np
 import pytest
+from PIL import Image
 
 from core.color_science import srgb_to_cam16_ucs
 from core.pipeline.p03_core_processing import _snap_svg_to_fill_palette
@@ -95,6 +97,59 @@ def test_rare_colors_survive_across_training_budget(k: int, width: int, seed: in
     assert palette <= set(map(tuple, image[0]))
     quantizer._kmeans_cache.clear()
     np.testing.assert_array_equal(out, quantizer.quantize_colors(image, k, seed=seed))
+
+
+def _flat_palette(k: int) -> np.ndarray:
+    if k == 8:
+        return np.linspace(15, 235, k, dtype=np.uint8)[:, None].repeat(3, axis=1)
+    return np.random.default_rng(1).integers(0, 256, (k, 3), dtype=np.uint8)
+
+
+@pytest.mark.parametrize(("k", "dots"), [(8, 1), (8, 6), (48, 1)])
+def test_isolated_colors_do_not_displace_flat_recipes_after_cleanup(
+    tmp_path: Path, k: int, dots: int
+) -> None:
+    from config import ModelingMode
+    from core.image_processing import LuminaImageProcessor
+
+    lut = Path(__file__).resolve().parents[1] / "lut-preset/Aliz/PETG/Aliz&4色PETG&RYBW.npy"
+    processor = LuminaImageProcessor(str(lut), "4-Color")
+    palette = _flat_palette(k)
+    if k == 8:
+        clean = palette[:, None, :].repeat(16, axis=0).repeat(192, axis=1)
+    else:
+        clean = palette.reshape(6, 8, 3).repeat(20, axis=0).repeat(24, axis=1)
+    noisy = clean.copy()
+    primaries = [
+        (255, 0, 0), (0, 255, 0), (0, 0, 255),
+        (255, 255, 0), (0, 255, 255), (255, 0, 255),
+    ]
+    noisy[0, : 2 * dots : 2] = primaries[:dots]
+
+    def process(image: np.ndarray) -> dict:
+        path = tmp_path / "blocks.png"
+        Image.fromarray(image).save(path)
+        return processor.process_image(str(path), 19.2, ModelingMode.HIGH_FIDELITY, k)
+
+    control = process(clean)
+    np.testing.assert_array_equal(control["quantized_image"], clean)
+    result = process(noisy)
+    unaffected = np.all(clean == noisy, axis=2)
+    np.testing.assert_array_equal(result["quantized_image"][unaffected], clean[unaffected])
+    np.testing.assert_array_equal(result["matched_rgb"], control["matched_rgb"])
+    np.testing.assert_array_equal(result["material_matrix"], control["material_matrix"])
+
+
+@pytest.mark.parametrize("k", [8, 48])
+@pytest.mark.parametrize("width", [32767, 32768, 32769])
+def test_flat_palette_rejects_outlier_across_training_budget(k: int, width: int) -> None:
+    clean = _flat_palette(k)[np.arange(width) * k // width][None, :, :]
+    noisy = clean.copy()
+    noisy[0, 0] = [255, 0, 0]
+    out = quantizer.quantize_colors(noisy, k)
+    np.testing.assert_array_equal(out[:, 1:], clean[:, 1:])
+    quantizer._kmeans_cache.clear()
+    np.testing.assert_array_equal(out, quantizer.quantize_colors(noisy, k))
 
 
 def test_lut_single_center_uses_full_visible_frequencies() -> None:
